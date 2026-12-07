@@ -1,0 +1,2186 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>新加坡 PR 35 岁 FIRE 管理平台 v5.1 · 月度追踪与数学优化驾驶舱</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .tab-btn.active {
+      background-color: #0f172a;
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.16);
+    }
+    .pill-btn.active {
+      background-color: #059669;
+      color: #ffffff;
+      border-color: #059669;
+    }
+    .card-hover {
+      transition: transform 0.18s ease, box-shadow 0.18s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 24px -6px rgba(15, 23, 42, 0.08);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 9999px;
+      background: #059669;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    }
+    .view-section {
+      display: none;
+    }
+    .view-section.active {
+      display: block;
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Toast Notification -->
+  <div id="toastBanner" class="fixed bottom-5 right-5 z-50 hidden px-4 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-semibold shadow-lg border border-slate-700"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center shrink-0">
+            <i data-lucide="compass" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">个人 FIRE 管理平台</h1>
+              <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-100 text-emerald-800 shrink-0">v5.1 终版</span>
+            </div>
+            <p class="text-[11px] text-slate-500 hidden md:block">2026-12-07 基准 · 改进版 ARVA + 1:1.5 抗双杀 + 月度预期差距追踪</p>
+          </div>
+        </div>
+
+        <!-- Desktop Navigation (6 crisp single-line tabs) -->
+        <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="主导航">
+          <button type="button" data-tab="monthly" class="tab-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">月度追踪与差距</button>
+          <button type="button" data-tab="overview" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">总览与审计</button>
+          <button type="button" data-tab="glidepath" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">U 型滑行路径</button>
+          <button type="button" data-tab="rebalance" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">调仓与 ARVA 计算</button>
+          <button type="button" data-tab="etfs" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">标的与宏观库</button>
+          <button type="button" data-tab="roadmap" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">合规与 IPS v5.1</button>
+        </nav>
+
+        <!-- Mobile Menu Toggle -->
+        <button type="button" id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100" aria-label="打开菜单">
+          <i data-lucide="menu" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Mobile Dropdown Menu -->
+      <div id="mobileMenu" class="hidden lg:hidden pb-3 pt-1 border-t border-slate-100">
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+          <button type="button" data-tab="monthly" class="tab-btn active px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 text-center">月度追踪与差距</button>
+          <button type="button" data-tab="overview" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 text-center">总览与审计</button>
+          <button type="button" data-tab="glidepath" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 text-center">U 型滑行路径</button>
+          <button type="button" data-tab="rebalance" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 text-center">调仓与 ARVA 计算</button>
+          <button type="button" data-tab="etfs" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 text-center">标的与宏观库</button>
+          <button type="button" data-tab="roadmap" class="tab-btn px-3 py-2 rounded-lg text-xs font-semibold text-slate-700 bg-slate-100 text-center">合规与 IPS v5.1</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- ==================== VIEW 0: MONTHLY TRACKER & GAP ==================== -->
+    <section id="view-monthly" class="view-section active space-y-6">
+      <!-- Urgent 3-Week Action Banner -->
+      <div class="rounded-2xl bg-gradient-to-r from-amber-50 via-orange-50 to-rose-50 border border-amber-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="alarm-clock" class="w-5 h-5"></i>
+          </div>
+          <div class="text-xs leading-relaxed text-amber-950">
+            <div class="font-bold text-sm text-amber-900">2026 年底前最后 3 周紧急窗口（截止 2026-12-31 / 2027-01-01）</div>
+            <p class="mt-0.5">① 本周联系 SRS 银行更新 PR (NRIC) 按天数重算 2026 上限（~S$2.0–2.1 万）并打款（严禁按外国人声明）；② 在 <strong>2027-01-01 新加坡 CRS 2.0 生效前</strong>，将香港直接账户与新加坡银行 CRS 统一更新为单一「新加坡税务居民」；③ 留存 2026-04 PR 获批日前的 A 股/银行对账单。</p>
+          </div>
+        </div>
+        <button type="button" id="jumpToRoadmapBtn" class="px-3.5 py-2 rounded-xl bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition shrink-0 self-start md:self-center">查看完整待办 →</button>
+      </div>
+
+      <!-- G5 Target Selector & Gap KPIs -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">个人 FIRE 进度与预期差距驾驶舱（2026.12 → 2031.12）</h2>
+          <p class="text-xs text-slate-500">每月录入一次资产与操作，自动计算与 v5.1 预期轨迹的偏差、距离 G5 退休闸门的缺口及当日 ARVA 自由支出</p>
+        </div>
+        <div class="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-slate-200 self-start sm:self-auto" id="g5TargetGroup">
+          <button type="button" data-g5="1700000" class="g5-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">G5: 4.2万/年 (170万)</button>
+          <button type="button" data-g5="1900000" class="g5-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white transition">G5: 4.6万/年 (190万)</button>
+          <button type="button" data-g5="2090000" class="g5-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:bg-slate-100 transition">G5: 5.0万/年 (209万)</button>
+        </div>
+      </div>
+
+      <!-- Live Gap KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>最新流动资产 vs 同期预期</span>
+            <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="mKpiActual" class="text-2xl font-extrabold text-slate-900">S$97.0万</span>
+            <span id="mKpiGapBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">持平预期</span>
+          </div>
+          <p id="mKpiActualSub" class="mt-1.5 text-xs text-slate-500">2026-12 预期基准 S$97.0万 · 含 CPF 总资产 S$100.0万</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>距离 35 岁 G5 达标线进度</span>
+            <i data-lucide="target" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="mKpiG5Pct" class="text-2xl font-extrabold text-slate-900">51.1%</span>
+            <span id="mKpiG5Rem" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">还差 S$93.0万</span>
+          </div>
+          <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2">
+            <div id="mKpiG5Bar" class="h-full bg-indigo-600 transition-all duration-300" style="width: 51.1%"></div>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>按当前资产算 v5.1 ARVA 年支出</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="mKpiArvaNow" class="text-2xl font-extrabold text-slate-900">S$2.51万</span>
+            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">L×0.75 口径</span>
+          </div>
+          <p id="mKpiArvaSub" class="mt-1.5 text-xs text-slate-500">35 岁达标 S$190万时起步支出 S$4.45万/年</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>当年在华停留 & 储蓄追踪</span>
+            <i data-lucide="plane" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="mKpiCnDays" class="text-2xl font-extrabold text-slate-900">0 天</span>
+            <span id="mKpiCnBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">&lt;183 天安全</span>
+          </div>
+          <p id="mKpiSaveSub" class="mt-1.5 text-xs text-slate-500">已录累计新增投入 S$0 · 年目标 S$13.75万</p>
+        </div>
+      </div>
+
+      <!-- Expected vs Actual Trajectory Chart -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-bold text-slate-900">5 年 FIRE 预期轨迹 vs 实际月度净资产曲线（万 SGD，2026 购买力）</h3>
+            <p class="text-xs text-slate-500">蓝虚线为 v5.1 基准预期曲线（起步 97 万 + 月存 1.146 万 + 真实年化 3.8%），绿实线为你的实际月度记录</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button type="button" id="exportLogBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">导出 JSON 备份</button>
+            <label class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+              导入 JSON
+              <input type="file" id="importLogInput" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+        <div class="relative h-72">
+          <canvas id="trajectoryChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Monthly Entry Form + Log History -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Entry Form -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-slate-900">录入本月资产与操作</h3>
+            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">自动本地保存</span>
+          </div>
+          <form id="monthlyLogForm" class="space-y-3">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="logMonth" class="block text-xs font-semibold text-slate-700 mb-1">记录月份</label>
+                <input type="month" id="logMonth" value="2027-01" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+              <div>
+                <label for="logActionType" class="block text-xs font-semibold text-slate-700 mb-1">本月核心操作</label>
+                <select id="logActionType" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white">
+                  <option value="月度例行定投">月度例行定投</option>
+                  <option value="港股/A股减仓换仓">港股/A股减仓换仓</option>
+                  <option value="SRS/SSB 申购">SRS/SSB 申购</option>
+                  <option value="季度再平衡">季度再平衡</option>
+                  <option value="年终奖大额加仓">年终奖大额加仓</option>
+                  <option value="仅盘点记账">仅盘点记账</option>
+                </select>
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="logLiquid" class="block text-xs font-semibold text-slate-700 mb-1">流动资产总市值 (SGD)</label>
+                <input type="number" id="logLiquid" min="0" step="1000" value="985000" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+              <div>
+                <label for="logCpf" class="block text-xs font-semibold text-slate-700 mb-1">CPF 余额 (SGD)</label>
+                <input type="number" id="logCpf" min="0" step="500" value="33100" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label for="logSaved" class="block text-xs font-semibold text-slate-700 mb-1">本月净投入/储蓄 (SGD)</label>
+                <input type="number" id="logSaved" step="500" value="11500" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+              <div>
+                <label for="logCnDays" class="block text-xs font-semibold text-slate-700 mb-1">本月在华停留 (天)</label>
+                <input type="number" id="logCnDays" min="0" max="31" value="0" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white" />
+              </div>
+            </div>
+            <div>
+              <label for="logNote" class="block text-xs font-semibold text-slate-700 mb-1">操作明细与复盘备注</label>
+              <input type="text" id="logNote" placeholder="例：手动换汇买 VWRA + AVGS，留足 6 万新币应急金" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white" />
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition">保存本月记录并重算差距</button>
+          </form>
+        </div>
+
+        <!-- History Table -->
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 border border-slate-200 flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">月度操作账本与预期偏差明细</h3>
+              <p class="text-xs text-slate-500">已预置 2026-12 初始基线（97 万流动 + 3 万 CPF），同月重复录入将自动覆盖更新</p>
+            </div>
+            <button type="button" id="resetMonthlyLogBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">恢复初始基线</button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200 flex-1">
+            <table class="min-w-full divide-y divide-slate-200 text-xs">
+              <thead class="bg-slate-50 font-semibold text-slate-600">
+                <tr>
+                  <th class="px-3 py-2.5 text-left">月份</th>
+                  <th class="px-3 py-2.5 text-right">实际流动池</th>
+                  <th class="px-3 py-2.5 text-right">同期预期</th>
+                  <th class="px-3 py-2.5 text-right">预期差距</th>
+                  <th class="px-3 py-2.5 text-left">本月操作与备注</th>
+                  <th class="px-3 py-2.5 text-center">删除</th>
+                </tr>
+              </thead>
+              <tbody id="monthlyLogTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 1: OVERVIEW & AUDIT ==================== -->
+    <section id="view-overview" class="view-section space-y-6">
+      <!-- Hero Banner -->
+      <div class="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950 text-white p-6 sm:p-8 shadow-lg">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+          <div class="space-y-2 max-w-2xl">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 text-emerald-300 text-xs font-medium">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+              <span>v5.1 终极升级：改进版 ARVA × 1:1.5 抗债汇双杀 × U 型股票滑行</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">吸收 v5.0 数学精华，补齐四大模型与执行盲区</h2>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              基于 10,000 路径独立多元 t 蒙特卡洛（含 SRS 63 岁锁仓分账与债汇双杀压力情景）：将 `SSB:CBU0` 从 `1:3` 调优至 `1:1.5`，ARVA 增加 `L×0.75` 折扣、63 岁桥接约束与 `±8%` 平滑带，债汇双杀生存率暴涨 +7.5 至 +8.7pp，最差单年生活费跌幅从 -13.2% 锁死到 -8.0%。
+            </p>
+          </div>
+
+          <!-- Strategy Selector -->
+          <div class="bg-white/10 backdrop-blur-sm rounded-xl p-3.5 border border-white/15 shrink-0">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-2">切换对比方案（10,000 路径实测）</div>
+            <div class="grid grid-cols-2 gap-1.5" id="overviewStrategyGroup">
+              <button type="button" data-strategy="v51_rec" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-500 text-white transition text-left">
+                <div>v5.1 推荐版</div>
+                <div class="text-[10px] opacity-85">45→55% U 型 + ARVA</div>
+              </button>
+              <button type="button" data-strategy="v51_safe" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition text-left">
+                <div>v5.1 稳健版</div>
+                <div class="text-[10px] opacity-85">45% 固定 + 1:1.5 债</div>
+              </button>
+              <button type="button" data-strategy="v50" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition text-left">
+                <div>v5.0 原版</div>
+                <div class="text-[10px] opacity-85">40% 固定 + 1:3 债</div>
+              </button>
+              <button type="button" data-strategy="v3_opt2a" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-white/10 text-slate-200 hover:bg-white/20 transition text-left">
+                <div>v3.0 Opt2A</div>
+                <div class="text-[10px] opacity-85">65→50→65% 护栏版</div>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dynamic KPI Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>95 岁基准 / 压力成功率</span>
+            <i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiSuccess" class="text-2xl font-extrabold text-slate-900">99.4%</span>
+            <span id="kpiSuccessStress" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">压力 87.9%</span>
+          </div>
+          <p id="kpiSuccessSub" class="mt-1.5 text-xs text-slate-500">含 SRS 63 岁锁仓真实约束</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>滞胀 + 债汇双杀成功率</span>
+            <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiDualHit" class="text-2xl font-extrabold text-slate-900">80.0%</span>
+            <span id="kpiDualDelta" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">+8.7pp vs v5.0</span>
+          </div>
+          <p id="kpiDualSub" class="mt-1.5 text-xs text-slate-500">美债+美元贬值双杀尾部压力测试</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>最差 10% 年度生活费跌幅</span>
+            <i data-lucide="trending-down" class="w-4 h-4 text-indigo-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiWorstDrop" class="text-2xl font-extrabold text-slate-900">-8.0%</span>
+            <span id="kpiDropBadge" class="text-xs font-semibold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">平滑带锁底</span>
+          </div>
+          <p id="kpiDropSub" class="mt-1.5 text-xs text-slate-500">现实口径 CE 4.57 万 · 软上限 5.5 万</p>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 card-hover">
+          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
+            <span>85 岁流动资产中位数</span>
+            <i data-lucide="landmark" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div class="mt-2 flex items-baseline gap-2">
+            <span id="kpiWealth85" class="text-2xl font-extrabold text-slate-900">S$257.9万</span>
+            <span id="kpiWealthDelta" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">+17.7万 vs v5.0</span>
+          </div>
+          <p id="kpiWealthSub" class="mt-1.5 text-xs text-slate-500">2026 真实新币购买力（不含 CPF）</p>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">三大宏观情景 95 岁成功率对比（%）</h3>
+              <p class="text-xs text-slate-500">10,000 路径独立仿真 · 含 SRS 63 岁锁仓与滞胀债汇双杀</p>
+            </div>
+            <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">v5.1 尾部大胜</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="wealthCompareChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">年频 vs 真实月频回撤盲区对比（35–39 岁前 5 年）</h3>
+              <p class="text-xs text-slate-500">年频采样低估真实月度浮亏 3.7–4.9 个百分点</p>
+            </div>
+            <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-amber-50 text-amber-700">需配 1 年现金桶</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="drawdownCompareChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Multi-Agent Audit Matrix -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">多 Agent 交叉审计：v5.0 → v5.1 八大核心纠偏与升级</h3>
+            <p class="text-xs text-slate-500">涵盖金融工程模型、跨境法税监管与建仓执行全链路</p>
+          </div>
+          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full self-start sm:self-auto">全部已联网核验</span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4" id="auditCardsContainer"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: LIFECYCLE GLIDEPATH ==================== -->
+    <section id="view-glidepath" class="view-section space-y-6">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">生命周期滑行路径交互沙盘（30 → 85 岁）</h2>
+            <p class="text-xs text-slate-500 mt-0.5">拖动年龄滑块，实时对比 v5.1 推荐 U 型、v5.1 稳健固定与 v5.0 原版目标权重</p>
+          </div>
+          <div class="flex flex-wrap gap-1.5" id="glidepathPathGroup">
+            <button type="button" data-path="v51_rec" class="pill-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v5.1 推荐 U 型 (60→45→55%)</button>
+            <button type="button" data-path="v51_safe" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v5.1 稳健版 (60→45% 固定)</button>
+            <button type="button" data-path="v50" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v5.0 原版 (60→40%, 1:3 债)</button>
+            <button type="button" data-path="Opt2A" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v3.0 Opt2A (65→50→65%)</button>
+          </div>
+        </div>
+
+        <!-- Age Slider Panel -->
+        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-semibold text-slate-600">当前推演年龄：</span>
+              <span id="sliderAgeLabel" class="text-xl font-extrabold text-emerald-700">30 岁</span>
+              <span id="sliderStageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">阶段 1：高薪复利冲刺期</span>
+            </div>
+            <div class="text-xs text-slate-600">
+              年份：<strong id="sliderYearLabel" class="text-slate-900">2026 年</strong> ｜ 海外权益：<strong id="sliderOffshoreEq" class="text-emerald-700">60.0%</strong> ｜ 含 CPF 总财富真实权益：<strong id="sliderWholeEq" class="text-indigo-700">~46.0%</strong>
+            </div>
+          </div>
+          <input type="range" id="ageSlider" min="30" max="85" value="30" step="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+          <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
+            <span>30 岁 (起步)</span>
+            <span>33 岁 (降股筑巢)</span>
+            <span>35 岁 (FIRE)</span>
+            <span>42 岁 (REG 滑行)</span>
+            <span>50 岁 (稳态)</span>
+            <span>65 岁 (CPF LIFE)</span>
+            <span>85 岁</span>
+          </div>
+        </div>
+
+        <!-- Charts Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2 bg-white rounded-xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-sm font-bold text-slate-900">30 → 85 岁 5 块核心积木动态权重轨</h3>
+              <span class="text-[11px] text-slate-500">SSB:CBU0 = 1:1.5 抗债汇双杀底座</span>
+            </div>
+            <div class="relative h-72">
+              <canvas id="glidepathAreaChart"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900 mb-2"><span id="donutAgeTitle">30 岁</span> 目标配置拆解</h3>
+              <div class="relative h-52">
+                <canvas id="glidepathDonutChart"></canvas>
+              </div>
+            </div>
+            <div id="stageMemoBox" class="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 leading-relaxed">
+              30–32 岁保留 6% 本地新币应急金（~5.8 万 SGD），60% 全球股全力复利，15% 黄金直接配海外 IGLN。
+            </div>
+          </div>
+        </div>
+
+        <!-- Live Exact Weights Strip -->
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="glidepathWeightsStrip"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: REBALANCE & ARVA CALCULATOR ==================== -->
+    <section id="view-rebalance" class="view-section space-y-6">
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-5">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">季度调仓 × v5.1 改进版 ARVA 提款与换汇计算器</h2>
+            <p class="text-xs text-slate-500 mt-0.5">自动套用当年目标权重、±5pp 触发带、15% 股灾停卖股熔断、改进版 ARVA 提款额与 IBKR US$6,667 换汇拐点</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="presetAge30Btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">载入 30 岁建仓示例</button>
+            <button type="button" id="presetAge35Btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">载入 35 岁 FIRE 示例</button>
+          </div>
+        </div>
+
+        <!-- Controls Row -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200">
+          <div>
+            <label for="rbAge" class="block text-xs font-semibold text-slate-700 mb-1">当前年龄 (30–85)</label>
+            <input type="number" id="rbAge" min="30" max="85" value="30" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white" />
+          </div>
+          <div>
+            <label for="rbStrategy" class="block text-xs font-semibold text-slate-700 mb-1">配置模式</label>
+            <select id="rbStrategy" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white">
+              <option value="v51_rec">v5.1 推荐 U 型</option>
+              <option value="v51_safe">v5.1 稳健固定</option>
+              <option value="v50">v5.0 原版 (1:3)</option>
+              <option value="Opt2A">v3.0 Opt2A</option>
+            </select>
+          </div>
+          <div>
+            <label for="rbFlowType" class="block text-xs font-semibold text-slate-700 mb-1">现金流方向</label>
+            <select id="rbFlowType" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white">
+              <option value="contribute">积累期：新增投入 (+)</option>
+              <option value="withdraw">FIRE 期：年度/季度提款 (-)</option>
+            </select>
+          </div>
+          <div>
+            <label for="rbFlowAmount" class="block text-xs font-semibold text-slate-700 mb-1">现金流金额 (SGD)</label>
+            <input type="number" id="rbFlowAmount" min="0" step="1000" value="34000" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white" />
+          </div>
+          <div>
+            <label for="rbPrevSpend" class="block text-xs font-semibold text-slate-700 mb-1">上年支出 (ARVA 平滑用)</label>
+            <input type="number" id="rbPrevSpend" min="0" step="1000" value="46000" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white" />
+          </div>
+          <div>
+            <label for="rbDrawdown" class="block text-xs font-semibold text-slate-700 mb-1">股指距峰值回撤 (%)</label>
+            <input type="number" id="rbDrawdown" min="0" max="60" step="1" value="0" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm font-semibold bg-white" />
+          </div>
+        </div>
+
+        <!-- ARVA Live Readout Panel -->
+        <div class="rounded-xl bg-indigo-50 border border-indigo-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div class="text-xs text-indigo-950 space-y-1">
+            <div class="font-bold text-indigo-900 flex items-center gap-1.5">
+              <i data-lucide="calculator" class="w-4 h-4 text-indigo-600"></i>
+              <span>v5.1 改进版 ARVA 年度可持续支出试算（含 L×0.75 折扣 + 63 岁桥接 + ±8% 平滑带）</span>
+            </div>
+            <p id="arvaFormulaDetail" class="text-indigo-800">基于当前总投资市值 W 与 CPF LIFE 现值 L，计算当年允许提取的 2026 购买力年支出。</p>
+          </div>
+          <div class="flex items-center gap-3 shrink-0">
+            <div class="text-right">
+              <div class="text-[11px] text-indigo-600 font-semibold">建议当年支出</div>
+              <div id="arvaSuggestedVal" class="text-xl font-extrabold text-indigo-950">S$30,000</div>
+            </div>
+            <button type="button" id="applyArvaBtn" class="px-3 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold hover:bg-indigo-700 transition">填入提款额</button>
+          </div>
+        </div>
+
+        <!-- Guardrail Status Banner -->
+        <div id="guardrailBanner" class="rounded-xl p-3.5 border flex items-start gap-3 bg-emerald-50 border-emerald-200 text-emerald-900">
+          <i data-lucide="shield-check" class="w-5 h-5 shrink-0 mt-0.5 text-emerald-600"></i>
+          <div class="text-xs leading-relaxed">
+            <strong id="guardrailTitle" class="font-bold">市场常态（回撤 0%）：</strong>
+            <span id="guardrailDesc">优先卖出高于目标权重的资产取现（提款即免费再平衡）；仅当单一资产偏离超 ±5pp 时主动再平衡。</span>
+          </div>
+        </div>
+
+        <!-- 5 Asset Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valCore" class="block text-xs font-bold text-slate-800">1. 全球大盘 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">VWRA / WEBN + SRS:XWR</div>
+            <input type="number" id="valCore" min="0" step="1000" value="400000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valScv" class="block text-xs font-bold text-slate-800">2. 小盘价值 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">LSE: AVGS (XETRA: AVWS)</div>
+            <input type="number" id="valScv" min="0" step="1000" value="170000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valBond" class="block text-xs font-bold text-slate-800">3. 美元中债 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">LSE: CBU0 (7-10Y Acc)</div>
+            <input type="number" id="valBond" min="0" step="1000" value="190000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valCash" class="block text-xs font-bold text-slate-800">4. 新币安全桶 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">SSB + SGD 货基 (含应急金)</div>
+            <input type="number" id="valCash" min="0" step="1000" value="60000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valGold" class="block text-xs font-bold text-slate-800">5. 实物黄金 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">100% 海外 LSE: IGLN</div>
+            <input type="number" id="valGold" min="0" step="1000" value="150000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold" />
+          </div>
+        </div>
+
+        <!-- Output Table -->
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="min-w-full divide-y divide-slate-200 text-sm">
+            <thead class="bg-slate-50 text-xs font-semibold text-slate-600">
+              <tr>
+                <th class="px-4 py-3 text-left">核心积木</th>
+                <th class="px-4 py-3 text-right">当前市值</th>
+                <th class="px-4 py-3 text-right">当前占比</th>
+                <th class="px-4 py-3 text-right">目标占比</th>
+                <th class="px-4 py-3 text-right">绝对偏离</th>
+                <th class="px-4 py-3 text-center">±5pp 阈值状态</th>
+                <th class="px-4 py-3 text-right">本季建议操作 (SGD)</th>
+              </tr>
+            </thead>
+            <tbody id="rebalanceTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tfoot class="bg-slate-50 font-bold text-slate-900 text-xs">
+              <tr>
+                <td class="px-4 py-3">合计（调仓后总规模）</td>
+                <td id="rbTotalCurrent" class="px-4 py-3 text-right">S$970,000</td>
+                <td class="px-4 py-3 text-right">100.0%</td>
+                <td class="px-4 py-3 text-right">100.0%</td>
+                <td class="px-4 py-3 text-right">—</td>
+                <td class="px-4 py-3 text-center" id="rbSummaryBadge">权重健康</td>
+                <td id="rbTotalPost" class="px-4 py-3 text-right text-emerald-700">S$1,004,000</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+
+        <!-- IBKR FX Advice Box -->
+        <div class="rounded-xl bg-slate-900 text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <i data-lucide="arrow-left-right" class="w-5 h-5 text-emerald-400 shrink-0 mt-0.5"></i>
+            <div class="text-xs leading-relaxed">
+              <div class="font-bold text-emerald-300 mb-0.5">IBKR SG 换汇与执行路由建议（US$6,667 精确拐点）</div>
+              <p id="fxAdviceText" class="text-slate-300"></p>
+            </div>
+          </div>
+          <span class="px-3 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-emerald-300 shrink-0">USD/SGD = 1.295</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: ETFS & MACRO BENCHMARKS ==================== -->
+    <section id="view-etfs" class="view-section space-y-5">
+      <!-- Status Strip (etf-trend-dashboard style) -->
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="text-xs text-slate-600 space-y-1">
+          <div>
+            <strong class="text-slate-900">价格与趋势数据：</strong>Yahoo Finance 日线行情快照
+            <span class="mx-1.5 text-slate-300">·</span>
+            <strong class="text-slate-900">最新交易日：</strong><span id="etfLatestDate" class="font-semibold text-slate-900">2026-12-07</span>
+          </div>
+          <div class="text-[11px] text-slate-500">
+            <strong>数据边界：</strong>价格、涨跌幅、MA50/MA200、20日年化波动与 RSI(14) 均由真实日线收盘价计算；点击任意 ETF 行可展开近一年归一化走势（起点=100）与通道说明。
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="etfStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">● 快照已就绪</span>
+          <button type="button" id="refreshEtfBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition">↻ 刷新行情</button>
+        </div>
+      </div>
+
+      <!-- Market State 3-Tile Strip (VIX Term Structure + 15% Circuit Breaker + Defense Signal) -->
+      <div class="bg-white rounded-2xl p-5 border border-slate-200 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">市场状态 <span class="text-slate-400 font-medium text-xs">· 波动期限结构、熔断阀与防御信号</span></h2>
+            <p class="text-xs text-slate-500">对照 v5.1 提款规则：VIX 不做额外择时减仓，核心关注 VWRA 是否触发 ≥15% 熊市停卖股熔断。</p>
+          </div>
+          <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-700 self-start sm:self-auto">Yahoo Finance · 2026-12-07</span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <article class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700">VIX 期限结构 <em class="not-italic text-slate-400 font-normal">VIX / VIX3M</em></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">常态正挂</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <strong class="text-2xl font-extrabold text-slate-900">0.961</strong>
+              <span class="text-xs text-slate-500">VIX 21.67 / VIX3M 22.54</span>
+            </div>
+            <svg id="vixSparkSvg" class="w-full h-11" viewBox="0 0 240 44" preserveAspectRatio="none" role="img" aria-label="VIX 近 20 日走势"></svg>
+            <span class="text-[11px] text-slate-500">&gt;1.0 倒挂（短期恐慌高于中期）；&gt;1.05 极端恐慌</span>
+          </article>
+
+          <article class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700">v5.1 熊市熔断阀 <em class="not-italic text-slate-400 font-normal">VWRA 距 52W 高点</em></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">未触发</span>
+            </div>
+            <div class="flex items-baseline gap-2">
+              <strong id="tileVwraDd" class="text-2xl font-extrabold text-slate-900">-6.55%</strong>
+              <span class="text-xs text-slate-500">距 15% 熔断线余 8.45%</span>
+            </div>
+            <div class="w-full h-2.5 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-emerald-500 rounded-full" style="width: 43.7%"></div>
+            </div>
+            <span class="text-[11px] text-slate-500">规则：VWRA 回撤 ≥15% 时，FIRE 期严禁卖股，改抽 1 年新币现金缓冲</span>
+          </article>
+
+          <article class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700">防御底座实盘 <em class="not-italic text-slate-400 font-normal">IGLN 黄金 &amp; CBU0 美债</em></span>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">黄金深回调</span>
+            </div>
+            <div class="flex items-baseline gap-3">
+              <div>
+                <div class="text-[10px] text-slate-400">IGLN 高点回撤</div>
+                <strong class="text-xl font-extrabold text-rose-600">-29.28%</strong>
+              </div>
+              <div class="border-l border-slate-200 pl-3">
+                <div class="text-[10px] text-slate-400">CBU0 到期收益</div>
+                <strong class="text-xl font-extrabold text-indigo-700">5.05%</strong>
+              </div>
+            </div>
+            <span class="text-[11px] text-slate-500">IGLN 跌破 200 日线（$84.43），适合按建仓计划分批配齐 15% 目标仓位</span>
+          </article>
+        </div>
+      </div>
+
+      <!-- Unified ETF Trend & Monitor Table (etf-trend-dashboard style) -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">推荐 ETF 趋势与市场监控表 <span class="text-xs font-normal text-slate-400">（点击任意行展开近一年走势详情）</span></h2>
+            <p class="text-xs text-slate-500">覆盖全部 8 只 v5.1 推荐离岸与 SRS 标的，实时对照均线、回撤、20 日波动与 RSI(14)</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <div class="flex flex-wrap gap-1" id="etfFilterGroup">
+              <button type="button" data-cat="all" class="pill-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">全部 (8)</button>
+              <button type="button" data-cat="offshore_eq" class="pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">全球权益</button>
+              <button type="button" data-cat="offshore_def" class="pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">固收与黄金</button>
+              <button type="button" data-cat="srs" class="pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">SRS 专户</button>
+            </div>
+            <input id="etfSearchInput" type="search" placeholder="搜索代码 / 名称…" aria-label="搜索 ETF" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-40" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="min-w-full divide-y divide-slate-200 text-xs">
+            <thead>
+              <tr class="bg-slate-100 text-[11px] font-bold text-slate-600 border-b border-slate-200">
+                <th colspan="3" class="px-3 py-2 text-left border-r border-slate-200">标识 (IDENTITY)</th>
+                <th colspan="6" class="px-3 py-2 text-center border-r border-slate-200">市场表现（收盘价）</th>
+                <th colspan="5" class="px-3 py-2 text-center">移动平均与趋势监控</th>
+              </tr>
+              <tr class="bg-slate-50 text-[11px] font-semibold text-slate-600">
+                <th class="px-3 py-2.5 text-left">名称 / 角色</th>
+                <th class="px-3 py-2.5 text-left">代码</th>
+                <th class="px-3 py-2.5 text-center border-r border-slate-200">TER</th>
+                <th class="px-3 py-2.5 text-right">最新价</th>
+                <th class="px-3 py-2.5 text-right">日涨跌</th>
+                <th class="px-3 py-2.5 text-right">1月%</th>
+                <th class="px-3 py-2.5 text-right">1年%</th>
+                <th class="px-3 py-2.5 text-right">52周高</th>
+                <th class="px-3 py-2.5 text-right border-r border-slate-200">高点回撤</th>
+                <th class="px-3 py-2.5 text-right">MA50</th>
+                <th class="px-3 py-2.5 text-right">MA200</th>
+                <th class="px-3 py-2.5 text-right">20日波动</th>
+                <th class="px-3 py-2.5 text-right">RSI(14)</th>
+                <th class="px-3 py-2.5 text-center">长期趋势</th>
+              </tr>
+            </thead>
+            <tbody id="etfTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+          </table>
+        </div>
+
+        <!-- Interactive ETF Detail Drawer (etf-trend-dashboard style) -->
+        <div id="etfDetailCard" class="rounded-2xl border border-slate-200 bg-slate-50/80 p-5 space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <span class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-700">ETF DETAIL · 选中标的深度面板</span>
+              <h3 id="detailTitle" class="text-base font-extrabold text-slate-900 mt-0.5">—</h3>
+              <p id="detailDesc" class="text-xs text-slate-600 mt-0.5">—</p>
+            </div>
+            <span id="detailTrendBadge" class="px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto">—</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <div class="text-[11px] text-slate-500">12 个月动量 / 上市以来</div>
+              <strong id="detailMom" class="text-sm font-extrabold text-slate-900 mt-0.5 block">—</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <div class="text-[11px] text-slate-500">距 200 日均线距离</div>
+              <strong id="detailDist200" class="text-sm font-extrabold text-slate-900 mt-0.5 block">—</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <div class="text-[11px] text-slate-500">52 周价格区间</div>
+              <strong id="detailRange" class="text-sm font-extrabold text-slate-900 mt-0.5 block">—</strong>
+            </div>
+            <div class="p-3 rounded-xl bg-white border border-slate-200">
+              <div class="text-[11px] text-slate-500">通道与税务属性</div>
+              <strong id="detailTax" class="text-xs font-bold text-slate-800 mt-1 block">—</strong>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-xl p-4 border border-slate-200">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-slate-800">近一年价格走势 <span class="text-slate-400 font-normal">（归一化起点 = 100）</span></span>
+              <span id="detailVolRsi" class="text-[11px] text-slate-500">—</span>
+            </div>
+            <div class="relative h-48">
+              <canvas id="etfDetailChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Macro Snapshot (preserved) -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">2026 年 12 月实测宏观利率坐标系</h2>
+            <p class="text-xs text-slate-500">已联网核验美联储、FRED、MAS、CPF Board 与 CFETS 最新口径</p>
+          </div>
+          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-50 text-indigo-700 self-start sm:self-auto">CPF SMRA 4% 地板延至 2027-12-31</span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="macroCardsGrid"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: TAX COMPLIANCE, IPS v5.1 & ROADMAP ==================== -->
+    <section id="view-roadmap" class="view-section space-y-6">
+      <!-- Copyable IPS v5.1 Replacement Clauses -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-emerald-200 shadow-sm space-y-3">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">可直接替换进 Google Doc</span>
+            <h2 class="text-base font-bold text-slate-900 mt-1">IPS v5.1 核心修订条款（一键复制）</h2>
+          </div>
+          <button type="button" id="copyIpsBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition self-start sm:self-auto flex items-center gap-1.5">
+            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+            <span>复制 IPS v5.1 修订条款</span>
+          </button>
+        </div>
+        <pre id="ipsV51Text" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v5.1 核心修订条款（替换 v5.0 对应章节）】
+1. 目标配置升级（SSB:CBU0 由 1:3 调优至 1:1.5，抗滞胀+债汇双杀）：
+   - 30–32 岁：60% 股（42% VWRA/WEBN + 18% AVGS）+ 19% CBU0 + 6% 本地新币应急金（~5.5–6 万）+ 15% 海外黄金 IGLN
+   - 33–34 岁：按年平滑降股至 52% → 48%，增配 SSB 与 CBU0
+   - 35 岁起（稳健版）：45% 股（31.5% + 13.5%）+ 24% CBU0 + 16% SSB/新币货基 + 15% IGLN
+   - 35→50 岁（推荐 U 型版）：从 45% 起步，靠日常提款自然消耗债券/新币桶，50 岁平滑升至 55% 股（+18% CBU0 + 12% SSB + 15% 金）
+
+2. 改进版 ARVA 提款公式（防 63 岁前流动性断崖 + 锁死单年体验底线）：
+   - 每年 1 月计算：S_raw = (W + 0.75 × L) ÷ ä(1%, 100 - 年龄)
+   - 63 岁前桥接约束：S ≤ 1.05 × W_liquid ÷ ä(1%, 63 - 年龄)
+   - 年度波动平滑带：相对上年实际支出增减不超过 ±8%（硬底线 3.0 万，软上限 5.0–5.5 万）
+   - 提款即再平衡 + 15% 熔断：优先卖出超配资产；若核心股指较峰值回撤 ≥15%，当年严禁卖股，直接从 16% 新币桶预留的「1 年现金缓冲（S$4.5–5.0 万）」提取。
+
+3. 建仓与境内资产修订（消除应急金缩水与入籍清仓冲突）：
+   - 从 S$37 万新币中先刚性锁出 S$5.5–6 万在新加坡本地（1.5 万货基 + 4–4.5 万 SSB/T-bill）；
+   - 黄金 100% 在海外 IBKR 买 LSE: IGLN，彻底取消境内 15 万黄金 ETF；
+   - 境内 A 股卖出后仅精准留存 ¥35 万–55 万 RMB 作每年 4 个月云南慢游与父母应急垫，多余 RMB 靠消费置换逐步消化；
+   - 港股 20 万第 1 月一次换仓，海外债/金第 1–2 月配齐，剩余新币股票资金压缩至 4–6 个月等额同步买入（单笔 ≥US$6,667 务必 IBKR 手动换汇）。
+
+4. 卫星仓红线：严禁触碰实物交割美股期权（QQQ/SPY）；若保留 ≤5%–10% 欧式现金结算 XND/XSP，IBKR 闲置美元现金严控 &lt;US$5 万（防 US$6 万美国遗产税 Situs 灰区），长途旅居前一律空仓。</pre>
+      </div>
+
+      <!-- 3 Key Compliance Cards (v5.1 Law & Tax Verified) -->
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600"></i>
+            <span>CRS 2.0（2027-01-01）与香港账户</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">全职常驻新加坡 PR 有中新 DTA 第 4 条加比规则强抗辩，且 CRS 不交换工资单；<strong>真正高危的是香港直接账户</strong>。务必在 2027-01-01 前将香港直接账户与新加坡银行 CRS 全部更新为单一「新加坡税务居民（NRIC）」，再备 IRAS COR 防御。</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i>
+            <span>宪法 Art 123 登记公民 & 移民转移</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">PR 入籍走宪法 <strong>Art 123(1) 登记公民</strong>，<strong>不适用</strong>仅限归化公民的 Art 129(5)；Art 135(1)(c) 只需每 10 年持新加坡护照入境一次即破解。外管局汇发〔2014〕2 号已取消分次汇出，但时间锚点大概率卡在 <strong>2026-04 PR 获批日</strong>，务必留存 4 月前对账单。</p>
+        </div>
+        <div class="bg-white rounded-2xl p-4 border border-slate-200">
+          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
+            <i data-lucide="banknote" class="w-4 h-4 text-amber-600"></i>
+            <span>¥35–55 万 RMB 精准留存与 63 岁 SRS</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">你 2023 年已首存 SRS，提款年龄已永久锁在 <strong>63 岁</strong>；2026 年 4 月转 PR 按天数折算上限约 <strong>S$2.0–2.1 万</strong>（12-31 前打款）。每年 4 个月云南慢游 + 父母应急只需留 <strong>¥35–55 万 RMB</strong>，港股通免税窗至 <strong>2027-12-31</strong>。</p>
+        </div>
+      </div>
+
+      <!-- Interactive 2026-2031 Checklist -->
+      <div class="bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-lg font-bold text-slate-900">2026.12 – 2031 全周期执行路线图（可勾选追踪）</h2>
+            <p class="text-xs text-slate-500">新增「2026 年底前 3 周紧急清单」，勾选进度自动保存在本地浏览器</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <div class="text-xs font-bold text-emerald-700" id="checklistProgressText">已完成 0 / 12 项 (0%)</div>
+            <button type="button" id="resetChecklistBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">重置</button>
+          </div>
+        </div>
+        <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+          <div id="checklistProgressBar" class="h-full bg-emerald-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <div id="checklistContainer" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-white mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <span>个人 FIRE 管理平台 v5.1 · 基准日 2026-12-07 · 仅保存在本地浏览器</span>
+      <span>数据经 10,000 路径独立仿真与法税/券商多 Agent 核验 · 仅供个人财务规划参考</span>
+    </div>
+  </footer>
+
+  <script>
+    // ==================== 1. VERIFIED v5.1 DATA STORE ====================
+    const STRATEGIES = {
+      v51_rec: {
+        name: 'v5.1 推荐版 (45→55% U 型 + 1:1.5 债)',
+        fireSuccess: '99.4%', stressSuccess: '87.9%',
+        dualHit: '80.0%', dualDelta: '+8.7pp vs v5.0',
+        worstDrop: '-8.0%', dropBadge: '平滑带锁底', dropSub: '现实 CE 4.57 万 · 软上限 5.5 万',
+        w85Med: 'S$257.9万', wDelta: '+17.7万 vs v5.0'
+      },
+      v51_safe: {
+        name: 'v5.1 稳健版 (45% 固定 + 1:1.5 债)',
+        fireSuccess: '99.6%', stressSuccess: '89.8%',
+        dualHit: '78.7%', dualDelta: '+7.5pp vs v5.0',
+        worstDrop: '-8.0%', dropBadge: '平滑带锁底', dropSub: '现实 CE 4.58 万 · 上限 5.0 万',
+        w85Med: 'S$250.7万', wDelta: '+10.5万 vs v5.0'
+      },
+      v50: {
+        name: 'v5.0 原版 (40% 固定 + 1:3 债)',
+        fireSuccess: '99.6%', stressSuccess: '89.8%',
+        dualHit: '71.3%', dualDelta: 'v5.0 基准',
+        worstDrop: '-13.2%', dropBadge: '无平滑带', dropSub: '现实 CE 4.56 万 · 硬上限 5.0 万',
+        w85Med: 'S$240.2万', wDelta: 'v5.0 基准'
+      },
+      v3_opt2a: {
+        name: 'v3.0 Opt2A (65→50→65% 护栏版)',
+        fireSuccess: '98.4%', stressSuccess: '78.5%',
+        dualHit: '69.0%', dualDelta: '回撤护栏版',
+        worstDrop: '-34.8%', dropBadge: '曾触底线高', dropSub: 'v5 测算基准 CE 3.98 万',
+        w85Med: 'S$354.0万', wDelta: '花得少留得多'
+      }
+    };
+
+    const AUDIT_ITEMS = [
+      { tag: '数学模型 1', color: 'emerald', title: '打破 5 万硬上限失真', desc: '加入软上限与安全垫/医疗缓冲后，最优股票从 40% 右移至 45% 固定或 45%→55% U 型滑行。' },
+      { tag: '数学模型 2', color: 'indigo', title: '修补 ARVA 63 岁断崖', desc: '对 L 打 0.75 折扣 + 63 岁桥接约束 + ±8% 平滑带，最差单年生活费跌幅从 -13.2% 锁死至 -8.0%。' },
+      { tag: '数学模型 3', color: 'amber', title: 'SSB:CBU0 调至 1:1.5', desc: '降低 34% 单一未对冲美债风险，滞胀+债汇双杀 95 岁成功率飙升 +7.5 至 +8.7 个百分点。' },
+      { tag: '数学模型 4', color: 'slate', title: '1 年新币现金缓冲桶', desc: '月频真实回撤比年频深 3.7–4.9pp；从 16% 新币桶划 S$4.5–5 万作缓冲，零拖累且股灾停卖股。' },
+      { tag: '法税核验 1', color: 'rose', title: 'CRS 2.0 与香港账户优先', desc: '2027-01-01 CRS 2.0 生效前立刻将香港直接账户与新加坡银行更新为单一新加坡税务居民（NRIC）。' },
+      { tag: '法税核验 2', color: 'emerald', title: '排除 Art 129(5) 焦虑', desc: 'PR 入籍走宪法 Art 123 登记公民，不适用 129(5)；Art 135(1)(c) 每 10 年持新护照入境一次即破。' },
+      { tag: '执行架构 1', color: 'rose', title: '修复应急金缩水至 2 万', desc: '从 37 万新币刚性锁出 S$5.5–6 万在新加坡本地，境内 RMB 剥离出应急金并精准压降至 ¥35–55 万。' },
+      { tag: '执行架构 2', color: 'amber', title: '黄金 100% 放海外 IGLN', desc: '取消境内 15 万黄金 ETF 防入籍被迫清仓；建仓缩至 4–6 月；FSMOne SRS 买 XWR/XUS 仅 S$3.80。' }
+    ];
+
+    const MACRO_DATA = [
+      { label: '美联储基准利率', val: '3.75%–4.00%', note: '市场定价 12 月加息至 4.00–4.25%', badge: '准确' },
+      { label: '10 年期美债 / CBU0', val: '5.01%–5.07%', note: 'CBU0 实测 YTM 5.05% · 单股 ~US$152', badge: '准确' },
+      { label: '美元短债 (IB01)', val: '4.3%–4.7%', note: '3M 4.32% / 1Y 4.72%（泊车与抵押品）', badge: '已校准' },
+      { label: 'CPF SMRA 利率地板', val: '4.00%', note: '已延至 2027-12-31（2026 Q4 公式 3.06%）', badge: '已核实' },
+      { label: '新加坡 SORA / T-bill', val: '1.40% / 2.09%', note: '6M T-bill 12/03 截标 2.09%', badge: '准确' },
+      { label: '新加坡 SSB 10Y 均息', val: '2.22%', note: '当前可申购 SBJAN27（个人上限 20 万）', badge: '最新期' },
+      { label: 'USD / SGD 汇率', val: '1.295', note: 'IBKR 手动换汇拐点 US$6,667（~S$8,630）', badge: '实操线' },
+      { label: '中国 10Y 国债 / 存单', val: '1.55%–1.75%', note: '港股通差价免个税延至 2027-12-31', badge: '已核实' }
+    ];
+
+    const VIX_SPARK = [19.92, 19.46, 17.49, 18.7, 19.3, 22.91, 25.46, 24.56, 28.44, 35.89, 26.62, 26.36, 28.29, 26.8, 23.81, 21.96, 19.26, 18.38, 18.46, 21.67];
+
+    const ETF_LIST = [
+      {
+        ticker: 'VWRA.L', code: 'LSE: VWRA', name: '全球股票核心 (FTSE All-World)', cat: 'offshore_eq',
+        channel: 'IBKR SG (LSE)', ter: '0.14%', ccy: '$', price: 183.00, chg1d: -0.89, r1m: -1.76, r1y: 8.64,
+        hi52: 195.82, lo52: 162.40, dd: -6.55, ma50: 187.90, ma200: 185.38, vol20: 25.4, rsi: 45.5,
+        tax: '爱尔兰 Acc · 15% WHT · 0% 遗产税',
+        note: '2026.07 已降至 0.14%，AUM $873 亿，美元单线极简首选。当前略低于 200 日线但 12M 动量为正（混合趋势）。',
+        spark: [172.64,172.08,174.88,174.86,171.1,170.42,163.46,178.6,180.62,185.28,190.54,190.92,186.66,189.0,185.88,194.48,193.24,194.9,194.96,195.58,191.36,188.08,182.18,184.26,183.0]
+      },
+      {
+        ticker: 'WEBN.DE', code: 'XETRA: WEBN', name: '全球股票极致降费版 (Prime ACW)', cat: 'offshore_eq',
+        channel: 'IBKR SG (XETRA)', ter: '0.07%', ccy: '€', price: 13.01, chg1d: -1.14, r1m: 1.61, r1y: 16.60,
+        hi52: 13.39, lo52: 10.85, dd: -2.82, ma50: 13.03, ma200: 12.49, vol20: 27.9, rsi: 49.6,
+        tax: '爱尔兰 Acc · 15% WHT · 0% 遗产税',
+        note: '比 VWRA 再省 7 bps/年，最低佣金 €1.25；欧元计价站稳 200 日线且 12M 动量 +16.6%（上升趋势）。',
+        spark: [11.4,11.48,11.27,11.49,11.42,11.0,11.07,11.76,12.19,12.32,12.66,12.69,12.8,12.78,12.51,13.01,12.83,12.82,13.12,13.34,13.21,13.1,12.74,13.11,13.01]
+      },
+      {
+        ticker: 'AVGS.L', code: 'LSE: AVGS', name: '全球小盘价值 (Avantis SCV)', cat: 'offshore_eq',
+        channel: 'IBKR SG (LSE)', ter: '0.39%', ccy: '$', price: 27.65, chg1d: 0.27, r1m: -3.69, r1y: 16.97,
+        hi52: 29.86, lo52: 23.64, dd: -7.43, ma50: 28.20, ma200: 27.97, vol20: 16.3, rsi: 40.3,
+        tax: '爱尔兰 Acc · 15% WHT · 0% 遗产税',
+        note: '占股票块 30%，自带盈利能力筛选；近 1 年大涨 +17.0%，当前微低于 200 日线，下单务必用限价单。',
+        spark: [24.37,24.88,25.89,26.76,26.07,25.24,25.4,27.02,27.64,27.43,27.76,28.65,28.22,28.47,28.7,29.5,29.52,29.68,28.87,28.58,28.5,28.77,27.84,27.86,27.65]
+      },
+      {
+        ticker: 'CBU0.L', code: 'LSE: CBU0', name: '美元中久期国债 (7-10Y Acc)', cat: 'offshore_def',
+        channel: 'IBKR SG (LSE)', ter: '0.07%', ccy: '$', price: 151.85, chg1d: 0.64, r1m: -0.77, r1y: -2.01,
+        hi52: 157.92, lo52: 147.37, dd: -3.84, ma50: 150.45, ma200: 152.94, vol20: 7.0, rsi: 62.1,
+        tax: '爱尔兰 Acc · 0% 利息税 · 0% 遗产税',
+        note: 'YTM 5.05%，v5.1 配比调优至 24%（SSB:CBU0 = 1:1.5）；单股 ~US$152，直接手动限价整股买齐。',
+        spark: [154.53,153.7,153.9,156.74,156.81,155.3,154.68,155.68,154.37,152.27,154.09,154.35,155.01,153.61,153.55,152.86,153.83,151.78,149.35,147.59,149.73,152.32,150.82,151.14,151.85]
+      },
+      {
+        ticker: 'IGLN.L', code: 'LSE: IGLN', name: '实物黄金翼 (iShares Physical Gold)', cat: 'offshore_def',
+        channel: 'IBKR SG (LSE)', ter: '0.12%', ccy: '$', price: 72.74, chg1d: 0.07, r1m: -8.80, r1y: -11.10,
+        hi52: 102.85, lo52: 67.00, dd: -29.28, ma50: 76.67, ma200: 84.43, vol20: 36.6, rsi: 44.8,
+        tax: '爱尔兰 SPV · 0% 遗产税',
+        note: 'v5.1 明确 100% 黄金放海外 IGLN 避免入籍被迫清仓；当前距高点深回调 -29.3%，处 200 日线下方（下降趋势）。',
+        spark: [87.08,92.06,96.68,94.7,99.37,97.08,89.56,93.17,89.72,88.18,86.86,84.45,78.01,77.89,79.01,84.37,90.65,85.42,83.99,80.79,80.14,76.23,75.04,69.9,72.74]
+      },
+      {
+        ticker: 'IB01.L', code: 'LSE: IB01', name: '美元超短债泊车 (0-1Y Acc)', cat: 'offshore_def',
+        channel: 'IBKR SG (LSE)', ter: '0.07%', ccy: '$', price: 122.86, chg1d: 0.00, r1m: 0.26, r1y: 3.66,
+        hi52: 122.86, lo52: 118.50, dd: 0.00, ma50: 122.42, ma200: 121.12, vol20: 0.3, rsi: 93.3,
+        tax: '爱尔兰 Acc · 0% 利息税 · 0% 遗产税',
+        note: '近乎零波动（0.3%）稳步爬升，当前 YTM 4.3%–4.7%，适合建仓期闲置美元泊车或抵押品。',
+        spark: [118.92,119.04,119.18,119.36,119.52,119.66,119.82,120.06,120.2,120.4,120.56,120.74,120.86,121.02,121.18,121.42,121.62,121.78,121.84,122.08,122.24,122.48,122.64,122.8,122.86]
+      },
+      {
+        ticker: 'XWR.SI', code: 'SGX: XWR', name: 'SRS 发达市场核心 (MSCI World)', cat: 'srs',
+        channel: 'DBS SRS + FSMOne', ter: '0.12%', ccy: 'S$', price: 198.59, chg1d: -0.82, r1m: -3.36, r1y: null,
+        hi52: 210.50, lo52: 193.50, dd: -5.66, ma50: 200.26, ma200: null, vol20: null, rsi: 49.4,
+        tax: '爱尔兰 Acc · SRS 合规 · 1 股/手',
+        note: '2026-10-13 上市仅 40 交易日（尚无 MA200）；FSMOne 固定佣金 S$3.80/笔，亚洲时段盘口较薄务必限价成交。',
+        spark: [201.71,203.55,205.5,198.02,202.87,203.69,204.4,204.55,203.46,199.93,199.45,199.5,193.5,194.2,195.38,194.14,195.48,197.93,198.62,199.58,200.69,201.05,200.24,198.59]
+      },
+      {
+        ticker: 'XUS.SI', code: 'SGX: XUS', name: 'SRS 标普 500 极低费 (S&P 500)', cat: 'srs',
+        channel: 'DBS SRS + FSMOne', ter: '0.03%', ccy: 'S$', price: 18.34, chg1d: -0.97, r1m: -3.88, r1y: null,
+        hi52: 19.77, lo52: 17.96, dd: -7.23, ma50: 18.63, ma200: null, vol20: null, rsi: 49.1,
+        tax: '爱尔兰 Acc · SRS 合规 · 1 股/手',
+        note: '2026-10-13 上市，全市场极低 0.03% 费率；FSMOne SRS 满额买入佣金率仅 ~0.025%，务必对照 iNAV 限价买。',
+        spark: [18.76,18.88,19.08,18.39,18.78,18.9,18.96,18.98,18.91,18.52,18.53,18.59,17.96,18.05,18.15,17.98,18.15,18.4,18.45,18.51,18.62,18.61,18.52,18.34]
+      }
+    ];
+
+    const ROADMAP_STAGES = [
+      {
+        stage: '紧急窗口：2026-12-07 至 12-31（最后 3 周）',
+        subtitle: '错过即损失当年税务与 CRS 窗口',
+        items: [
+          { id: 'r1', text: '本周联系 SRS 银行更新 PR (NRIC) 按天数重算 2026 上限（~2.0–2.1 万）并打款' },
+          { id: 'r2', text: '2027-01-01 CRS 2.0 生效前，将香港直接账户与新加坡银行 CRS 统一为单一新加坡居民' },
+          { id: 'r3', text: '导出并永久存档 2026-04 PR 获批日前的 A 股/港股通持仓与银行流水对账单' },
+          { id: 'r4', text: '从 37 万新币中刚性锁出 S$5.5–6 万本地应急金（1.5 万货基 + 4–4.5 万 SSB）' }
+        ]
+      },
+      {
+        stage: '阶段 1：2027.01 – 2027.12（31 岁 · 建仓与减集中）',
+        subtitle: '6 个月极简建仓 + 港股通免税窗收口',
+        items: [
+          { id: 'r5', text: '第 1 月：香港 20 万港股一次换仓 VWRA/WEBN + AVGS；海外配齐 CBU0 与 IGLN' },
+          { id: 'r6', text: '第 1–6 月：剩余新币股票资金分 4–6 期同步买入（单笔 ≥US$6,667 手动换汇）' },
+          { id: 'r7', text: '2027-12-31 免税截止前清仓港股通集中持仓；境内留存压向 ¥35–55 万目标' },
+          { id: 'r8', text: '在职健康期完成个人 ISP + 含中国大陆三甲特需的海外高免赔额医疗险投保' }
+        ]
+      },
+      {
+        stage: '阶段 2：2028 – 2031（32–35 岁 · 入籍与 G5 着陆）',
+        subtitle: '身份锁定 + 降股筑巢 + FIRE 启动',
+        items: [
+          { id: 'r9', text: '2028-04 起（PR 满 2 年）递交新加坡公民申请（Art 123 登记公民）' },
+          { id: 'r10', text: '33–34 岁按轨降股至 52% → 48%，靠新薪资填满 16% 新币桶与 24% CBU0' },
+          { id: 'r11', text: '入籍宣誓前注销 A 股账户、更新 1–2 家国内大行外籍护照 KYC、办妥 Q2 探亲签' },
+          { id: 'r12', text: '35 岁过 G5 闸门后确认不买 HDB 即执行 CPF OA→SA 锁 4.0%，启用改进版 ARVA 提款' }
+        ]
+      }
+    ];
+
+    const BUCKET_META = [
+      { name: '全球大盘核心', sub: 'VWRA / WEBN + XWR', color: '#0f172a' },
+      { name: '全球小盘价值', sub: 'LSE: AVGS (30% 股)', color: '#059669' },
+      { name: '美元中债 7–10Y', sub: 'LSE: CBU0 (Acc)', color: '#4f46e5' },
+      { name: '新币安全桶', sub: 'SSB / T-bill / 货基', color: '#0ea5e9' },
+      { name: '实物黄金翼', sub: '100% 海外 LSE: IGLN', color: '#f59e0b' }
+    ];
+
+    // ==================== 2. MATH & GLIDEPATH ENGINE ====================
+    function lerp(a, b, t) {
+      return a + (b - a) * Math.max(0, Math.min(1, t));
+    }
+
+    function calcAnnuityFactor(r, n) {
+      if (n <= 0) return 1;
+      if (r === 0) return n;
+      return ((1 - Math.pow(1 + r, -n)) / r) * (1 + r);
+    }
+
+    function getCpfLifePV(age) {
+      // CPF LIFE 1,200/mo real = 14,400/yr starting at 65, discounted at 1% real to age 100
+      const a65 = calcAnnuityFactor(0.01, 35); // 65 to 100
+      const pvAt65 = 14400 * a65; // ~427,700
+      if (age >= 65) {
+        return 14400 * calcAnnuityFactor(0.01, Math.max(1, 100 - age));
+      }
+      return pvAt65 / Math.pow(1.01, 65 - age);
+    }
+
+    function getWeightsForAge(age, mode) {
+      if (mode === 'v51_rec') {
+        const s1 = [42, 18, 19, 6, 15];
+        const s35 = [31.5, 13.5, 24, 16, 15];
+        const s50 = [38.5, 16.5, 18, 12, 15];
+        if (age <= 32) return [...s1];
+        if (age < 35) return s1.map((v, i) => Number(lerp(v, s35[i], (age - 32) / 3).toFixed(1)));
+        if (age < 50) return s35.map((v, i) => Number(lerp(v, s50[i], (age - 35) / 15).toFixed(1)));
+        return [...s50];
+      }
+      if (mode === 'v51_safe') {
+        const s1 = [42, 18, 19, 6, 15];
+        const s35 = [31.5, 13.5, 24, 16, 15];
+        if (age <= 32) return [...s1];
+        if (age < 35) return s1.map((v, i) => Number(lerp(v, s35[i], (age - 32) / 3).toFixed(1)));
+        return [...s35];
+      }
+      if (mode === 'v50') {
+        const s1 = [42, 18, 19, 6, 15];
+        const s35 = [28, 12, 34, 11, 15];
+        if (age <= 32) return [...s1];
+        if (age < 35) return s1.map((v, i) => Number(lerp(v, s35[i], (age - 32) / 3).toFixed(1)));
+        return [...s35];
+      }
+      // Opt2A (v3.0 legacy reference)
+      const s1 = [45, 20, 15, 6, 14];
+      const s3 = [35, 15, 20, 15, 15];
+      if (age <= 33) return [...s1];
+      if (age < 35) return s1.map((v, i) => Number(lerp(v, s3[i], (age - 33) / 2).toFixed(1)));
+      if (age <= 38) return [...s3];
+      if (age < 48) return s3.map((v, i) => Number(lerp(v, s1[i], (age - 38) / 10).toFixed(1)));
+      return [...s1];
+    }
+
+    function getStageInfo(age, mode) {
+      const wholeRatio = age <= 32 ? 0.77 : (age <= 35 ? 0.82 : 0.85);
+      if (age <= 32) {
+        return {
+          badge: '阶段 1：高薪复利与 6 个月建仓期',
+          memo: '刚性留足 6% 本地新币应急金（S$5.5–6 万），60% 全球股全力复利，15% 黄金 100% 配置海外 LSE: IGLN。',
+          wholeRatio
+        };
+      }
+      if (age < 35) {
+        return {
+          badge: '阶段 2：33–34 岁平滑降股筑巢',
+          memo: '靠最后 2 年新增薪资与年终奖定向增配 SSB（冲向 20 万上限）与 CBU0，将 SSB:CBU0 精准落位在抗双杀 1:1.5 比例。',
+          wholeRatio
+        };
+      }
+      if (age < 50) {
+        const isU = mode === 'v51_rec' || mode === 'Opt2A';
+        return {
+          badge: isU ? '阶段 3：FIRE 启动 · U 型自然回升权益' : '阶段 3：FIRE 稳健守成期',
+          memo: isU
+            ? '35 岁执行 CPF OA→SA 锁 4.0%，启用改进版 ARVA（L×0.75 + 63 岁桥接 + ±8% 平滑带）与 1 年新币现金桶，靠提款自然抬升权益至 55%。'
+            : '35 岁执行 CPF OA→SA 锁 4.0%，维持固定防御配比，启用改进版 ARVA 提款公式与 15% 股灾停卖股熔断阀。',
+          wholeRatio
+        };
+      }
+      return {
+        badge: '阶段 4：稳态复利 + 65 岁 CPF LIFE 托底',
+        memo: '63 岁解锁 SRS 分 10 年低税提取，65 岁叠加 CPF LIFE 终身年金，流动池提取压力大幅下降。',
+        wholeRatio
+      };
+    }
+
+    // ==================== 3. EXPECTED TRAJECTORY (2026-12 -> 2031-12) ====================
+    function monthDiff(ymStart, ymEnd) {
+      const [y1, m1] = ymStart.split('-').map(Number);
+      const [y2, m2] = ymEnd.split('-').map(Number);
+      return (y2 - y1) * 12 + (m2 - m1);
+    }
+
+    function addMonths(ym, offset) {
+      const [y, m] = ym.split('-').map(Number);
+      const total = y * 12 + (m - 1) + offset;
+      const ny = Math.floor(total / 12);
+      const nm = (total % 12) + 1;
+      return `${ny}-${String(nm).padStart(2, '0')}`;
+    }
+
+    // Expected real liquid portfolio (2026 SGD): start 970,000, monthly savings 137,500/12, real return ~3.8%/yr (~0.311%/mo)
+    function expectedLiquidAtMonth(ym) {
+      const m = Math.max(0, monthDiff('2026-12', ym));
+      const rMo = Math.pow(1.038, 1 / 12) - 1;
+      const pmt = 137500 / 12;
+      let val = 970000;
+      for (let i = 0; i < m; i++) {
+        val = val * (1 + rMo) + pmt;
+      }
+      return Math.round(val);
+    }
+
+    // ==================== 4. MONTHLY LOG STATE ====================
+    const LOG_STORAGE_KEY = 'sg_fire_v51_monthly_logs_v1';
+    const DEFAULT_LOGS = [
+      { month: '2026-12', liquid: 970000, cpf: 30000, saved: 0, cnDays: 0, action: '初始基线盘点', note: 'v5.1 起步基线：37万新币+30万A股+20万港股+10万美元' }
+    ];
+
+    let monthlyLogs = [];
+    let currentG5Target = 1900000;
+    let trajectoryChart = null;
+
+    function showToast(msg) {
+      const el = document.getElementById('toastBanner');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function loadMonthlyLogs() {
+      try {
+        const raw = localStorage.getItem(LOG_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            monthlyLogs = parsed;
+            return;
+          }
+        }
+      } catch (e) {}
+      monthlyLogs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+    }
+
+    function saveMonthlyLogs() {
+      try {
+        localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(monthlyLogs));
+      } catch (e) {}
+    }
+
+    function renderMonthlyDashboard() {
+      monthlyLogs.sort((a, b) => a.month.localeCompare(b.month));
+      const latest = monthlyLogs[monthlyLogs.length - 1] || DEFAULT_LOGS[0];
+      const expNow = expectedLiquidAtMonth(latest.month);
+      const gap = latest.liquid - expNow;
+      const gapPct = expNow > 0 ? (gap / expNow) * 100 : 0;
+
+      document.getElementById('mKpiActual').textContent = `S$${(latest.liquid / 10000).toFixed(1)}万`;
+      const badge = document.getElementById('mKpiGapBadge');
+      if (Math.abs(gap) < 1500) {
+        badge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        badge.textContent = '贴合预期';
+      } else if (gap > 0) {
+        badge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        badge.textContent = `领先 +S$${(gap / 10000).toFixed(1)}万 (${gapPct.toFixed(1)}%)`;
+      } else {
+        badge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        badge.textContent = `落后 S$${(gap / 10000).toFixed(1)}万 (${gapPct.toFixed(1)}%)`;
+      }
+      document.getElementById('mKpiActualSub').textContent = `${latest.month} 预期 S$${(expNow / 10000).toFixed(1)}万 · 含 CPF 总净值 S$${((latest.liquid + latest.cpf) / 10000).toFixed(1)}万`;
+
+      // G5 Progress
+      const g5Pct = Math.min(100, (latest.liquid / currentG5Target) * 100);
+      const g5Rem = Math.max(0, currentG5Target - latest.liquid);
+      document.getElementById('mKpiG5Pct').textContent = `${g5Pct.toFixed(1)}%`;
+      document.getElementById('mKpiG5Rem').textContent = g5Rem > 0 ? `还差 S$${(g5Rem / 10000).toFixed(1)}万` : '已达 G5 自由线！';
+      document.getElementById('mKpiG5Bar').style.width = `${g5Pct}%`;
+
+      // ARVA if retiring today (v5.1 L*0.75)
+      const monthsElapsed = Math.max(0, monthDiff('2026-12', latest.month));
+      const estAge = 30 + Math.floor(monthsElapsed / 12);
+      const L = getCpfLifePV(estAge);
+      const aFac = calcAnnuityFactor(0.01, Math.max(10, 100 - estAge));
+      const arvaNow = (latest.liquid + 0.75 * L) / aFac;
+      document.getElementById('mKpiArvaNow').textContent = `S$${(arvaNow / 10000).toFixed(2)}万`;
+      const arvaAtG5 = (currentG5Target + 0.75 * getCpfLifePV(35)) / calcAnnuityFactor(0.01, 65);
+      document.getElementById('mKpiArvaSub').textContent = `35 岁达 S$${(currentG5Target / 10000).toFixed(0)}万时起步 S$${(arvaAtG5 / 10000).toFixed(2)}万/年`;
+
+      // Current year CN days & total saved
+      const latestYear = latest.month.slice(0, 4);
+      const yearCnDays = monthlyLogs.filter(r => r.month.startsWith(latestYear)).reduce((s, r) => s + (Number(r.cnDays) || 0), 0);
+      const yearSaved = monthlyLogs.filter(r => r.month.startsWith(latestYear)).reduce((s, r) => s + (Number(r.saved) || 0), 0);
+      document.getElementById('mKpiCnDays').textContent = `${yearCnDays} 天`;
+      const cnBadge = document.getElementById('mKpiCnBadge');
+      if (yearCnDays >= 160) {
+        cnBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700';
+        cnBadge.textContent = '逼近 183 天红线！';
+      } else if (yearCnDays >= 120) {
+        cnBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        cnBadge.textContent = '已达 4 个月计划';
+      } else {
+        cnBadge.className = 'text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700';
+        cnBadge.textContent = `${latestYear} 年 <183 天安全`;
+      }
+      document.getElementById('mKpiSaveSub').textContent = `${latestYear} 年累计净投入 S$${(yearSaved / 10000).toFixed(2)}万 / 目标 13.75万`;
+
+      // Render Table
+      const tbody = document.getElementById('monthlyLogTableBody');
+      tbody.innerHTML = [...monthlyLogs].reverse().map(r => {
+        const exp = expectedLiquidAtMonth(r.month);
+        const diff = r.liquid - exp;
+        const diffCls = diff > 1500 ? 'text-emerald-700 font-bold' : (diff < -1500 ? 'text-rose-600 font-bold' : 'text-slate-500');
+        const diffStr = `${diff >= 0 ? '+' : ''}${(diff / 10000).toFixed(2)}万`;
+        return `
+          <tr class="hover:bg-slate-50">
+            <td class="px-3 py-2.5 font-bold text-slate-900 whitespace-nowrap">${r.month}</td>
+            <td class="px-3 py-2.5 text-right font-semibold text-slate-800 whitespace-nowrap">S$${(r.liquid / 10000).toFixed(2)}万</td>
+            <td class="px-3 py-2.5 text-right text-slate-500 whitespace-nowrap">S$${(exp / 10000).toFixed(2)}万</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap ${diffCls}">${diffStr}</td>
+            <td class="px-3 py-2.5 text-slate-600">
+              <span class="inline-block px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-semibold mr-1">${r.action}</span>
+              <span>${r.note || '—'}</span>
+              ${r.cnDays > 0 ? `<span class="ml-1 text-[11px] text-amber-700">(在华 ${r.cnDays} 天)</span>` : ''}
+            </td>
+            <td class="px-3 py-2.5 text-center">
+              <button type="button" data-del-month="${r.month}" class="text-slate-400 hover:text-rose-600 font-bold px-1.5 py-0.5 rounded" aria-label="删除记录">×</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('[data-del-month]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (monthlyLogs.length <= 1) {
+            showToast('至少保留 1 条初始基线记录');
+            return;
+          }
+          monthlyLogs = monthlyLogs.filter(item => item.month !== btn.dataset.delMonth);
+          saveMonthlyLogs();
+          renderMonthlyDashboard();
+          showToast(`已删除 ${btn.dataset.delMonth} 记录`);
+        });
+      });
+
+      renderTrajectoryChart();
+    }
+
+    function renderTrajectoryChart() {
+      const labels = [];
+      const expectedData = [];
+      const g5Line = [];
+      const actualMap = {};
+      monthlyLogs.forEach(r => { actualMap[r.month] = Number((r.liquid / 10000).toFixed(2)); });
+
+      const actualData = [];
+      for (let i = 0; i <= 60; i++) {
+        const ym = addMonths('2026-12', i);
+        labels.push(ym);
+        expectedData.push(Number((expectedLiquidAtMonth(ym) / 10000).toFixed(2)));
+        g5Line.push(Number((currentG5Target / 10000).toFixed(1)));
+        actualData.push(actualMap[ym] !== undefined ? actualMap[ym] : null);
+      }
+
+      if (!trajectoryChart) {
+        const ctx = document.getElementById('trajectoryChart').getContext('2d');
+        trajectoryChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'v5.1 基准预期曲线 (万 SGD)',
+                data: expectedData,
+                borderColor: '#4f46e5',
+                borderDash: [5, 4],
+                borderWidth: 2,
+                pointRadius: 0,
+                tension: 0.25
+              },
+              {
+                label: '实际月度记录 (万 SGD)',
+                data: actualData,
+                borderColor: '#059669',
+                backgroundColor: '#059669',
+                borderWidth: 2.5,
+                pointRadius: 4,
+                spanGaps: true,
+                tension: 0.2
+              },
+              {
+                label: '35 岁 G5 达标线 (万 SGD)',
+                data: g5Line,
+                borderColor: '#f59e0b',
+                borderDash: [2, 3],
+                borderWidth: 1.5,
+                pointRadius: 0
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+            scales: {
+              y: { beginAtZero: false, min: 90, grid: { color: '#f1f5f9' }, ticks: { callback: v => 'S$' + v + '万', font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 11 } } }
+            }
+          }
+        });
+      } else {
+        trajectoryChart.data.datasets[1].data = actualData;
+        trajectoryChart.data.datasets[2].data = g5Line;
+        trajectoryChart.update();
+      }
+    }
+
+    // ==================== 5. OVERVIEW & GLIDEPATH ====================
+    let currentOverviewStrategy = 'v51_rec';
+    let currentGlidepathMode = 'v51_rec';
+    let currentEtfCat = 'all';
+    let wealthChart = null;
+    let ddChart = null;
+    let glideAreaChart = null;
+    let glideDonutChart = null;
+
+    function renderOverviewKPIs() {
+      const s = STRATEGIES[currentOverviewStrategy];
+      document.getElementById('kpiSuccess').textContent = s.fireSuccess;
+      document.getElementById('kpiSuccessStress').textContent = `压力 ${s.stressSuccess}`;
+      document.getElementById('kpiDualHit').textContent = s.dualHit;
+      document.getElementById('kpiDualDelta').textContent = s.dualDelta;
+      document.getElementById('kpiWorstDrop').textContent = s.worstDrop;
+      document.getElementById('kpiDropBadge').textContent = s.dropBadge;
+      document.getElementById('kpiDropSub').textContent = s.dropSub;
+      document.getElementById('kpiWealth85').textContent = s.w85Med;
+      document.getElementById('kpiWealthDelta').textContent = s.wDelta;
+
+      document.querySelectorAll('.strat-btn').forEach(btn => {
+        const isActive = btn.dataset.strategy === currentOverviewStrategy;
+        btn.classList.toggle('bg-emerald-500', isActive);
+        btn.classList.toggle('text-white', isActive);
+        btn.classList.toggle('bg-white/10', !isActive);
+        btn.classList.toggle('text-slate-200', !isActive);
+      });
+    }
+
+    function initOverviewCharts() {
+      const ctx1 = document.getElementById('wealthCompareChart').getContext('2d');
+      wealthChart = new Chart(ctx1, {
+        type: 'bar',
+        data: {
+          labels: ['基准情景', '压力情景', '滞胀+债汇双杀'],
+          datasets: [
+            { label: 'v5.0 原版 (40% + 1:3)', data: [99.6, 89.8, 71.3], backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: 'v5.1 稳健版 (45% + 1:1.5)', data: [99.6, 89.8, 78.7], backgroundColor: '#3b82f6', borderRadius: 6 },
+            { label: 'v5.1 推荐版 (45→55% U 型)', data: [99.4, 87.9, 80.0], backgroundColor: '#059669', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: false, min: 60, max: 102, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '%', font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+
+      const ctx2 = document.getElementById('drawdownCompareChart').getContext('2d');
+      ddChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+          labels: ['基准 90 分位', '基准 95 分位', '压力 90 分位', '压力 95 分位'],
+          datasets: [
+            { label: '年频采样 (v5.0 口径)', data: [22.6, 26.4, 26.8, 30.7], backgroundColor: '#94a3b8', borderRadius: 6 },
+            { label: '月频采样 (真实账户体感)', data: [26.3, 29.5, 30.0, 33.5], backgroundColor: '#f59e0b', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            y: { beginAtZero: true, max: 38, grid: { color: '#f1f5f9' }, ticks: { callback: v => '-' + v + '%', font: { size: 11 } } },
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+          }
+        }
+      });
+    }
+
+    function renderAuditCards() {
+      const colorMap = {
+        emerald: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+        rose: 'bg-rose-50 text-rose-700 border-rose-200',
+        amber: 'bg-amber-50 text-amber-800 border-amber-200',
+        indigo: 'bg-indigo-50 text-indigo-700 border-indigo-200',
+        slate: 'bg-slate-100 text-slate-700 border-slate-200'
+      };
+      document.getElementById('auditCardsContainer').innerHTML = AUDIT_ITEMS.map(item => `
+        <div class="p-4 rounded-xl border border-slate-200 bg-slate-50/50 card-hover">
+          <span class="inline-block px-2 py-0.5 rounded-md text-[11px] font-bold border ${colorMap[item.color]} mb-2">${item.tag}</span>
+          <h4 class="text-sm font-bold text-slate-900 mb-1">${item.title}</h4>
+          <p class="text-xs text-slate-600 leading-relaxed">${item.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    function updateGlidepathView() {
+      const age = parseInt(document.getElementById('ageSlider').value, 10) || 30;
+      const weights = getWeightsForAge(age, currentGlidepathMode);
+      const info = getStageInfo(age, currentGlidepathMode);
+      const offshoreEq = weights[0] + weights[1];
+      const wholeEq = offshoreEq * info.wholeRatio;
+
+      document.getElementById('sliderAgeLabel').textContent = `${age} 岁`;
+      document.getElementById('sliderYearLabel').textContent = `${2026 + (age - 30)} 年`;
+      document.getElementById('sliderStageBadge').textContent = info.badge;
+      document.getElementById('sliderOffshoreEq').textContent = `${offshoreEq.toFixed(1)}%`;
+      document.getElementById('sliderWholeEq').textContent = `~${wholeEq.toFixed(1)}%`;
+      document.getElementById('donutAgeTitle').textContent = `${age} 岁`;
+      document.getElementById('stageMemoBox').textContent = info.memo;
+
+      document.getElementById('glidepathWeightsStrip').innerHTML = BUCKET_META.map((b, i) => `
+        <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
+          <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
+            <span class="truncate">${b.name}</span>
+          </div>
+          <div class="text-xl font-extrabold text-slate-900 mt-1">${weights[i].toFixed(1)}%</div>
+          <div class="text-[11px] text-slate-500 truncate">${b.sub}</div>
+        </div>
+      `).join('');
+
+      if (glideDonutChart) {
+        glideDonutChart.data.datasets[0].data = weights;
+        glideDonutChart.update();
+      }
+      renderGlidepathAreaChart();
+    }
+
+    function renderGlidepathAreaChart() {
+      const ages = [];
+      const series = [[], [], [], [], []];
+      for (let a = 30; a <= 85; a++) {
+        ages.push(a + '岁');
+        const w = getWeightsForAge(a, currentGlidepathMode);
+        w.forEach((val, idx) => series[idx].push(val));
+      }
+      if (!glideAreaChart) {
+        const ctx = document.getElementById('glidepathAreaChart').getContext('2d');
+        glideAreaChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: ages,
+            datasets: BUCKET_META.map((b, idx) => ({
+              label: b.name,
+              data: series[idx],
+              backgroundColor: b.color + 'cc',
+              borderColor: b.color,
+              borderWidth: 1.5,
+              fill: true,
+              pointRadius: 0,
+              tension: 0.15
+            }))
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
+            scales: {
+              y: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%', font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 11 } } }
+            }
+          }
+        });
+      } else {
+        series.forEach((s, idx) => { glideAreaChart.data.datasets[idx].data = s; });
+        glideAreaChart.update();
+      }
+    }
+
+    function initGlidepathDonut() {
+      const ctx = document.getElementById('glidepathDonutChart').getContext('2d');
+      glideDonutChart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: BUCKET_META.map(b => b.name),
+          datasets: [{ data: getWeightsForAge(30, currentGlidepathMode), backgroundColor: BUCKET_META.map(b => b.color), borderWidth: 2, borderColor: '#ffffff' }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
+      });
+    }
+
+    // ==================== 6. REBALANCE + IMPROVED ARVA CALCULATOR ====================
+    let lastComputedArva = 30000;
+
+    function calculateRebalance() {
+      const ageRaw = parseInt(document.getElementById('rbAge').value, 10);
+      const age = isNaN(ageRaw) ? 30 : Math.max(30, Math.min(85, ageRaw));
+      const mode = document.getElementById('rbStrategy').value;
+      const flowType = document.getElementById('rbFlowType').value;
+      const flowAmt = Math.max(0, parseFloat(document.getElementById('rbFlowAmount').value) || 0);
+      const prevSpend = Math.max(0, parseFloat(document.getElementById('rbPrevSpend').value) || 46000);
+      const dd = Math.max(0, parseFloat(document.getElementById('rbDrawdown').value) || 0);
+
+      const vals = [
+        Math.max(0, parseFloat(document.getElementById('valCore').value) || 0),
+        Math.max(0, parseFloat(document.getElementById('valScv').value) || 0),
+        Math.max(0, parseFloat(document.getElementById('valBond').value) || 0),
+        Math.max(0, parseFloat(document.getElementById('valCash').value) || 0),
+        Math.max(0, parseFloat(document.getElementById('valGold').value) || 0)
+      ];
+
+      const totalCurrent = vals.reduce((a, b) => a + b, 0);
+      const signedFlow = flowType === 'contribute' ? flowAmt : -Math.min(flowAmt, totalCurrent);
+      const totalPost = Math.max(0, totalCurrent + signedFlow);
+      const targetWeights = getWeightsForAge(age, mode);
+
+      // Improved ARVA calculation (v5.1)
+      const L = getCpfLifePV(age);
+      const aFac = calcAnnuityFactor(0.01, Math.max(10, 100 - age));
+      const lFactor = mode === 'v50' ? 1.0 : 0.75;
+      const maxCap = mode === 'v51_rec' ? 55000 : 50000;
+      let arva = (totalCurrent + lFactor * L) / aFac;
+      let arvaNote = `W=${(totalCurrent / 10000).toFixed(1)}万, L×${lFactor}=${((lFactor * L) / 10000).toFixed(1)}万, ä=${aFac.toFixed(1)}`;
+      if (mode !== 'v50' && prevSpend > 0 && age >= 35) {
+        const lo = prevSpend * 0.92;
+        const hi = prevSpend * 1.08;
+        arva = Math.max(lo, Math.min(hi, arva));
+        arvaNote += ` · 已套用 ±8% 平滑带`;
+      }
+      arva = Math.max(30000, Math.min(maxCap, arva));
+      lastComputedArva = Math.round(arva / 100) * 100;
+      document.getElementById('arvaSuggestedVal').textContent = `S$${lastComputedArva.toLocaleString()}`;
+      document.getElementById('arvaFormulaDetail').textContent = `${arvaNote}（底线 3.0 万 / 上限 ${(maxCap / 10000).toFixed(1)} 万）。`;
+
+      // Guardrail Banner
+      const banner = document.getElementById('guardrailBanner');
+      const gTitle = document.getElementById('guardrailTitle');
+      const gDesc = document.getElementById('guardrailDesc');
+      banner.className = 'rounded-xl p-3.5 border flex items-start gap-3';
+      if (dd >= 15) {
+        banner.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+        gTitle.textContent = `触发 15% 熊市熔断（回撤 ${dd}% ≥ 15%）：`;
+        gDesc.textContent = '严禁卖出任何一股股票！提取期 100% 从 1 年新币现金缓冲（SSB/货基）与超配美债/黄金抽取生活费，静待市场修复。';
+      } else if (dd >= 10) {
+        banner.classList.add('bg-amber-50', 'border-amber-200', 'text-amber-900');
+        gTitle.textContent = `回撤预警（回撤 ${dd}%）：`;
+        gDesc.textContent = '提取优先消耗超配债券/新币安全桶，减少股票卖出；触及 15% 时将自动锁定停卖股票。';
+      } else {
+        banner.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+        gTitle.textContent = `市场常态（回撤 ${dd}%）：`;
+        gDesc.textContent = '优先卖出高于目标权重的资产取现（提款即免费再平衡）；仅当单一资产偏离超 ±5pp 时主动卖出再平衡。';
+      }
+
+      let actions = vals.map((v, i) => (totalPost * (targetWeights[i] / 100)) - v);
+      if (flowType === 'withdraw' && dd >= 15 && flowAmt > 0) {
+        actions = [0, 0, 0, 0, 0];
+        let rem = Math.min(flowAmt, totalCurrent);
+        const takeCash = Math.min(rem, vals[3]);
+        actions[3] = -takeCash;
+        rem -= takeCash;
+        if (rem > 0) {
+          const takeBond = Math.min(rem, vals[2]);
+          actions[2] = -takeBond;
+          rem -= takeBond;
+        }
+        if (rem > 0) {
+          const takeGold = Math.min(rem, vals[4]);
+          actions[4] = -takeGold;
+          rem -= takeGold;
+        }
+      }
+
+      let anyTriggered = false;
+      document.getElementById('rebalanceTableBody').innerHTML = BUCKET_META.map((b, i) => {
+        const curPct = totalCurrent > 0 ? (vals[i] / totalCurrent) * 100 : 0;
+        const tgtPct = targetWeights[i];
+        const absDev = curPct - tgtPct;
+        const triggered = totalCurrent > 0 && Math.abs(absDev) >= 5;
+        if (triggered) anyTriggered = true;
+
+        const act = Math.round(actions[i]);
+        let actHtml = '<span class="text-slate-400">持有不动</span>';
+        if (act > 100) actHtml = `<span class="text-emerald-700 font-bold">+买入 S$${act.toLocaleString()}</span>`;
+        else if (act < -100) actHtml = `<span class="text-rose-600 font-bold">-卖出 S$${Math.abs(act).toLocaleString()}</span>`;
+
+        const badgeHtml = triggered
+          ? '<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">触发 ±5pp</span>'
+          : '<span class="px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600">正常区间</span>';
+
+        return `
+          <tr class="hover:bg-slate-50/70">
+            <td class="px-4 py-3"><div class="font-bold text-slate-900 text-xs sm:text-sm">${b.name}</div><div class="text-[11px] text-slate-400">${b.sub}</div></td>
+            <td class="px-4 py-3 text-right font-medium text-slate-800">S$${Math.round(vals[i]).toLocaleString()}</td>
+            <td class="px-4 py-3 text-right font-medium text-slate-700">${curPct.toFixed(1)}%</td>
+            <td class="px-4 py-3 text-right font-bold text-slate-900">${tgtPct.toFixed(1)}%</td>
+            <td class="px-4 py-3 text-right font-semibold ${absDev > 0 ? 'text-indigo-600' : (absDev < 0 ? 'text-amber-600' : 'text-slate-500')}">${absDev >= 0 ? '+' : ''}${absDev.toFixed(1)}%</td>
+            <td class="px-4 py-3 text-center">${badgeHtml}</td>
+            <td class="px-4 py-3 text-right text-xs sm:text-sm">${actHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      document.getElementById('rbTotalCurrent').textContent = `S$${Math.round(totalCurrent).toLocaleString()}`;
+      document.getElementById('rbTotalPost').textContent = `S$${Math.round(totalPost).toLocaleString()}`;
+      document.getElementById('rbSummaryBadge').innerHTML = anyTriggered ? '<span class="text-amber-700">存在 ±5pp 偏离</span>' : '<span class="text-emerald-700">权重健康</span>';
+
+      const fxUsd = flowAmt / 1.295;
+      const fxEl = document.getElementById('fxAdviceText');
+      if (flowAmt <= 0) {
+        fxEl.textContent = '无新增/提取现金流：仅在存在 ±5pp 触发项时，在 IBKR 内部以美元直接调仓（零换汇损耗）。';
+      } else if (fxUsd >= 6667) {
+        fxEl.textContent = `本次金额约 US$${Math.round(fxUsd).toLocaleString()}（≥ US$6,667 拐点）：强烈建议在 IBKR SG 进行「手动换汇」（0.002%，最低 US$2），比自动换汇（0.03%）更省钱；AVGS/XWR 务必用限价单。`;
+      } else {
+        fxEl.textContent = `本次金额约 US$${Math.round(fxUsd).toLocaleString()}（< US$6,667 拐点）：使用 IBKR SG「Cash 账户自动换汇」（0.03% 点差、免 US$2 最低费）最划算；严禁在 Margin 账户开启。`;
+      }
+    }
+
+    // ==================== 7. MACRO, ETFS & CHECKLIST ====================
+    function renderMacroCards() {
+      document.getElementById('macroCardsGrid').innerHTML = MACRO_DATA.map(m => `
+        <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
+          <div class="flex items-center justify-between gap-1 mb-1">
+            <span class="text-[11px] font-semibold text-slate-500 truncate">${m.label}</span>
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${m.badge === '已校准' || m.badge === '实操线' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'} shrink-0">${m.badge}</span>
+          </div>
+          <div class="text-lg font-extrabold text-slate-900">${m.val}</div>
+          <div class="text-[11px] text-slate-500 mt-1 leading-snug">${m.note}</div>
+        </div>
+      `).join('');
+    }
+
+    let selectedEtfTicker = 'VWRA.L';
+    let etfSearchQuery = '';
+    let etfDetailChart = null;
+
+    function getTrendStatus(e) {
+      if (e.ma200 === null || e.r1y === null) return { label: '新上市观察', cls: 'bg-slate-100 text-slate-600' };
+      const above200 = e.price >= e.ma200;
+      const posMom = e.r1y >= 0;
+      if (above200 && posMom) return { label: '上升', cls: 'bg-emerald-100 text-emerald-800' };
+      if (!above200 && !posMom) return { label: '下降', cls: 'bg-rose-100 text-rose-700' };
+      return { label: '混合', cls: 'bg-amber-100 text-amber-800' };
+    }
+
+    function fmtPctCell(v) {
+      if (v === null || v === undefined || isNaN(v)) return '<span class="text-slate-400">—</span>';
+      const cls = v > 0 ? 'text-emerald-700 font-semibold' : (v < 0 ? 'text-rose-600 font-semibold' : 'text-slate-500');
+      return `<span class="${cls}">${v > 0 ? '+' : ''}${v.toFixed(2)}%</span>`;
+    }
+
+    function renderVixSparkline() {
+      const svg = document.getElementById('vixSparkSvg');
+      if (!svg) return;
+      const min = Math.min(...VIX_SPARK);
+      const max = Math.max(...VIX_SPARK);
+      const span = Math.max(1, max - min);
+      const pts = VIX_SPARK.map((v, i) => {
+        const x = (i / (VIX_SPARK.length - 1)) * 240;
+        const y = 40 - ((v - min) / span) * 34;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(' ');
+      svg.innerHTML = `<polyline fill="none" stroke="#059669" stroke-width="2" points="${pts}" />`;
+    }
+
+    function renderEtfDetail(ticker) {
+      const e = ETF_LIST.find(x => x.ticker === ticker) || ETF_LIST[0];
+      selectedEtfTicker = e.ticker;
+      const tr = getTrendStatus(e);
+      document.getElementById('detailTitle').textContent = `${e.code} · ${e.name}`;
+      document.getElementById('detailDesc').textContent = e.note;
+      const badge = document.getElementById('detailTrendBadge');
+      badge.className = `px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto ${tr.cls}`;
+      badge.textContent = `长期趋势：${tr.label}`;
+
+      document.getElementById('detailMom').textContent = e.r1y !== null ? `${e.r1y >= 0 ? '+' : ''}${e.r1y.toFixed(2)}% (12M)` : '2026-10-13 新上市';
+      if (e.ma200 !== null) {
+        const dist = ((e.price / e.ma200) - 1) * 100;
+        document.getElementById('detailDist200').textContent = `${dist >= 0 ? '+' : ''}${dist.toFixed(2)}% (MA200: ${e.ccy}${e.ma200.toFixed(2)})`;
+      } else {
+        document.getElementById('detailDist200').textContent = '上市不足 200 交易日';
+      }
+      document.getElementById('detailRange').textContent = `${e.ccy}${e.lo52.toFixed(2)} – ${e.ccy}${e.hi52.toFixed(2)}`;
+      document.getElementById('detailTax').textContent = `${e.channel} · ${e.tax}`;
+      document.getElementById('detailVolRsi').textContent = `20日波动：${e.vol20 !== null ? e.vol20.toFixed(1) + '%' : '新上市'} ｜ RSI(14)：${e.rsi !== null ? e.rsi.toFixed(1) : '—'}`;
+
+      const base = e.spark[0] || 1;
+      const norm = e.spark.map(v => Number(((v / base) * 100).toFixed(2)));
+      const labels = norm.map((_, idx) => idx === norm.length - 1 ? '最新' : `T-${norm.length - 1 - idx}`);
+      const ctx = document.getElementById('etfDetailChart').getContext('2d');
+      if (!etfDetailChart) {
+        etfDetailChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [{
+              label: `${e.code} 归一化走势 (起点=100)`,
+              data: norm,
+              borderColor: '#059669',
+              backgroundColor: 'rgba(5, 150, 105, 0.12)',
+              borderWidth: 2,
+              fill: true,
+              pointRadius: 2,
+              tension: 0.2
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { display: false } },
+            scales: {
+              y: { grid: { color: '#f1f5f9' }, ticks: { font: { size: 11 } } },
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: { size: 10 } } }
+            }
+          }
+        });
+      } else {
+        etfDetailChart.data.labels = labels;
+        etfDetailChart.data.datasets[0].label = `${e.code} 归一化走势 (起点=100)`;
+        etfDetailChart.data.datasets[0].data = norm;
+        etfDetailChart.data.datasets[0].borderColor = e.dd <= -15 ? '#e11d48' : '#059669';
+        etfDetailChart.data.datasets[0].backgroundColor = e.dd <= -15 ? 'rgba(225, 29, 72, 0.10)' : 'rgba(5, 150, 105, 0.12)';
+        etfDetailChart.update();
+      }
+    }
+
+    function renderEtfTable() {
+      const q = etfSearchQuery.trim().toLowerCase();
+      const list = ETF_LIST.filter(e => {
+        const catOk = currentEtfCat === 'all' || e.cat === currentEtfCat;
+        const qOk = !q || e.code.toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || e.ticker.toLowerCase().includes(q);
+        return catOk && qOk;
+      });
+      const tbody = document.getElementById('etfTableBody');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="14" class="px-4 py-6 text-center text-slate-400">没有匹配的 ETF 标的</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(e => {
+        const tr = getTrendStatus(e);
+        const isSel = e.ticker === selectedEtfTicker;
+        return `
+          <tr data-etf-ticker="${e.ticker}" class="cursor-pointer transition ${isSel ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
+            <td class="px-3 py-2.5"><div class="font-bold text-slate-900 whitespace-nowrap">${e.name}</div><div class="text-[10px] text-slate-400">${e.channel}</div></td>
+            <td class="px-3 py-2.5 font-extrabold text-indigo-700 whitespace-nowrap">${e.code}</td>
+            <td class="px-3 py-2.5 text-center border-r border-slate-100"><span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold">${e.ter}</span></td>
+            <td class="px-3 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap">${e.ccy}${e.price.toFixed(2)}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtPctCell(e.chg1d)}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtPctCell(e.r1m)}</td>
+            <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtPctCell(e.r1y)}</td>
+            <td class="px-3 py-2.5 text-right text-slate-500 whitespace-nowrap">${e.ccy}${e.hi52.toFixed(2)}</td>
+            <td class="px-3 py-2.5 text-right border-r border-slate-100 font-bold ${e.dd <= -15 ? 'text-rose-600' : 'text-slate-700'} whitespace-nowrap">${e.dd.toFixed(2)}%</td>
+            <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap">${e.ma50 !== null ? e.ccy + e.ma50.toFixed(2) : '—'}</td>
+            <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap">${e.ma200 !== null ? e.ccy + e.ma200.toFixed(2) : '—'}</td>
+            <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap">${e.vol20 !== null ? e.vol20.toFixed(1) + '%' : '—'}</td>
+            <td class="px-3 py-2.5 text-right font-semibold ${e.rsi >= 70 ? 'text-amber-600' : (e.rsi <= 35 ? 'text-emerald-700' : 'text-slate-700')} whitespace-nowrap">${e.rsi !== null ? e.rsi.toFixed(1) : '—'}</td>
+            <td class="px-3 py-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${tr.cls}">${tr.label}</span></td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('tr[data-etf-ticker]').forEach(row => {
+        row.addEventListener('click', () => {
+          renderEtfDetail(row.dataset.etfTicker);
+          renderVixSparkline();
+      renderEtfTable();
+      renderEtfDetail('VWRA.L');
+      loadLocalSnapshotJson(true);
+        });
+      });
+    }
+
+    async function loadLocalSnapshotJson(silent) {
+      const pill = document.getElementById('etfStatusPill');
+      if (!silent) {
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200';
+        pill.textContent = '● 正在拉取最新快照…';
+      }
+      try {
+        const resp = await fetch(`./snapshot.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!resp.ok) throw new Error('no snapshot.json');
+        const snap = await resp.json();
+        let updated = 0;
+        if (snap && snap.etfs) {
+          for (const e of ETF_LIST) {
+            const live = snap.etfs[e.ticker];
+            if (!live) continue;
+            ['price','chg1d','r1m','r1y','hi52','lo52','dd','ma50','ma200','vol20','rsi','spark'].forEach(k => {
+              if (live[k] !== undefined) e[k] = live[k];
+            });
+            updated++;
+          }
+        }
+        if (snap && snap.vix && Array.isArray(snap.vix.spark20) && snap.vix.spark20.length > 2) {
+          VIX_SPARK.length = 0;
+          snap.vix.spark20.forEach(v => VIX_SPARK.push(v));
+          renderVixSparkline();
+        }
+        if (snap && snap.as_of) {
+          document.getElementById('etfLatestDate').textContent = snap.as_of;
+        }
+        const vwra = ETF_LIST.find(x => x.ticker === 'VWRA.L');
+        if (vwra) document.getElementById('tileVwraDd').textContent = `${vwra.dd.toFixed(2)}%`;
+        renderEtfTable();
+        renderEtfDetail(selectedEtfTicker);
+        pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200';
+        pill.textContent = `● 自动快照已同步 (${snap.as_of || '最新'})`;
+        if (!silent) showToast(`已同步最新每日快照（${updated} 只 ETF）`);
+        return true;
+      } catch (err) {
+        if (!silent) {
+          pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200';
+          pill.textContent = '● 使用内置 2026-12-07 快照';
+          showToast('当前为本地单文件模式，已保留内置 2026-12-07 核验快照');
+        }
+        return false;
+      }
+    }
+
+    async function refreshEtfSnapshot() {
+      await loadLocalSnapshotJson(false);
+    }
+
+    const CHECK_STORAGE_KEY = 'sg_fire_v51_checklist_v1';
+    let checkedState = {};
+
+    function loadChecklistState() {
+      try {
+        const raw = localStorage.getItem(CHECK_STORAGE_KEY);
+        if (raw) checkedState = JSON.parse(raw) || {};
+      } catch (e) { checkedState = {}; }
+    }
+
+    function saveChecklistState() {
+      try { localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(checkedState)); } catch (e) {}
+    }
+
+    function renderChecklist() {
+      const container = document.getElementById('checklistContainer');
+      let total = 0, done = 0;
+      container.innerHTML = ROADMAP_STAGES.map(st => {
+        const itemsHtml = st.items.map(it => {
+          total++;
+          const isChecked = Boolean(checkedState[it.id]);
+          if (isChecked) done++;
+          return `
+            <label class="flex items-start gap-2.5 p-2.5 rounded-lg border ${isChecked ? 'bg-emerald-50/70 border-emerald-200' : 'bg-white border-slate-200 hover:bg-slate-50'} cursor-pointer transition">
+              <input type="checkbox" data-check-id="${it.id}" ${isChecked ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+              <span class="text-xs leading-relaxed ${isChecked ? 'line-through text-slate-400' : 'text-slate-700'}">${it.text}</span>
+            </label>
+          `;
+        }).join('');
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-2.5">
+            <div><div class="text-xs font-extrabold text-slate-900">${st.stage}</div><div class="text-[11px] font-medium text-emerald-700">${st.subtitle}</div></div>
+            <div class="space-y-2">${itemsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      document.getElementById('checklistProgressText').textContent = `已完成 ${done} / ${total} 项 (${pct}%)`;
+      document.getElementById('checklistProgressBar').style.width = `${pct}%`;
+
+      container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+        cb.addEventListener('change', () => {
+          checkedState[cb.dataset.checkId] = cb.checked;
+          saveChecklistState();
+          renderChecklist();
+        });
+      });
+    }
+
+    // ==================== 8. NAVIGATION & INIT ====================
+    function switchTab(tabId) {
+      document.querySelectorAll('.view-section').forEach(sec => sec.classList.toggle('active', sec.id === `view-${tabId}`));
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tabId));
+      document.getElementById('mobileMenu').classList.add('hidden');
+      setTimeout(() => {
+        if (tabId === 'monthly' && trajectoryChart) trajectoryChart.resize();
+        if (tabId === 'overview') { if (wealthChart) wealthChart.resize(); if (ddChart) ddChart.resize(); }
+        if (tabId === 'glidepath') { if (glideAreaChart) glideAreaChart.resize(); if (glideDonutChart) glideDonutChart.resize(); }
+        if (tabId === 'etfs' && etfDetailChart) etfDetailChart.resize();
+      }, 50);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
+
+      document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+      document.getElementById('mobileMenuBtn').addEventListener('click', () => document.getElementById('mobileMenu').classList.toggle('hidden'));
+      document.getElementById('jumpToRoadmapBtn').addEventListener('click', () => switchTab('roadmap'));
+
+      // G5 target switch
+      document.querySelectorAll('.g5-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentG5Target = parseInt(btn.dataset.g5, 10) || 1900000;
+          document.querySelectorAll('.g5-btn').forEach(b => {
+            const act = b === btn;
+            b.classList.toggle('bg-slate-900', act);
+            b.classList.toggle('text-white', act);
+            b.classList.toggle('text-slate-600', !act);
+          });
+          renderMonthlyDashboard();
+        });
+      });
+
+      // Monthly form submit
+      document.getElementById('monthlyLogForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const rec = {
+          month: document.getElementById('logMonth').value,
+          liquid: Math.max(0, parseFloat(document.getElementById('logLiquid').value) || 0),
+          cpf: Math.max(0, parseFloat(document.getElementById('logCpf').value) || 0),
+          saved: parseFloat(document.getElementById('logSaved').value) || 0,
+          cnDays: Math.max(0, parseInt(document.getElementById('logCnDays').value, 10) || 0),
+          action: document.getElementById('logActionType').value,
+          note: document.getElementById('logNote').value.trim()
+        };
+        if (!rec.month) return;
+        const idx = monthlyLogs.findIndex(r => r.month === rec.month);
+        if (idx >= 0) monthlyLogs[idx] = rec;
+        else monthlyLogs.push(rec);
+        saveMonthlyLogs();
+        renderMonthlyDashboard();
+        document.getElementById('logMonth').value = addMonths(rec.month, 1);
+        document.getElementById('logNote').value = '';
+        showToast(`已保存 ${rec.month} 资产与操作记录`);
+      });
+
+      document.getElementById('resetMonthlyLogBtn').addEventListener('click', () => {
+        monthlyLogs = JSON.parse(JSON.stringify(DEFAULT_LOGS));
+        saveMonthlyLogs();
+        renderMonthlyDashboard();
+        showToast('已恢复 2026-12 初始基线');
+      });
+
+      document.getElementById('exportLogBtn').addEventListener('click', () => {
+        const blob = new Blob([JSON.stringify(monthlyLogs, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'sg_fire_v51_monthly_logs.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('已导出 JSON 备份文件');
+      });
+
+      document.getElementById('importLogInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].month) {
+              monthlyLogs = parsed;
+              saveMonthlyLogs();
+              renderMonthlyDashboard();
+              showToast(`成功导入 ${parsed.length} 条月度记录`);
+            } else {
+              showToast('JSON 格式不匹配，未导入');
+            }
+          } catch (err) {
+            showToast('无法解析 JSON 文件');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+
+      // Copy IPS v5.1 text
+      document.getElementById('copyIpsBtn').addEventListener('click', () => {
+        const text = document.getElementById('ipsV51Text').textContent;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('已复制 IPS v5.1 修订条款，可直接粘贴到 Google Doc')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      });
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('已复制 IPS v5.1 修订条款'); } catch (e) { showToast('请手动选中文本框复制'); }
+        document.body.removeChild(ta);
+      }
+
+      // Overview strategy switch
+      document.querySelectorAll('.strat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentOverviewStrategy = btn.dataset.strategy;
+          renderOverviewKPIs();
+        });
+      });
+
+      // Glidepath controls
+      document.querySelectorAll('#glidepathPathGroup .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentGlidepathMode = btn.dataset.path;
+          document.querySelectorAll('#glidepathPathGroup .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          updateGlidepathView();
+        });
+      });
+      document.getElementById('ageSlider').addEventListener('input', updateGlidepathView);
+
+      // Rebalance controls
+      ['rbAge', 'rbStrategy', 'rbFlowType', 'rbFlowAmount', 'rbPrevSpend', 'rbDrawdown', 'valCore', 'valScv', 'valBond', 'valCash', 'valGold'].forEach(id => {
+        document.getElementById(id).addEventListener('input', calculateRebalance);
+        document.getElementById(id).addEventListener('change', calculateRebalance);
+      });
+
+      document.getElementById('applyArvaBtn').addEventListener('click', () => {
+        document.getElementById('rbFlowType').value = 'withdraw';
+        document.getElementById('rbFlowAmount').value = lastComputedArva;
+        calculateRebalance();
+        showToast(`已将建议年支出 S$${lastComputedArva.toLocaleString()} 填入提款额`);
+      });
+
+      document.getElementById('presetAge30Btn').addEventListener('click', () => {
+        document.getElementById('rbAge').value = 30;
+        document.getElementById('rbStrategy').value = 'v51_rec';
+        document.getElementById('rbFlowType').value = 'contribute';
+        document.getElementById('rbFlowAmount').value = 34000;
+        document.getElementById('rbDrawdown').value = 0;
+        document.getElementById('valCore').value = 400000;
+        document.getElementById('valScv').value = 170000;
+        document.getElementById('valBond').value = 190000;
+        document.getElementById('valCash').value = 60000;
+        document.getElementById('valGold').value = 150000;
+        calculateRebalance();
+      });
+
+      document.getElementById('presetAge35Btn').addEventListener('click', () => {
+        document.getElementById('rbAge').value = 35;
+        document.getElementById('rbStrategy').value = 'v51_rec';
+        document.getElementById('rbFlowType').value = 'withdraw';
+        document.getElementById('rbFlowAmount').value = 45000;
+        document.getElementById('rbPrevSpend').value = 46000;
+        document.getElementById('rbDrawdown').value = 16;
+        document.getElementById('valCore').value = 598500;
+        document.getElementById('valScv').value = 256500;
+        document.getElementById('valBond').value = 456000;
+        document.getElementById('valCash').value = 304000;
+        document.getElementById('valGold').value = 285000;
+        calculateRebalance();
+      });
+
+      // ETF filters, search & refresh
+      document.querySelectorAll('#etfFilterGroup .pill-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentEtfCat = btn.dataset.cat;
+          document.querySelectorAll('#etfFilterGroup .pill-btn').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          renderVixSparkline();
+      renderEtfTable();
+      renderEtfDetail('VWRA.L');
+        });
+      });
+      document.getElementById('etfSearchInput').addEventListener('input', e => {
+        etfSearchQuery = e.target.value;
+        renderVixSparkline();
+      renderEtfTable();
+      renderEtfDetail('VWRA.L');
+      });
+      document.getElementById('refreshEtfBtn').addEventListener('click', refreshEtfSnapshot);
+
+      document.getElementById('resetChecklistBtn').addEventListener('click', () => {
+        checkedState = {};
+        saveChecklistState();
+        renderChecklist();
+        showToast('已重置路线图进度');
+      });
+
+      // Init all modules
+      loadMonthlyLogs();
+      renderMonthlyDashboard();
+      renderOverviewKPIs();
+      initOverviewCharts();
+      renderAuditCards();
+      initGlidepathDonut();
+      updateGlidepathView();
+      calculateRebalance();
+      renderMacroCards();
+      renderVixSparkline();
+      renderEtfTable();
+      renderEtfDetail('VWRA.L');
+      loadChecklistState();
+      renderChecklist();
+    });
+  </script>
+</body>
+</html>
