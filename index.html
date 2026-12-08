@@ -57,6 +57,18 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    .privacy-masked {
+      filter: blur(7px);
+      user-select: none;
+      transition: filter 0.18s ease;
+    }
+    @keyframes syncPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .sync-pulse {
+      animation: syncPulse 1.2s ease-in-out infinite;
+    }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -65,35 +77,45 @@
 
   <!-- Top Sticky Header -->
   <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex items-center justify-between h-16 gap-3">
-        <div class="flex items-center gap-2.5 min-w-0">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-2">
+        <div class="flex items-center gap-2 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-slate-900 text-emerald-400 flex items-center justify-center shrink-0">
             <i data-lucide="compass" class="w-5 h-5"></i>
           </div>
           <div class="min-w-0">
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
               <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">个人 FIRE 管理平台</h1>
-              <span class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 shrink-0">v7.0 终极版</span>
+              <span class="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 shrink-0">v7.0 终极版</span>
             </div>
-            <p class="text-[11px] text-slate-500 hidden md:block">50→65% U 型股票 × 23% 新币安全垫 × CPF LIFE 年金化 × ARVA v7.0</p>
+            <p class="text-[11px] text-slate-500 hidden xl:block truncate">50→65% U 型股票 × 23% 新币安全垫 × CPF LIFE 年金化 × ARVA v7.0</p>
           </div>
         </div>
 
         <!-- Desktop Navigation (6 crisp tabs) -->
-        <nav class="hidden lg:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="主导航">
-          <button type="button" data-tab="monthly" class="tab-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">月度追踪与 G5</button>
-          <button type="button" data-tab="overview" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">三代对比与审校</button>
-          <button type="button" data-tab="sandbox" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">实时沙盘与滑行</button>
-          <button type="button" data-tab="rebalance" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">调仓与 ARVA v7</button>
-          <button type="button" data-tab="etfs" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">标的与宏观库</button>
-          <button type="button" data-tab="roadmap" class="tab-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition">建仓、合规与 IPS v7</button>
+        <nav class="hidden lg:flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl shrink-0" aria-label="主导航">
+          <button type="button" data-tab="monthly" class="tab-btn active px-2 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold text-slate-700 transition whitespace-nowrap">月度追踪与 G5</button>
+          <button type="button" data-tab="overview" class="tab-btn px-2 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold text-slate-700 transition whitespace-nowrap">三代对比与审校</button>
+          <button type="button" data-tab="sandbox" class="tab-btn px-2 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold text-slate-700 transition whitespace-nowrap">实时沙盘与滑行</button>
+          <button type="button" data-tab="rebalance" class="tab-btn px-2 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold text-slate-700 transition whitespace-nowrap">调仓与 ARVA v7</button>
+          <button type="button" data-tab="etfs" class="tab-btn px-2 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold text-slate-700 transition whitespace-nowrap">标的与宏观库</button>
+          <button type="button" data-tab="roadmap" class="tab-btn px-2 py-1.5 rounded-lg text-[11px] xl:text-xs font-semibold text-slate-700 transition whitespace-nowrap">建仓、合规与 IPS v7</button>
         </nav>
 
-        <!-- Mobile Menu Toggle -->
-        <button type="button" id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100" aria-label="打开菜单">
-          <i data-lucide="menu" class="w-5 h-5"></i>
-        </button>
+        <!-- Right Utilities: Privacy Mask + E2EE Cloud Sync + Mobile Menu -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="privacyMaskBtn" title="隐藏 / 显示个人资产金额" aria-label="隐藏或显示个人资产金额" aria-pressed="false" class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold transition shrink-0">
+            <span id="privacyMaskIconWrap" class="inline-flex items-center justify-center"><i data-lucide="eye" class="w-4 h-4"></i></span>
+            <span id="privacyMaskLabel" class="hidden sm:inline whitespace-nowrap">隐私</span>
+          </button>
+          <button type="button" id="openSyncModalBtn" title="GitHub 私有 Gist AES-256 多端加密同步" aria-label="打开多端加密同步设置" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold transition shrink-0">
+            <span id="syncStatusDot" class="w-2 h-2 rounded-full bg-slate-300 shrink-0"></span>
+            <span id="syncStatusLabel" class="whitespace-nowrap">云同步</span>
+          </button>
+          <button type="button" id="mobileMenuBtn" class="lg:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 shrink-0" aria-label="打开菜单">
+            <i data-lucide="menu" class="w-5 h-5"></i>
+          </button>
+        </div>
       </div>
 
       <!-- Mobile Dropdown Menu -->
@@ -155,10 +177,10 @@
             <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-2 flex-wrap">
-            <span id="mKpiActual" class="text-2xl font-extrabold text-slate-900 num">S$97.0万</span>
-            <span id="mKpiGapBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">贴合预期</span>
+            <span id="mKpiActual" data-sensitive="true" class="text-2xl font-extrabold text-slate-900 num">S$97.0万</span>
+            <span id="mKpiGapBadge" data-sensitive="true" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">贴合预期</span>
           </div>
-          <p id="mKpiActualSub" class="mt-1.5 text-xs text-slate-500 num">非 SRS S$89.0万 · SRS S$8.0万 · 含 CPF S$100.0万</p>
+          <p id="mKpiActualSub" data-sensitive="true" class="mt-1.5 text-xs text-slate-500 num">非 SRS S$89.0万 · SRS S$8.0万 · 含 CPF S$100.0万</p>
         </div>
 
         <div class="card-surface p-5">
@@ -168,7 +190,7 @@
           </div>
           <div class="mt-2 flex items-baseline gap-2">
             <span id="mKpiG5Pct" class="text-2xl font-extrabold text-slate-900 num">51.1%</span>
-            <span id="mKpiG5Rem" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full num">还差 S$93.0万</span>
+            <span id="mKpiG5Rem" data-sensitive="true" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full num">还差 S$93.0万</span>
           </div>
           <div class="w-full h-2 bg-slate-100 rounded-full overflow-hidden mt-2.5">
             <div id="mKpiG5Bar" class="h-full bg-emerald-600 transition-all duration-300" style="width: 51.1%"></div>
@@ -181,7 +203,7 @@
             <i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-2 flex-wrap">
-            <span id="mKpiArvaNow" class="text-2xl font-extrabold text-slate-900 num">S$2.48万</span>
+            <span id="mKpiArvaNow" data-sensitive="true" class="text-2xl font-extrabold text-slate-900 num">S$2.48万</span>
             <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">L×0.85 + SRS 桥接</span>
           </div>
           <p id="mKpiArvaSub" class="mt-1.5 text-xs text-slate-500 num">35 岁达 S$190万 + OA→SA 起步 S$4.60万/年</p>
@@ -196,7 +218,7 @@
             <span id="mKpiCnDays" class="text-2xl font-extrabold text-slate-900 num">0 天</span>
             <span id="mKpiCnBadge" class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">&lt;183 天安全</span>
           </div>
-          <p id="mKpiSaveSub" class="mt-1.5 text-xs text-slate-500 num">已录净投入 S$0 · 年目标 S$13.75万</p>
+          <p id="mKpiSaveSub" data-sensitive="true" class="mt-1.5 text-xs text-slate-500 num">已录净投入 S$0 · 年目标 S$13.75万</p>
         </div>
       </div>
 
@@ -210,22 +232,22 @@
           <div class="flex items-center gap-2">
             <button type="button" id="exportLogBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">导出 JSON 备份</button>
             <label class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
-              导入 JSON
-              <input type="file" id="importLogInput" accept=".json" class="hidden" />
+              导入 JSON / 密文
+              <input type="file" id="importLogInput" accept=".json,.firevault" class="hidden" />
             </label>
           </div>
         </div>
         <div class="relative h-72">
-          <canvas id="trajectoryChart"></canvas>
+          <canvas id="trajectoryChart" data-sensitive="true"></canvas>
         </div>
       </div>
 
       <!-- Monthly Entry Form + Ledger Table -->
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div class="card-surface p-5 space-y-3.5">
-          <div class="flex items-center justify-between">
+          <div class="flex items-center justify-between gap-2">
             <h3 class="text-sm font-bold text-slate-900">录入本月资产与操作</h3>
-            <span class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">自动本地保存</span>
+            <span id="monthlySyncBadge" class="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full whitespace-nowrap">自动本地保存</span>
           </div>
           <form id="monthlyLogForm" class="space-y-3">
             <div class="grid grid-cols-2 gap-2.5">
@@ -248,21 +270,21 @@
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label for="logNonSrs" class="block text-xs font-semibold text-slate-700 mb-1">非 SRS 流动池 (SGD)</label>
-                <input type="number" id="logNonSrs" min="0" step="1000" value="902000" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
+                <input type="number" id="logNonSrs" data-sensitive="true" min="0" step="1000" value="902000" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
               </div>
               <div>
                 <label for="logSrs" class="block text-xs font-semibold text-slate-700 mb-1">SRS 锁仓余额 (SGD)</label>
-                <input type="number" id="logSrs" min="0" step="500" value="85000" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
+                <input type="number" id="logSrs" data-sensitive="true" min="0" step="500" value="85000" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
               </div>
             </div>
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label for="logCpf" class="block text-xs font-semibold text-slate-700 mb-1">CPF (OA+SA)</label>
-                <input type="number" id="logCpf" min="0" step="500" value="39500" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
+                <input type="number" id="logCpf" data-sensitive="true" min="0" step="500" value="39500" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
               </div>
               <div>
                 <label for="logSaved" class="block text-xs font-semibold text-slate-700 mb-1">净投入 (SGD)</label>
-                <input type="number" id="logSaved" step="500" value="11500" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
+                <input type="number" id="logSaved" data-sensitive="true" step="500" value="11500" required class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold bg-white num" />
               </div>
               <div>
                 <label for="logCnDays" class="block text-xs font-semibold text-slate-700 mb-1">在华 (天)</label>
@@ -297,7 +319,7 @@
                   <th class="px-3 py-2.5 text-center">删除</th>
                 </tr>
               </thead>
-              <tbody id="monthlyLogTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+              <tbody id="monthlyLogTableBody" data-sensitive="true" class="divide-y divide-slate-100 bg-white"></tbody>
             </table>
           </div>
         </div>
@@ -1189,9 +1211,154 @@
     </section>
   </main>
 
+  <!-- ==================== E2EE GITHUB GIST SYNC MODAL ==================== -->
+  <div id="syncModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/55 backdrop-blur-sm p-3 sm:p-4" aria-hidden="true">
+    <div id="syncModalDialog" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle" class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto p-5 sm:p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <h2 id="syncModalTitle" class="text-sm sm:text-base font-extrabold text-slate-900 truncate">GitHub 私有 Gist 端到端加密同步（方案 A）</h2>
+            <p class="text-[11px] text-slate-500">本地浏览器 PBKDF2 + AES-256-GCM 加密后上传，GitHub 与 Vercel 均无法看到真实金额</p>
+          </div>
+        </div>
+        <button type="button" id="closeSyncModalBtn" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition shrink-0" aria-label="关闭同步弹窗">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- Status Strip -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span id="syncModalStatusBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700">未连接 · 仅本机保存</span>
+          <span id="syncModalLastTime" class="text-[11px] text-slate-500 num">尚未云端同步</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="copyGistIdBtn" class="hidden px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 transition">复制 Gist ID</button>
+          <a id="syncModalGistLink" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition">
+            <span>打开私有 Gist</span>
+            <i data-lucide="external-link" class="w-3 h-3"></i>
+          </a>
+        </div>
+      </div>
+
+      <!-- Conflict Resolution Banner -->
+      <div id="syncConflictBox" class="hidden rounded-xl border border-rose-200 bg-rose-50 p-3.5 space-y-2.5">
+        <div class="flex items-start gap-2 text-xs text-rose-900">
+          <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+          <div>
+            <div class="font-bold">检测到云端版本冲突（已自动拦截覆盖）</div>
+            <p id="syncConflictMsg" class="mt-0.5 text-[11px] leading-relaxed text-rose-800">云端 Gist 存在更新版本或尚未拉取过的加密存档。</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <button type="button" id="syncConflictPullBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition">拉取云端版本覆盖本地</button>
+          <button type="button" id="syncConflictForcePushBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-600 text-white hover:bg-rose-700 transition">强制用本地覆盖云端</button>
+        </div>
+      </div>
+
+      <!-- Collapsible Setup Guide -->
+      <details id="syncGuideDetails" class="rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs text-slate-600">
+        <summary class="cursor-pointer font-bold text-slate-800 select-none flex items-center justify-between">
+          <span>3 步开启免费零后端同步（仅需 1 分钟，只开最小 gist 权限）</span>
+          <span class="text-[11px] font-normal text-emerald-700">展开指引 ▾</span>
+        </summary>
+        <ol class="mt-2.5 space-y-1.5 list-decimal list-inside text-[11px] leading-relaxed text-slate-600">
+          <li>
+            <strong>生成仅含 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-800">gist</code> 权限的 Classic Token：</strong>
+            GitHub 的 Fine-grained PAT 目前仍不支持 Gist，必须使用 <strong>Personal access tokens (classic)</strong> 且<strong>仅勾选 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-800">gist</code> 一项</strong>（切勿勾选 <code class="px-1 py-0.5 rounded bg-slate-200 text-slate-800">repo</code>）。
+            <a href="https://github.com/settings/tokens/new?scopes=gist&description=SG-FIRE-Vault-Sync" target="_blank" rel="noopener noreferrer" class="text-emerald-700 font-bold underline hover:text-emerald-800 ml-1">一键创建仅 gist 权限 Classic Token →</a>
+          </li>
+          <li>
+            <strong>首台设备新建 Secret Gist：</strong>
+            「Gist ID」保持留空，填入你的 <strong>Token</strong> 并设置至少 6 位的「<strong>端到端加密主密码</strong>」，点击「加密推送到云端」即自动加密生成私有 Gist（<code class="px-1 py-0.5 rounded bg-slate-200 text-slate-800">sg-fire-vault.enc.json</code>）。
+          </li>
+          <li>
+            <strong>手机 / 另一台设备接入：</strong>
+            填入相同 Token、复制生成的 32 位 Gist ID 与主密码，点「从云端拉取解密」。建议同时在 GitHub 将本代码仓库设为 <strong>Private</strong>，并点击顶栏「隐私」眼睛按钮随手隐藏屏幕金额。
+          </li>
+        </ol>
+      </details>
+
+      <!-- Form Inputs -->
+      <div class="space-y-3">
+        <div>
+          <label for="syncTokenInput" class="block text-xs font-bold text-slate-700 mb-1">GitHub Classic Personal Access Token（仅 gist 权限）</label>
+          <div class="relative flex items-center">
+            <input type="password" id="syncTokenInput" autocomplete="off" spellcheck="false" placeholder="ghp_...（仅勾选 gist 作用域）" class="w-full pl-3 pr-14 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" id="toggleTokenVisBtn" class="absolute right-2 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100">显示</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="syncGistIdInput" class="block text-xs font-bold text-slate-700 mb-1">私有 Gist ID <span class="font-normal text-slate-400">（首次推送留空自动创建；换设备同步粘贴此处）</span></label>
+          <input type="text" id="syncGistIdInput" autocomplete="off" spellcheck="false" placeholder="留空将自动创建一个仅自己可见的 Secret Gist" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs font-mono bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+
+        <div>
+          <label for="syncPassphraseInput" class="block text-xs font-bold text-slate-700 mb-1">端到端加密主密码（至少 6 位 · 绝不上传至 GitHub）</label>
+          <div class="relative flex items-center">
+            <input type="password" id="syncPassphraseInput" autocomplete="off" placeholder="用于本地 PBKDF2 + AES-256-GCM 加解密" class="w-full pl-3 pr-14 py-2 rounded-xl border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            <button type="button" id="togglePassVisBtn" class="absolute right-2 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-slate-800 hover:bg-slate-100">显示</button>
+          </div>
+        </div>
+
+        <!-- Privacy & Auto-sync Checkboxes -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 text-[11px] text-slate-700">
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer">
+            <input type="checkbox" id="syncRememberToken" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>本机记住 Token（仅存当前设备 <code class="text-[10px]">localStorage</code>）</span>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer">
+            <input type="checkbox" id="syncRememberPass" class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>本机记住主密码（默认关闭：关闭网页即需重输解锁）</span>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer">
+            <input type="checkbox" id="syncAutoPush" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>改账本 / 清单 / 目标后自动防抖加密推送</span>
+          </label>
+          <label class="flex items-start gap-2 p-2 rounded-lg border border-slate-200 bg-slate-50/60 cursor-pointer">
+            <input type="checkbox" id="syncAutoPull" checked class="mt-0.5 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500" />
+            <span>打开网页时自动检测云端更新并解密拉取</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Inline Message Area -->
+      <div id="syncModalMessage" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed"></div>
+
+      <!-- Primary Sync Actions -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button type="button" id="syncPushBtn" class="w-full py-2.5 px-4 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-800 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="upload-cloud" class="w-4 h-4"></i>
+          <span>加密推送到云端</span>
+        </button>
+        <button type="button" id="syncPullBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition flex items-center justify-center gap-1.5">
+          <i data-lucide="download-cloud" class="w-4 h-4"></i>
+          <span>从云端拉取解密</span>
+        </button>
+      </div>
+
+      <!-- Secondary Offline & Config Actions -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" id="syncSaveCfgBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">仅保存配置</button>
+          <button type="button" id="exportEncVaultBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">导出加密保险库</button>
+          <label class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition cursor-pointer">
+            导入加密保险库
+            <input type="file" id="importEncVaultInput" accept=".json,.firevault" class="hidden" />
+          </label>
+        </div>
+        <button type="button" id="syncClearCfgBtn" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 transition">清除本机凭证</button>
+      </div>
+    </div>
+  </div>
+
   <footer class="border-t border-slate-200 bg-white mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>个人 FIRE 管理平台 v7.0 · 基准日 2026-12-08 · 与 Google Doc Tab 2 同源（仅保存本地浏览器）</span>
+      <span>个人 FIRE 管理平台 v7.0 · 基准日 2026-12-08 · 本地存储 · 可选 GitHub 私有 Gist AES-256 加密同步</span>
       <span>数据经 3,000/10,000 路径独立仿真与官方核验 · 仅供个人财务规划参考</span>
     </div>
   </footer>
@@ -1577,6 +1744,7 @@
 
     function saveMonthlyLogs() {
       try { localStorage.setItem(LOG_STORAGE_KEY, JSON.stringify(monthlyLogs)); } catch (e) {}
+      if (typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
     }
 
     function renderMonthlyDashboard() {
@@ -1676,6 +1844,9 @@
       });
 
       renderTrajectoryChart();
+      if (typeof applyPrivacyMask === 'function' && typeof privacyMasked !== 'undefined') {
+        applyPrivacyMask(privacyMasked);
+      }
     }
 
     function renderTrajectoryChart() {
@@ -2672,7 +2843,32 @@
 
     const CHECK_STORAGE_KEY = 'sg_fire_v70_checklist_v1';
     const LEGACY_CHECK_KEY = 'sg_fire_v51_checklist_v1';
+    const G5_TARGET_KEY = 'sg_fire_v70_g5_target_v1';
     let checkedState = {};
+
+    function loadG5Target() {
+      try {
+        const val = parseInt(localStorage.getItem(G5_TARGET_KEY), 10);
+        if ([1710000, 1900000, 2090000, 2330000].includes(val)) {
+          currentG5Target = val;
+        }
+      } catch (e) {}
+    }
+
+    function saveG5Target() {
+      try { localStorage.setItem(G5_TARGET_KEY, String(currentG5Target)); } catch (e) {}
+      if (typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
+    }
+
+    function syncG5ButtonsUI() {
+      document.querySelectorAll('.g5-btn').forEach(b => {
+        const act = parseInt(b.dataset.g5, 10) === currentG5Target;
+        b.classList.toggle('bg-slate-900', act);
+        b.classList.toggle('text-white', act);
+        b.classList.toggle('text-slate-600', !act);
+        b.classList.toggle('active', act);
+      });
+    }
 
     function loadChecklistState() {
       try {
@@ -2683,6 +2879,7 @@
 
     function saveChecklistState() {
       try { localStorage.setItem(CHECK_STORAGE_KEY, JSON.stringify(checkedState)); } catch (e) {}
+      if (typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
     }
 
     function renderChecklist() {
@@ -2749,12 +2946,8 @@
       document.querySelectorAll('.g5-btn').forEach(btn => {
         btn.addEventListener('click', () => {
           currentG5Target = parseInt(btn.dataset.g5, 10) || 1900000;
-          document.querySelectorAll('.g5-btn').forEach(b => {
-            const act = b === btn;
-            b.classList.toggle('bg-slate-900', act);
-            b.classList.toggle('text-white', act);
-            b.classList.toggle('text-slate-600', !act);
-          });
+          syncG5ButtonsUI();
+          saveG5Target();
           renderMonthlyDashboard();
         });
       });
@@ -2791,33 +2984,45 @@
       });
 
       document.getElementById('exportLogBtn').addEventListener('click', () => {
-        const blob = new Blob([JSON.stringify(monthlyLogs, null, 2)], { type: 'application/json' });
+        const payload = buildVaultPayload();
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'sg_fire_v70_monthly_logs.json';
+        a.download = `sg_fire_v70_backup_${new Date().toISOString().slice(0, 10)}.json`;
         a.click();
         URL.revokeObjectURL(url);
-        showToast('已导出 JSON 备份文件');
+        showToast('已导出全量 JSON 备份（月度账本 + 执行清单 + G5）');
       });
 
       document.getElementById('importLogInput').addEventListener('change', e => {
         const file = e.target.files && e.target.files[0];
         if (!file) return;
         const reader = new FileReader();
-        reader.onload = () => {
+        reader.onload = async () => {
           try {
             const parsed = JSON.parse(String(reader.result));
-            if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].month) {
-              monthlyLogs = parsed.map(normalizeLogItem);
-              saveMonthlyLogs();
-              renderMonthlyDashboard();
+            if (parsed && parsed.format === 'sg-fire-e2ee-vault') {
+              const pass = getEffectivePassphrase();
+              if (!pass) {
+                openSyncModal();
+                setSyncModalMessage('检测到 AES-256 加密保险库文件，请先输入主密码，再点击下方「导入加密保险库」解锁。', 'info');
+                return;
+              }
+              const decrypted = await decryptVaultEnvelope(parsed, pass);
+              applyVaultPayload(decrypted, { markDirty: true });
+              showToast(`成功解密导入 ${decrypted.monthlyLogs.length} 条记录与执行清单`);
+            } else if (parsed && Array.isArray(parsed.monthlyLogs) && parsed.monthlyLogs.length > 0) {
+              applyVaultPayload(parsed, { markDirty: true });
+              showToast(`成功导入 v7.0 全量备份（${parsed.monthlyLogs.length} 条记录）`);
+            } else if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].month) {
+              applyVaultPayload({ monthlyLogs: parsed }, { markDirty: true });
               showToast(`成功导入 ${parsed.length} 条月度记录`);
             } else {
               showToast('JSON 格式不匹配，未导入');
             }
           } catch (err) {
-            showToast('无法解析 JSON 文件');
+            showToast(err && err.message ? err.message : '无法解析导入文件');
           }
         };
         reader.readAsText(file);
@@ -3016,8 +3221,20 @@
         showToast('已重置路线图进度');
       });
 
+      // Privacy Mask toggle listener
+      const privacyBtn = document.getElementById('privacyMaskBtn');
+      if (privacyBtn) {
+        privacyBtn.addEventListener('click', () => togglePrivacyMask());
+      }
+
+      // Sync modal wiring & E2EE handlers
+      wireSyncModalHandlers();
+
       // Init all views & auto-sync snapshot.json on load!
+      loadG5Target();
+      syncG5ButtonsUI();
       loadMonthlyLogs();
+      loadPrivacyMask();
       renderMonthlyDashboard();
       renderOverviewKPIs();
       initOverviewCharts();
@@ -3032,8 +3249,897 @@
       renderEtfDetail('VWRA.L');
       loadChecklistState();
       renderChecklist();
+      loadSyncStateFromStorage();
+      populateSyncModalFields();
+      updateSyncStatusUI();
       loadLocalSnapshotJson(true);
+
+      appInitialized = true;
+      maybeAutoPullOnLoad();
     });
+
+    // ==================== 10. PRIVACY MASK & E2EE GITHUB GIST SYNC ====================
+    const VAULT_FILE_NAME = 'sg-fire-vault.enc.json';
+    const VAULT_KDF_ITERATIONS = 250000;
+    const PRIVACY_MASK_KEY = 'sg_fire_v70_privacy_mask_v1';
+    const SYNC_CFG_KEY = 'sg_fire_v70_sync_cfg_v1';
+    const SYNC_TOKEN_KEY = 'sg_fire_v70_sync_token_v1';
+    const SYNC_PASS_KEY = 'sg_fire_v70_sync_pass_v1';
+
+    let privacyMasked = false;
+    let appInitialized = false;
+    let isApplyingRemoteVault = false;
+    let autoPushTimer = null;
+    let syncInFlight = false;
+    let syncConfig = {
+      gistId: '',
+      rememberToken: true,
+      rememberPass: false,
+      autoPush: true,
+      autoPull: true,
+      lastSyncAt: '',
+      lastRemoteUpdatedAt: '',
+      dirty: false,
+      lastError: '',
+      status: 'idle'
+    };
+
+    function getSafeStorage(kind) {
+      try {
+        if (typeof window !== 'undefined' && window[kind]) return window[kind];
+        if (typeof globalThis !== 'undefined' && globalThis[kind]) return globalThis[kind];
+      } catch (e) {}
+      return null;
+    }
+
+    function getStoredToken() {
+      const ls = getSafeStorage('localStorage');
+      const ss = getSafeStorage('sessionStorage');
+      try {
+        return (ls && ls.getItem(SYNC_TOKEN_KEY)) || (ss && ss.getItem(SYNC_TOKEN_KEY)) || '';
+      } catch (e) { return ''; }
+    }
+
+    function setStoredToken(token, remember) {
+      const ls = getSafeStorage('localStorage');
+      const ss = getSafeStorage('sessionStorage');
+      const clean = String(token || '').trim();
+      try {
+        if (!clean) {
+          if (ls) ls.removeItem(SYNC_TOKEN_KEY);
+          if (ss) ss.removeItem(SYNC_TOKEN_KEY);
+        } else if (remember) {
+          if (ls) ls.setItem(SYNC_TOKEN_KEY, clean);
+          if (ss) ss.removeItem(SYNC_TOKEN_KEY);
+        } else {
+          if (ss) ss.setItem(SYNC_TOKEN_KEY, clean);
+          if (ls) ls.removeItem(SYNC_TOKEN_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function getStoredPassphrase() {
+      const ls = getSafeStorage('localStorage');
+      const ss = getSafeStorage('sessionStorage');
+      try {
+        return (ss && ss.getItem(SYNC_PASS_KEY)) || (ls && ls.getItem(SYNC_PASS_KEY)) || '';
+      } catch (e) { return ''; }
+    }
+
+    function setStoredPassphrase(pass, remember) {
+      const ls = getSafeStorage('localStorage');
+      const ss = getSafeStorage('sessionStorage');
+      const val = String(pass || '');
+      try {
+        if (!val) {
+          if (ls) ls.removeItem(SYNC_PASS_KEY);
+          if (ss) ss.removeItem(SYNC_PASS_KEY);
+        } else if (remember) {
+          if (ls) ls.setItem(SYNC_PASS_KEY, val);
+          if (ss) ss.removeItem(SYNC_PASS_KEY);
+        } else {
+          if (ss) ss.setItem(SYNC_PASS_KEY, val);
+          if (ls) ls.removeItem(SYNC_PASS_KEY);
+        }
+      } catch (e) {}
+    }
+
+    function getEffectivePassphrase() {
+      if (typeof document !== 'undefined') {
+        const el = document.getElementById('syncPassphraseInput');
+        if (el && el.value) return el.value;
+      }
+      return getStoredPassphrase();
+    }
+
+    function loadSyncStateFromStorage() {
+      const ls = getSafeStorage('localStorage');
+      try {
+        const raw = ls && ls.getItem(SYNC_CFG_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            syncConfig = Object.assign({}, syncConfig, parsed);
+          }
+        }
+      } catch (e) {}
+      return syncConfig;
+    }
+
+    function saveSyncConfigToStorage() {
+      const ls = getSafeStorage('localStorage');
+      try {
+        if (ls) ls.setItem(SYNC_CFG_KEY, JSON.stringify(syncConfig));
+      } catch (e) {}
+    }
+
+    function loadPrivacyMask() {
+      const ls = getSafeStorage('localStorage');
+      try {
+        privacyMasked = Boolean(ls && ls.getItem(PRIVACY_MASK_KEY) === '1');
+      } catch (e) { privacyMasked = false; }
+      applyPrivacyMask(privacyMasked);
+    }
+
+    function applyPrivacyMask(enabled) {
+      privacyMasked = Boolean(enabled);
+      if (typeof document === 'undefined') return;
+      document.querySelectorAll('[data-sensitive="true"]').forEach(el => {
+        el.classList.toggle('privacy-masked', privacyMasked);
+      });
+      const btn = document.getElementById('privacyMaskBtn');
+      const label = document.getElementById('privacyMaskLabel');
+      const iconWrap = document.getElementById('privacyMaskIconWrap');
+      if (btn) {
+        btn.setAttribute('aria-pressed', privacyMasked ? 'true' : 'false');
+        btn.className = privacyMasked
+          ? 'inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-900 bg-slate-900 text-white hover:bg-slate-800 text-xs font-semibold transition shrink-0'
+          : 'inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 text-xs font-semibold transition shrink-0';
+      }
+      if (label) label.textContent = privacyMasked ? '已隐藏' : '隐私';
+      if (iconWrap) {
+        iconWrap.innerHTML = `<i data-lucide="${privacyMasked ? 'eye-off' : 'eye'}" class="w-4 h-4"></i>`;
+        if (typeof window !== 'undefined' && window.lucide && typeof window.lucide.createIcons === 'function') {
+          window.lucide.createIcons();
+        }
+      }
+    }
+
+    function togglePrivacyMask(forceState) {
+      const next = forceState !== undefined ? Boolean(forceState) : !privacyMasked;
+      applyPrivacyMask(next);
+      const ls = getSafeStorage('localStorage');
+      try {
+        if (ls) ls.setItem(PRIVACY_MASK_KEY, next ? '1' : '0');
+      } catch (e) {}
+      if (typeof showToast === 'function') {
+        showToast(next ? '已开启隐私遮罩，屏幕金额已模糊隐藏' : '已解除隐私遮罩');
+      }
+    }
+
+    function uint8ToBase64(bytes) {
+      const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const parts = [];
+      for (let i = 0; i < arr.length; i += 0x4000) {
+        const sub = arr.subarray(i, i + 0x4000);
+        let s = '';
+        for (let j = 0; j < sub.length; j++) s += String.fromCharCode(sub[j]);
+        parts.push(s);
+      }
+      return btoa(parts.join(''));
+    }
+
+    function base64ToUint8(b64) {
+      const clean = String(b64 || '').replace(/\s+/g, '');
+      const binary = atob(clean);
+      const out = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) out[i] = binary.charCodeAt(i);
+      return out;
+    }
+
+    function getSubtleCryptoApi() {
+      const c = typeof globalThis !== 'undefined' ? globalThis.crypto : (typeof window !== 'undefined' ? window.crypto : null);
+      if (!c || !c.subtle) {
+        throw new Error('当前浏览器环境不支持 Web Crypto AES-256 加密（请使用 HTTPS 或 localhost 访问）');
+      }
+      return c;
+    }
+
+    async function deriveAesKey(passphrase, salt, iterations = VAULT_KDF_ITERATIONS) {
+      const cryptoApi = getSubtleCryptoApi();
+      const enc = new TextEncoder();
+      const baseKey = await cryptoApi.subtle.importKey(
+        'raw',
+        enc.encode(passphrase),
+        'PBKDF2',
+        false,
+        ['deriveKey']
+      );
+      return cryptoApi.subtle.deriveKey(
+        { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
+        baseKey,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    }
+
+    async function encryptVaultPayload(payload, passphrase) {
+      if (!passphrase || String(passphrase).length < 6) {
+        throw new Error('请先输入至少 6 位端到端加密主密码');
+      }
+      const cryptoApi = getSubtleCryptoApi();
+      const salt = cryptoApi.getRandomValues(new Uint8Array(16));
+      const iv = cryptoApi.getRandomValues(new Uint8Array(12));
+      const key = await deriveAesKey(String(passphrase), salt, VAULT_KDF_ITERATIONS);
+      const plainBytes = new TextEncoder().encode(JSON.stringify(payload));
+      const cipherBuf = await cryptoApi.subtle.encrypt(
+        { name: 'AES-GCM', iv },
+        key,
+        plainBytes
+      );
+      return {
+        format: 'sg-fire-e2ee-vault',
+        version: 1,
+        alg: 'AES-256-GCM',
+        kdf: 'PBKDF2-SHA256',
+        iter: VAULT_KDF_ITERATIONS,
+        salt: uint8ToBase64(salt),
+        iv: uint8ToBase64(iv),
+        ciphertext: uint8ToBase64(new Uint8Array(cipherBuf)),
+        updatedAt: payload.updatedAt || new Date().toISOString()
+      };
+    }
+
+    async function decryptVaultEnvelope(envelope, passphrase) {
+      if (!envelope || envelope.format !== 'sg-fire-e2ee-vault' || !envelope.salt || !envelope.iv || !envelope.ciphertext) {
+        throw new Error('无效的加密保险库格式（缺少 sg-fire-e2ee-vault 密文字段）');
+      }
+      if (!passphrase) {
+        throw new Error('请输入主密码以解密密文数据');
+      }
+      const cryptoApi = getSubtleCryptoApi();
+      const salt = base64ToUint8(envelope.salt);
+      const iv = base64ToUint8(envelope.iv);
+      const cipherBytes = base64ToUint8(envelope.ciphertext);
+      const iter = Number(envelope.iter) || VAULT_KDF_ITERATIONS;
+      let plainBuf;
+      try {
+        const key = await deriveAesKey(String(passphrase), salt, iter);
+        plainBuf = await cryptoApi.subtle.decrypt(
+          { name: 'AES-GCM', iv },
+          key,
+          cipherBytes
+        );
+      } catch (err) {
+        throw new Error('解密失败：主密码错误或密文已损坏');
+      }
+      try {
+        const jsonText = new TextDecoder().decode(plainBuf);
+        const parsed = JSON.parse(jsonText);
+        if (!parsed || !Array.isArray(parsed.monthlyLogs) || parsed.monthlyLogs.length === 0) {
+          throw new Error('解密后缺少有效的 monthlyLogs 数据');
+        }
+        return parsed;
+      } catch (err) {
+        throw new Error('解密失败或数据损坏：' + (err && err.message ? err.message : 'JSON 解析失败'));
+      }
+    }
+
+    function buildVaultPayload() {
+      return {
+        schema: 'sg-fire-v70-vault',
+        version: 1,
+        updatedAt: new Date().toISOString(),
+        currentG5Target,
+        monthlyLogs: monthlyLogs.map(normalizeLogItem),
+        checkedState: Object.assign({}, checkedState)
+      };
+    }
+
+    function applyVaultPayload(payload, { markDirty = false } = {}) {
+      isApplyingRemoteVault = true;
+      try {
+        if (payload && Array.isArray(payload.monthlyLogs) && payload.monthlyLogs.length > 0) {
+          monthlyLogs = payload.monthlyLogs.map(normalizeLogItem);
+          const ls = getSafeStorage('localStorage');
+          try { if (ls) ls.setItem(LOG_STORAGE_KEY, JSON.stringify(monthlyLogs)); } catch (e) {}
+        }
+        if (payload && payload.checkedState && typeof payload.checkedState === 'object') {
+          checkedState = Object.assign({}, payload.checkedState);
+          const ls = getSafeStorage('localStorage');
+          try { if (ls) ls.setItem(CHECK_STORAGE_KEY, JSON.stringify(checkedState)); } catch (e) {}
+        }
+        if (payload && [1710000, 1900000, 2090000, 2330000].includes(Number(payload.currentG5Target))) {
+          currentG5Target = Number(payload.currentG5Target);
+          const ls = getSafeStorage('localStorage');
+          try { if (ls) ls.setItem(G5_TARGET_KEY, String(currentG5Target)); } catch (e) {}
+        }
+        if (typeof syncG5ButtonsUI === 'function') syncG5ButtonsUI();
+        if (typeof renderMonthlyDashboard === 'function') renderMonthlyDashboard();
+        if (typeof renderChecklist === 'function') renderChecklist();
+      } finally {
+        isApplyingRemoteVault = false;
+      }
+      if (markDirty) markLocalVaultDirty();
+    }
+
+    async function githubGistRequest(path, method, token, body) {
+      const headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28'
+      };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      let res;
+      try {
+        res = await fetch(`https://api.github.com${path}`, {
+          method,
+          cache: 'no-store',
+          headers,
+          body: body !== undefined ? JSON.stringify(body) : undefined
+        });
+      } catch (err) {
+        throw new Error('无法连接 GitHub API（网络异常或离线），数据已安全保存在本地浏览器');
+      }
+      if (!res.ok) {
+        let msg = '';
+        try {
+          const data = await res.json();
+          if (data && data.message) msg = data.message;
+        } catch (e) {}
+        if (res.status === 401) {
+          throw new Error('GitHub Token 无效或已过期（401），请重新生成含 gist 权限的 Classic Token');
+        }
+        if (res.status === 403) {
+          const rem = res.headers && typeof res.headers.get === 'function' ? res.headers.get('x-ratelimit-remaining') : null;
+          if (rem === '0') {
+            throw new Error('GitHub API 请求达到频率上限（403），请稍后再试');
+          }
+          throw new Error('GitHub Token 权限不足（403）：请确认使用的是 Classic Token 且已勾选 gist 作用域');
+        }
+        if (res.status === 404) {
+          throw new Error('找不到对应的私有 Gist（404）：请检查 Gist ID 是否正确，或清空 Gist ID 重新推送新建');
+        }
+        throw new Error(`GitHub API 请求失败（HTTP ${res.status}）${msg ? '：' + msg : ''}`);
+      }
+      return res.json();
+    }
+
+    async function pushVaultToGist({ force = false, silent = false, tokenOverride, gistIdOverride, passphraseOverride } = {}) {
+      if (syncInFlight) {
+        if (silent) return { skipped: true };
+        throw new Error('正在同步中，请稍候...');
+      }
+      const token = String(tokenOverride !== undefined ? tokenOverride : getStoredToken()).trim();
+      const gistId = String(gistIdOverride !== undefined ? gistIdOverride : (syncConfig.gistId || '')).trim();
+      const passphrase = String(passphraseOverride !== undefined ? passphraseOverride : getStoredPassphrase());
+
+      if (!token) throw new Error('请先填写含 gist 权限的 GitHub Classic Token');
+      if (!passphrase || passphrase.length < 6) throw new Error('请先输入至少 6 位端到端加密主密码');
+
+      syncInFlight = true;
+      syncConfig.status = 'syncing';
+      syncConfig.lastError = '';
+      updateSyncStatusUI();
+
+      try {
+        if (gistId && !force) {
+          const remote = await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, 'GET', token);
+          const remoteHasVault = Boolean(remote && remote.files && remote.files[VAULT_FILE_NAME]);
+          const remoteMs = remote && remote.updated_at ? Date.parse(remote.updated_at) : 0;
+          const localRemoteMs = syncConfig.lastRemoteUpdatedAt ? Date.parse(syncConfig.lastRemoteUpdatedAt) : 0;
+          if (remoteHasVault && (!syncConfig.lastRemoteUpdatedAt || remoteMs > localRemoteMs)) {
+            syncConfig.status = 'conflict';
+            syncConfig.lastError = '检测到云端版本更新，已拦截覆盖';
+            saveSyncConfigToStorage();
+            updateSyncStatusUI();
+            showSyncConflictBox(remote.updated_at);
+            const err = new Error('检测到云端存在更新的加密版本（或该 Gist 尚未被本机拉取），已拦截覆盖。请选择先拉取云端或强制覆盖。');
+            err.isConflict = true;
+            throw err;
+          }
+        }
+
+        const payload = buildVaultPayload();
+        const envelope = await encryptVaultPayload(payload, passphrase);
+        const content = JSON.stringify(envelope, null, 2);
+
+        let result;
+        if (!gistId) {
+          result = await githubGistRequest('/gists', 'POST', token, {
+            description: 'SG FIRE v7.0 Encrypted Vault (AES-256-GCM)',
+            public: false,
+            files: { [VAULT_FILE_NAME]: { content } }
+          });
+          syncConfig.gistId = result.id;
+          if (typeof document !== 'undefined') {
+            const gistInp = document.getElementById('syncGistIdInput');
+            if (gistInp) gistInp.value = result.id;
+          }
+        } else {
+          result = await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, 'PATCH', token, {
+            description: 'SG FIRE v7.0 Encrypted Vault (AES-256-GCM)',
+            files: { [VAULT_FILE_NAME]: { content } }
+          });
+        }
+
+        syncConfig.lastRemoteUpdatedAt = result.updated_at || new Date().toISOString();
+        syncConfig.lastSyncAt = new Date().toISOString();
+        syncConfig.dirty = false;
+        syncConfig.status = 'synced';
+        syncConfig.lastError = '';
+        saveSyncConfigToStorage();
+        hideSyncConflictBox();
+        updateSyncStatusUI();
+        return { gistId: syncConfig.gistId, updatedAt: syncConfig.lastRemoteUpdatedAt, created: !gistId };
+      } catch (err) {
+        if (!err || !err.isConflict) {
+          syncConfig.status = 'error';
+          syncConfig.lastError = err && err.message ? err.message : '推送失败';
+          saveSyncConfigToStorage();
+          updateSyncStatusUI();
+        }
+        throw err;
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    async function pullVaultFromGist({ silent = false, onlyIfNewer = false, tokenOverride, gistIdOverride, passphraseOverride } = {}) {
+      if (syncInFlight) {
+        if (silent) return { skipped: true };
+        throw new Error('正在同步中，请稍候...');
+      }
+      const token = String(tokenOverride !== undefined ? tokenOverride : getStoredToken()).trim();
+      const gistId = String(gistIdOverride !== undefined ? gistIdOverride : (syncConfig.gistId || '')).trim();
+      const passphrase = String(passphraseOverride !== undefined ? passphraseOverride : getStoredPassphrase());
+
+      if (!token) throw new Error('请先填写含 gist 权限的 GitHub Classic Token');
+      if (!gistId) throw new Error('请先填写 32 位私有 Gist ID（首次使用请留空并点「加密推送到云端」新建）');
+      if (!passphrase) throw new Error('请先输入端到端加密主密码以解密云端数据');
+
+      syncInFlight = true;
+      syncConfig.status = 'syncing';
+      syncConfig.lastError = '';
+      updateSyncStatusUI();
+
+      try {
+        const remote = await githubGistRequest(`/gists/${encodeURIComponent(gistId)}`, 'GET', token);
+        if (onlyIfNewer && syncConfig.lastRemoteUpdatedAt && remote && remote.updated_at) {
+          const remoteMs = Date.parse(remote.updated_at);
+          const localRemoteMs = Date.parse(syncConfig.lastRemoteUpdatedAt);
+          if (remoteMs && localRemoteMs && remoteMs <= localRemoteMs) {
+            syncConfig.lastSyncAt = new Date().toISOString();
+            syncConfig.status = 'synced';
+            syncConfig.lastError = '';
+            saveSyncConfigToStorage();
+            updateSyncStatusUI();
+            return { skipped: true, updatedAt: remote.updated_at };
+          }
+        }
+
+        const vaultFile = remote && remote.files && remote.files[VAULT_FILE_NAME];
+        if (!vaultFile) {
+          throw new Error(`该 Gist 中未找到加密文件 ${VAULT_FILE_NAME}，请核对 Gist ID`);
+        }
+
+        let rawText = vaultFile.content || '';
+        if ((vaultFile.truncated || !rawText) && vaultFile.raw_url) {
+          let rawRes;
+          try {
+            rawRes = await fetch(vaultFile.raw_url, { cache: 'no-store' });
+          } catch (e) {
+            throw new Error('拉取完整加密文件失败（网络异常）');
+          }
+          if (!rawRes.ok) {
+            throw new Error(`拉取完整加密文件失败（HTTP ${rawRes.status}）`);
+          }
+          rawText = await rawRes.text();
+        }
+
+        let envelope;
+        try {
+          envelope = JSON.parse(rawText);
+        } catch (e) {
+          throw new Error('云端文件内容不是有效的 JSON 密文');
+        }
+
+        const payload = await decryptVaultEnvelope(envelope, passphrase);
+        applyVaultPayload(payload, { markDirty: false });
+
+        syncConfig.gistId = gistId;
+        syncConfig.lastRemoteUpdatedAt = (remote && remote.updated_at) || envelope.updatedAt || new Date().toISOString();
+        syncConfig.lastSyncAt = new Date().toISOString();
+        syncConfig.dirty = false;
+        syncConfig.status = 'synced';
+        syncConfig.lastError = '';
+        saveSyncConfigToStorage();
+        hideSyncConflictBox();
+        updateSyncStatusUI();
+        return { gistId, count: payload.monthlyLogs.length, updatedAt: syncConfig.lastRemoteUpdatedAt };
+      } catch (err) {
+        syncConfig.status = 'error';
+        syncConfig.lastError = err && err.message ? err.message : '拉取失败';
+        saveSyncConfigToStorage();
+        updateSyncStatusUI();
+        throw err;
+      } finally {
+        syncInFlight = false;
+      }
+    }
+
+    function markLocalVaultDirty() {
+      if (!appInitialized || isApplyingRemoteVault) return;
+      syncConfig.dirty = true;
+      saveSyncConfigToStorage();
+      updateSyncStatusUI();
+
+      if (syncConfig.autoPush && getStoredToken() && syncConfig.gistId && getStoredPassphrase()) {
+        clearTimeout(autoPushTimer);
+        autoPushTimer = setTimeout(async () => {
+          try {
+            await pushVaultToGist({ silent: true });
+          } catch (err) {
+            if (typeof showToast === 'function' && err && err.message) {
+              showToast(err.isConflict ? '云端有新版本：请点顶栏「同步冲突」处理' : `自动同步提示：${err.message}`);
+            }
+          }
+        }, 1200);
+      }
+    }
+
+    async function maybeAutoPullOnLoad() {
+      const token = getStoredToken();
+      const pass = getStoredPassphrase();
+      if (!syncConfig.autoPull || !token || !syncConfig.gistId || !pass || syncConfig.dirty) return;
+      try {
+        const res = await pullVaultFromGist({ silent: true, onlyIfNewer: true });
+        if (res && !res.skipped && typeof showToast === 'function') {
+          showToast(`已从私有 Gist 自动解密同步最新数据（${res.count} 条月度记录）`);
+        }
+      } catch (err) {
+        if (typeof showToast === 'function' && err && err.message) {
+          showToast(`自动拉取提示：${err.message}`);
+        }
+      }
+    }
+
+    function updateSyncStatusUI() {
+      if (typeof document === 'undefined') return;
+      const dot = document.getElementById('syncStatusDot');
+      const label = document.getElementById('syncStatusLabel');
+      const badge = document.getElementById('syncModalStatusBadge');
+      const timeEl = document.getElementById('syncModalLastTime');
+      const gistLink = document.getElementById('syncModalGistLink');
+      const copyBtn = document.getElementById('copyGistIdBtn');
+      const monthlyBadge = document.getElementById('monthlySyncBadge');
+
+      const hasToken = Boolean(getStoredToken());
+      const hasGist = Boolean(syncConfig.gistId);
+      const hasPass = Boolean(getStoredPassphrase());
+
+      let dotCls = 'w-2 h-2 rounded-full bg-slate-300 shrink-0';
+      let labelTxt = '云同步';
+      let badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-700';
+      let badgeTxt = '未连接 · 仅本机保存';
+
+      if (syncInFlight || syncConfig.status === 'syncing') {
+        dotCls = 'w-2 h-2 rounded-full bg-amber-500 sync-pulse shrink-0';
+        labelTxt = '同步中...';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        badgeTxt = '正在加解密并连接 GitHub...';
+      } else if (syncConfig.status === 'conflict') {
+        dotCls = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+        labelTxt = '同步冲突';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+        badgeTxt = '版本冲突 · 等待选择覆盖方向';
+      } else if (syncConfig.status === 'error') {
+        dotCls = 'w-2 h-2 rounded-full bg-rose-500 shrink-0';
+        labelTxt = '同步异常';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700';
+        badgeTxt = '同步异常（本机数据已保留）';
+      } else if (hasToken && hasGist && !hasPass) {
+        dotCls = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+        labelTxt = '需解锁';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        badgeTxt = '已连接 Gist · 请输入主密码解锁';
+      } else if (hasToken && hasGist && syncConfig.dirty) {
+        dotCls = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+        labelTxt = '待同步';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        badgeTxt = '本地有未推送改动';
+      } else if (hasToken && hasGist) {
+        dotCls = 'w-2 h-2 rounded-full bg-emerald-500 shrink-0';
+        labelTxt = '已加密同步';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800';
+        badgeTxt = '已连接 · AES-256 端到端加密';
+      } else if (hasToken) {
+        dotCls = 'w-2 h-2 rounded-full bg-amber-500 shrink-0';
+        labelTxt = '待推送';
+        badgeCls = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800';
+        badgeTxt = '已配 Token · 点推送即自动建 Gist';
+      }
+
+      if (dot) dot.className = dotCls;
+      if (label) label.textContent = labelTxt;
+      if (badge) {
+        badge.className = badgeCls;
+        badge.textContent = badgeTxt;
+      }
+      if (timeEl) {
+        if (syncConfig.lastSyncAt) {
+          const d = new Date(syncConfig.lastSyncAt);
+          const pad = n => String(n).padStart(2, '0');
+          const fmt = Number.isNaN(d.getTime())
+            ? syncConfig.lastSyncAt
+            : `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+          timeEl.textContent = `上次同步：${fmt}`;
+        } else {
+          timeEl.textContent = '尚未云端同步';
+        }
+      }
+      if (gistLink && copyBtn) {
+        if (hasGist) {
+          gistLink.href = `https://gist.github.com/${encodeURIComponent(syncConfig.gistId)}`;
+          gistLink.classList.remove('hidden');
+          copyBtn.classList.remove('hidden');
+        } else {
+          gistLink.classList.add('hidden');
+          copyBtn.classList.add('hidden');
+        }
+      }
+      if (monthlyBadge) {
+        monthlyBadge.textContent = hasToken && hasGist ? '本地 + Gist 加密同步' : '自动本地保存';
+      }
+    }
+
+    function showSyncConflictBox(remoteUpdatedAt) {
+      if (typeof document === 'undefined') return;
+      const box = document.getElementById('syncConflictBox');
+      const msg = document.getElementById('syncConflictMsg');
+      if (msg) {
+        msg.textContent = `云端更新于 ${remoteUpdatedAt || '未知时间'}，比当前本机记录（${syncConfig.lastRemoteUpdatedAt || '本机尚未拉取过该 Gist'}）更新。为防误覆盖，已拦截本次推送。`;
+      }
+      if (box) box.classList.remove('hidden');
+    }
+
+    function hideSyncConflictBox() {
+      if (typeof document === 'undefined') return;
+      const box = document.getElementById('syncConflictBox');
+      if (box) box.classList.add('hidden');
+    }
+
+    function setSyncModalMessage(msg, type = 'info') {
+      if (typeof document === 'undefined') return;
+      const el = document.getElementById('syncModalMessage');
+      if (!el) return;
+      if (!msg) {
+        el.classList.add('hidden');
+        el.textContent = '';
+        return;
+      }
+      const clsMap = {
+        success: 'rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed bg-emerald-50 text-emerald-800 border border-emerald-200',
+        error: 'rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed bg-rose-50 text-rose-800 border border-rose-200',
+        info: 'rounded-xl px-3.5 py-2.5 text-xs font-medium leading-relaxed bg-amber-50 text-amber-900 border border-amber-200'
+      };
+      el.className = clsMap[type] || clsMap.info;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+    }
+
+    function populateSyncModalFields() {
+      if (typeof document === 'undefined') return;
+      const tokenInp = document.getElementById('syncTokenInput');
+      const gistInp = document.getElementById('syncGistIdInput');
+      const passInp = document.getElementById('syncPassphraseInput');
+      const remTok = document.getElementById('syncRememberToken');
+      const remPass = document.getElementById('syncRememberPass');
+      const autoPush = document.getElementById('syncAutoPush');
+      const autoPull = document.getElementById('syncAutoPull');
+      if (tokenInp) tokenInp.value = getStoredToken();
+      if (gistInp) gistInp.value = syncConfig.gistId || '';
+      if (passInp) passInp.value = getStoredPassphrase();
+      if (remTok) remTok.checked = Boolean(syncConfig.rememberToken);
+      if (remPass) remPass.checked = Boolean(syncConfig.rememberPass);
+      if (autoPush) autoPush.checked = Boolean(syncConfig.autoPush);
+      if (autoPull) autoPull.checked = Boolean(syncConfig.autoPull);
+      if (syncConfig.status === 'conflict') showSyncConflictBox(syncConfig.lastRemoteUpdatedAt);
+      else hideSyncConflictBox();
+    }
+
+    function commitSyncModalFormToStorage() {
+      const token = document.getElementById('syncTokenInput').value.trim();
+      const gistId = document.getElementById('syncGistIdInput').value.trim();
+      const passphrase = document.getElementById('syncPassphraseInput').value;
+      const rememberToken = document.getElementById('syncRememberToken').checked;
+      const rememberPass = document.getElementById('syncRememberPass').checked;
+      const autoPush = document.getElementById('syncAutoPush').checked;
+      const autoPull = document.getElementById('syncAutoPull').checked;
+
+      if (gistId !== syncConfig.gistId) {
+        syncConfig.lastRemoteUpdatedAt = '';
+        if (syncConfig.status === 'conflict') syncConfig.status = 'idle';
+      }
+      syncConfig.gistId = gistId;
+      syncConfig.rememberToken = rememberToken;
+      syncConfig.rememberPass = rememberPass;
+      syncConfig.autoPush = autoPush;
+      syncConfig.autoPull = autoPull;
+
+      setStoredToken(token, rememberToken);
+      setStoredPassphrase(passphrase, rememberPass);
+      saveSyncConfigToStorage();
+      updateSyncStatusUI();
+      return { token, gistId, passphrase };
+    }
+
+    function openSyncModal() {
+      const modal = document.getElementById('syncModal');
+      if (!modal) return;
+      populateSyncModalFields();
+      updateSyncStatusUI();
+      setSyncModalMessage('');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      modal.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeSyncModal() {
+      const modal = document.getElementById('syncModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.setAttribute('aria-hidden', 'true');
+    }
+
+    function wireSyncModalHandlers() {
+      const openBtn = document.getElementById('openSyncModalBtn');
+      const closeBtn = document.getElementById('closeSyncModalBtn');
+      const modal = document.getElementById('syncModal');
+      if (openBtn) openBtn.addEventListener('click', openSyncModal);
+      if (closeBtn) closeBtn.addEventListener('click', closeSyncModal);
+      if (modal) {
+        modal.addEventListener('click', e => {
+          if (e.target === modal) closeSyncModal();
+        });
+      }
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+          closeSyncModal();
+        }
+      });
+
+      const toggleVis = (inputId, btnId) => {
+        const inp = document.getElementById(inputId);
+        const btn = document.getElementById(btnId);
+        if (!inp || !btn) return;
+        btn.addEventListener('click', () => {
+          const isPwd = inp.type === 'password';
+          inp.type = isPwd ? 'text' : 'password';
+          btn.textContent = isPwd ? '隐藏' : '显示';
+        });
+      };
+      toggleVis('syncTokenInput', 'toggleTokenVisBtn');
+      toggleVis('syncPassphraseInput', 'togglePassVisBtn');
+
+      document.getElementById('copyGistIdBtn').addEventListener('click', () => {
+        const gid = syncConfig.gistId || document.getElementById('syncGistIdInput').value.trim();
+        if (!gid) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(gid).then(() => setSyncModalMessage(`已复制 Gist ID：${gid}`, 'success')).catch(() => setSyncModalMessage(`Gist ID：${gid}`, 'info'));
+        } else {
+          setSyncModalMessage(`请手动复制 Gist ID：${gid}`, 'info');
+        }
+      });
+
+      document.getElementById('syncSaveCfgBtn').addEventListener('click', () => {
+        const { token, gistId, passphrase } = commitSyncModalFormToStorage();
+        if (passphrase && passphrase.length < 6) {
+          setSyncModalMessage('配置已保存，但主密码不足 6 位，推送前请设满 6 位以上。', 'info');
+        } else {
+          setSyncModalMessage(`配置已保存至本机（${token ? '已填入 Token' : '未填 Token'}，${gistId ? 'Gist ID 已保存' : '未设 Gist ID'}）。`, 'success');
+        }
+      });
+
+      document.getElementById('syncClearCfgBtn').addEventListener('click', () => {
+        document.getElementById('syncTokenInput').value = '';
+        document.getElementById('syncGistIdInput').value = '';
+        document.getElementById('syncPassphraseInput').value = '';
+        setStoredToken('', false);
+        setStoredPassphrase('', false);
+        syncConfig = {
+          gistId: '',
+          rememberToken: true,
+          rememberPass: false,
+          autoPush: true,
+          autoPull: true,
+          lastSyncAt: '',
+          lastRemoteUpdatedAt: '',
+          dirty: false,
+          lastError: '',
+          status: 'idle'
+        };
+        saveSyncConfigToStorage();
+        hideSyncConflictBox();
+        updateSyncStatusUI();
+        setSyncModalMessage('已清除本机保存的 Token、Gist ID 与主密码（本地月度账本与清单未删除）。', 'info');
+      });
+
+      const handlePush = async force => {
+        const { token, gistId, passphrase } = commitSyncModalFormToStorage();
+        try {
+          const res = await pushVaultToGist({ force, tokenOverride: token, gistIdOverride: gistId, passphraseOverride: passphrase });
+          if (res && !res.skipped) {
+            setSyncModalMessage(
+              res.created
+                ? `已加密并新建私有 Gist！请妥善保存 Gist ID：${res.gistId}`
+                : `已加密并同步推送至私有 Gist（${res.gistId}）`,
+              'success'
+            );
+            showToast(res.created ? '已新建私有 Secret Gist 并完成加密备份' : '已加密推送到私有 Gist');
+          }
+        } catch (err) {
+          setSyncModalMessage(err && err.message ? err.message : '推送失败', 'error');
+        }
+      };
+
+      const handlePull = async () => {
+        const { token, gistId, passphrase } = commitSyncModalFormToStorage();
+        try {
+          const res = await pullVaultFromGist({ tokenOverride: token, gistIdOverride: gistId, passphraseOverride: passphrase });
+          if (res && !res.skipped) {
+            setSyncModalMessage(`已从私有 Gist 拉取并解密恢复 ${res.count} 条月度记录、执行清单与 G5 目标！`, 'success');
+            showToast(`云端解密同步完成（${res.count} 条记录）`);
+          }
+        } catch (err) {
+          setSyncModalMessage(err && err.message ? err.message : '拉取或解密失败', 'error');
+        }
+      };
+
+      document.getElementById('syncPushBtn').addEventListener('click', () => handlePush(false));
+      document.getElementById('syncPullBtn').addEventListener('click', () => handlePull());
+      document.getElementById('syncConflictPullBtn').addEventListener('click', () => handlePull());
+      document.getElementById('syncConflictForcePushBtn').addEventListener('click', () => handlePush(true));
+
+      document.getElementById('exportEncVaultBtn').addEventListener('click', async () => {
+        const passphrase = document.getElementById('syncPassphraseInput').value || getStoredPassphrase();
+        try {
+          const envelope = await encryptVaultPayload(buildVaultPayload(), passphrase);
+          const blob = new Blob([JSON.stringify(envelope, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `sg_fire_v70_encrypted_${new Date().toISOString().slice(0, 10)}.firevault.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          setSyncModalMessage('已导出 AES-256-GCM 全密文保险库文件，可安全存放网盘或隔空投送。', 'success');
+        } catch (err) {
+          setSyncModalMessage(err && err.message ? err.message : '导出加密保险库失败', 'error');
+        }
+      });
+
+      document.getElementById('importEncVaultInput').addEventListener('change', e => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const passphrase = document.getElementById('syncPassphraseInput').value || getStoredPassphrase();
+        const reader = new FileReader();
+        reader.onload = async () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            const decrypted = await decryptVaultEnvelope(parsed, passphrase);
+            applyVaultPayload(decrypted, { markDirty: true });
+            setSyncModalMessage(`成功解密并导入 ${decrypted.monthlyLogs.length} 条记录、执行清单与 G5 目标！`, 'success');
+            showToast(`成功解密导入 ${decrypted.monthlyLogs.length} 条记录`);
+          } catch (err) {
+            setSyncModalMessage(err && err.message ? err.message : '导入加密文件失败', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+    }
   </script>
 </body>
 </html>

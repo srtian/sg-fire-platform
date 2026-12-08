@@ -8,6 +8,14 @@
 - **CPF LIFE 全杠杆年金化 + 条件触发 OA→SA**：30–34 岁 RSTU、55 岁 ERS、65 岁递增计划 + 动态 70 岁延迟领取；35 岁 G4 闸门确认不买 HDB 时立即执行 OA→SA。
 - **ARVA v7.0 + ±8% 平滑 + 15% 熔断 + 63 岁 SRS 桥接**：完整分离非 SRS 流动池与 63 岁前锁仓 SRS，内置 `400` 路径浏览器端实时蒙特卡洛与全杠杆沙盘。
 - **每日行情与汇率自动同步**：`scripts/fetch_snapshot.py` 同步拉取 8 只核心 ETF、`^VIX`/`^VIX3M` 及实时 `USD/SGD` (`SGD=X`)，动态计算 IBKR `US$6,667` 换汇拐点。
+- **GitHub 私有 Gist + AES-256 端到端加密多端同步（方案 A）**：全静态零后端架构下，利用浏览器原生 Web Crypto API（`PBKDF2-SHA256` 25 万次迭代 + `AES-256-GCM`）将月度账本、路线图清单与 G5 目标本地加密后同步至你自己的 GitHub Secret Gist；内置版本冲突保护、1.2s 自动防抖同步、离线 `.firevault.json` 密文备份及顶栏「隐私」金额模糊遮罩。
+
+## 开启跨设备加密同步（1 分钟）
+
+1. 在 GitHub 生成 **Personal access tokens (classic)**（Fine-grained Token 目前暂不支持 Gist 权限），且**仅勾选 `gist` 单一权限**（切勿勾选 `repo`）。
+2. 在网页右上角点击「**云同步**」，首次留空「Gist ID」，填入 Token 与至少 6 位的端到端加密主密码，点击「**加密推送到云端**」即可自动创建私有 Gist（`sg-fire-vault.enc.json`）。
+3. 在手机或另一台电脑粘贴相同 Token、32 位 Gist ID 与主密码点击「**从云端拉取解密**」即可完成跨端同步。
+4. **隐私建议**：推荐将 GitHub 代码仓库 `srtian/sg-fire-platform` 设为 **Private**（仍支持免费 Vercel 自动部署与 GitHub Actions 日更），并在设置页保持「本机记住主密码」关闭。
 
 ## 3 步上线（2 分钟完成）
 
