@@ -108,6 +108,29 @@ def main():
     if "^VIX" in vix_data and "^VIX3M" in vix_data and vix_data["^VIX3M"]["last"] > 0:
         ratio = round(vix_data["^VIX"]["last"] / vix_data["^VIX3M"]["last"], 3)
 
+    fx_payload = {
+        "usdsgd": 1.295,
+        "chg1d": None,
+        "r1m": None,
+        "r3m": None,
+        "spark20": [],
+    }
+    try:
+        fx_raw = fetch_chart("SGD=X", "3mo")
+        fx_closes = [c for c in fx_raw["chart"]["result"][0]["indicators"]["quote"][0].get("close", []) if c is not None]
+        if len(fx_closes) >= 2:
+            last_fx = fx_closes[-1]
+            prev_fx = fx_closes[-2]
+            fx_payload = {
+                "usdsgd": round(last_fx, 4),
+                "chg1d": round(((last_fx / prev_fx) - 1.0) * 100.0, 2),
+                "r1m": round(((last_fx / fx_closes[-22]) - 1.0) * 100.0, 2) if len(fx_closes) >= 22 else None,
+                "r3m": round(((last_fx / fx_closes[0]) - 1.0) * 100.0, 2) if len(fx_closes) >= 3 else None,
+                "spark20": [round(x, 4) for x in fx_closes[-20:]],
+            }
+    except Exception as exc:
+        print(f"WARN SGD=X: {exc}")
+
     as_of = (
         datetime.datetime.fromtimestamp(latest_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
         if latest_ts
@@ -123,6 +146,7 @@ def main():
             "ratio": ratio,
             "spark20": vix_data.get("^VIX", {}).get("spark20", []),
         },
+        "fx": fx_payload,
         "etfs": etfs,
     }
 
