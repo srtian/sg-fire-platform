@@ -147,7 +147,7 @@
             <p class="mt-0.5">
               ① 本周联系 SRS 银行更新 PR (NRIC) 按天数重算 2026 上限（~S$2.0–2.1 万）并存入；
               ② <strong>12-31 前评估完成首笔 RSTU S$8,000 入 SA</strong>（减税 ~S$1,440，锁定终身年金高复利起点）；
-              ③ <strong>2027-01-01 CRS 2.0 生效前</strong>将香港直接账户与新加坡银行自证统一为单一「新加坡税务居民（NRIC）」；
+              ③ <strong>2027-01-01 新加坡 CRS 2.0 生效前</strong>先请跨境税务律师确认在中国是否构成“住所”，再按结论<strong>如实申报所有税务居民地</strong>（CRS 自证不能按协定加比规则只填一个；香港修订版 CRS 2028-01-01 生效）；
               ④ 留存 2026-04 PR 获批日前境内对账单，并从 37 万新币刚性锁出 <strong>S$7.5–8 万本地应急金</strong>。
             </p>
           </div>
@@ -495,6 +495,7 @@
           <div class="flex flex-wrap gap-1.5">
             <button type="button" id="sbPresetV7Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">v7.0 推荐版</button>
             <button type="button" id="sbPresetV71Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">v7.1 增强版</button>
+            <button type="button" id="sbPresetV72Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition">v7.2 弹性版</button>
             <button type="button" id="sbPresetV6Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">对比 v6.0 原版</button>
             <button type="button" id="sbPresetZeroBondBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">0 美债极简版</button>
             <button type="button" id="sbPresetUnempBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">模拟 32 岁失业</button>
@@ -543,10 +544,17 @@
               </div>
               <div>
                 <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>ARVA 年度消费软上限（硬底线 3.0 万）</span>
+                  <span>ARVA 年度消费软上限</span>
                   <span id="sbCapLbl" class="text-emerald-700 font-bold num">S$5.5万</span>
                 </div>
-                <input type="range" id="sbCap" min="45000" max="70000" step="2500" value="55000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+                <input type="range" id="sbCap" min="45000" max="80000" step="2500" value="55000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                  <span>必要支出地板（便宜地方躺平也要花的钱）</span>
+                  <span id="sbFloorLbl" class="text-rose-700 font-bold num">S$3万</span>
+                </div>
+                <input type="range" id="sbFloor" min="20000" max="35000" step="2500" value="30000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
               </div>
             </div>
           </div>
@@ -617,6 +625,20 @@
                 </select>
               </div>
             </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div class="sm:col-span-1">
+                <label for="sbRule" class="block font-semibold text-slate-600 mb-1">支出规则</label>
+                <select id="sbRule" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="arva" selected>ARVA（推荐）</option>
+                  <option value="arva_asym">ARVA · 坏年快降 −15%</option>
+                  <option value="arva_gate">ARVA · 亏损年减旅行 10%</option>
+                  <option value="ret1">上年总收益法</option>
+                  <option value="ret3">近 3 年平均收益法</option>
+                  <option value="yield">只花股息利息</option>
+                </select>
+              </div>
+              <div id="sbRuleNote" class="sm:col-span-2 text-[11px] leading-relaxed text-slate-600 bg-white rounded-lg border border-slate-200 px-3 py-2">—</div>
+            </div>
             <div id="sbCitizenNote" class="text-[11px] leading-relaxed rounded-lg px-3 py-2 border bg-slate-50 border-slate-200 text-slate-600">—</div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1 text-xs">
@@ -682,6 +704,20 @@
             <strong id="sbOutTax" class="text-lg font-extrabold text-amber-900 mt-1 block num">—</strong>
           </div>
         </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 -mt-2">
+          <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+            <div class="text-[11px] text-slate-500 font-medium">平均年支出（退休期）</div>
+            <strong id="sbOutAvgC" class="text-base font-extrabold text-slate-900 num">—</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+            <div class="text-[11px] text-slate-500 font-medium">落在地板的年份占比</div>
+            <strong id="sbOutFloorPct" class="text-base font-extrabold text-slate-900 num">—</strong>
+          </div>
+          <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+            <div class="text-[11px] text-slate-500 font-medium" title="把所有路径、所有年份的效用合在一起算的 CE，同时计入路径之间的风险，比逐路径平均更严格">合并 CE（跨路径风险）</div>
+            <strong id="sbOutCePooled" class="text-base font-extrabold text-slate-900 num">—</strong>
+          </div>
+        </div>
 
         <div class="bg-white rounded-xl p-4 border border-slate-200">
           <div class="flex items-center justify-between mb-2">
@@ -699,7 +735,7 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg font-extrabold text-slate-900">未入籍情景 × v7.1 收益增强对照矩阵</h2>
+              <h2 class="text-lg font-extrabold text-slate-900">未入籍情景 × v7.0 / v7.1 / v7.2 对照矩阵</h2>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">入籍失败压力测试</span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">与上方沙盘同一引擎、同一随机数（每格 400 路径，结果约有 ±0.02 万的抽样误差）。CE 为 CRRA γ=3 确定性等价消费（万 SGD/年，2026 购买力）；斜杠后为活着时流动池耗尽率。</p>
@@ -766,12 +802,45 @@
                 <tr class="border-t border-slate-100 bg-indigo-50/60"><td class="py-1.5 pr-2 font-bold text-indigo-900">③ + AVGS 占股 30% → 40% ＝ v7.1</td><td class="text-right pr-2 text-emerald-700 font-bold">5.34</td><td class="text-right pr-2">4.43 / 11.8%</td><td class="text-right pr-2">4.47 / 10.9%</td><td class="text-right pr-2">5.29 / 1.4%</td><td class="text-right">282</td></tr>
                 <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">可选：35 岁股 55% / CBU0 8%</td><td class="text-right pr-2">5.35</td><td class="text-right pr-2">4.45 / 11.8%</td><td class="text-right pr-2 text-amber-700">4.45 / 12.0%</td><td class="text-right pr-2">5.30 / 1.5%</td><td class="text-right">292</td></tr>
                 <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">可选：v7.1 软上限再升到 6.5 万</td><td class="text-right pr-2 text-emerald-700 font-bold">5.55</td><td class="text-right pr-2">4.50 / 11.9%</td><td class="text-right pr-2">4.54 / 11.1%</td><td class="text-right pr-2">5.50 / 1.4%</td><td class="text-right">254</td></tr>
+                <tr class="border-t border-slate-100 bg-emerald-50/70"><td class="py-1.5 pr-2 font-bold text-emerald-900">④ 再加：地板 3.0 → 2.5 万 + 上限 7.0 万 ＝ v7.2</td><td class="text-right pr-2 text-emerald-700 font-bold">5.73</td><td class="text-right pr-2 text-emerald-700 font-bold">4.54 / 6.0%</td><td class="text-right pr-2 text-emerald-700 font-bold">4.58 / 5.0%</td><td class="text-right pr-2">5.67 / 1.0%</td><td class="text-right">232</td></tr>
                 <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ ARVA 折现率 1% → 2%</td><td class="text-right pr-2">5.63</td><td class="text-right pr-2 text-rose-600 font-bold">4.56 / 21.0%</td><td class="text-right pr-2 text-rose-600 font-bold">4.62 / 19.3%</td><td class="text-right pr-2">5.57 / 3.2%</td><td class="text-right">231</td></tr>
                 <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 50 岁股票 65% → 70%（在「可选 55%」基础上）</td><td class="text-right pr-2">5.34</td><td class="text-right pr-2 text-amber-700">4.45 / 12.4%</td><td class="text-right pr-2 text-amber-700">4.45 / 12.5%</td><td class="text-right pr-2">5.30 / 1.8%</td><td class="text-right">325</td></tr>
               </tbody>
             </table>
           </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">注：① 是核心杠杆。②③ 提高了预期收益，耗尽率反而略降，但 AVGS 的因子溢价并不保证，可能连续落后全市场 10 年以上，需要能接受跟踪误差。「ARVA 折现率 2%」看起来 CE 最高，实际上是把晚年的钱提前花掉，双杀耗尽率几乎翻倍，不建议采用。点上方「v7.1 增强版」即可载入 ①②③。</p>
+          <p class="text-[11px] text-slate-500 leading-relaxed">注：① 是核心杠杆。②③ 提高了预期收益，耗尽率反而略降，但 AVGS 的因子溢价并不保证，可能连续落后全市场 10 年以上，需要能接受跟踪误差。「ARVA 折现率 2%」看起来 CE 最高，实际上是把晚年的钱提前花掉，双杀耗尽率几乎翻倍，不建议采用。点上方「v7.1 增强版」载入 ①②③，「v7.2 弹性版」载入 ①–④。④ 的关键是地板：3 万地板在坏行情里强迫卖资产，降到 2.5 万让 ARVA 能顺势减支，双杀耗尽率减半，正常世界几乎不受影响。</p>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-bold text-slate-900">支出规则对比：按“上年被动收入”定支出 vs ARVA</h3>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v7.2 配置 · 地板 2.5 万 · 上限 7 万 · 3,000 路径</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">直接按上一年的收益来定支出是顺周期的：组合一年的实际收益在 ±20 万之间跳动，正常世界里也有 34–40% 的年份只能花地板，单年支出最多掉 64%，平均反而花得更少。ARVA 已经是“按上年末资产定下年预算”，是同一个想法的平滑版。弹性更好的用法是：把地板定在真正的躺平开销，让 ARVA 在坏年份自然下探。</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-[11px] text-slate-500">
+                  <th class="text-left font-semibold pb-2 pr-2">支出规则</th>
+                  <th class="text-right font-semibold pb-2 pr-2">UIP CE</th>
+                  <th class="text-right font-semibold pb-2 pr-2">平均年支出</th>
+                  <th class="text-right font-semibold pb-2 pr-2">落在地板的年份</th>
+                  <th class="text-right font-semibold pb-2 pr-2">双杀耗尽率</th>
+                  <th class="text-right font-semibold pb-2 pr-2">最差 10% 单年跌幅</th>
+                  <th class="text-right font-semibold pb-2">85 岁中位（万）</th>
+                </tr>
+              </thead>
+              <tbody class="num">
+                <tr class="border-t border-slate-100 bg-emerald-50/70"><td class="py-1.5 pr-2 font-bold text-emerald-900">ARVA（v7.2 推荐）</td><td class="text-right pr-2 font-bold">5.73</td><td class="text-right pr-2">5.99</td><td class="text-right pr-2">0%</td><td class="text-right pr-2">6.0%</td><td class="text-right pr-2">−8%</td><td class="text-right">232</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">ARVA · 坏年快降 −15%</td><td class="text-right pr-2">5.71</td><td class="text-right pr-2">5.99</td><td class="text-right pr-2">0%</td><td class="text-right pr-2">5.5%</td><td class="text-right pr-2">−15%</td><td class="text-right">234</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">ARVA · 亏损年减旅行 10%</td><td class="text-right pr-2">5.62</td><td class="text-right pr-2">5.94</td><td class="text-right pr-2">0%</td><td class="text-right pr-2">5.0%</td><td class="text-right pr-2">−17%</td><td class="text-right">244</td></tr>
+                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 近 3 年平均收益法</td><td class="text-right pr-2">3.76</td><td class="text-right pr-2">5.09</td><td class="text-right pr-2 text-rose-600 font-bold">34%</td><td class="text-right pr-2">3.4%</td><td class="text-right pr-2 text-rose-600 font-bold">−64%</td><td class="text-right">331</td></tr>
+                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 上年总收益法</td><td class="text-right pr-2">3.56</td><td class="text-right pr-2">4.93</td><td class="text-right pr-2 text-rose-600 font-bold">40%</td><td class="text-right pr-2">8.3%</td><td class="text-right pr-2 text-rose-600 font-bold">−64%</td><td class="text-right">339</td></tr>
+                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 只花股息利息</td><td class="text-right pr-2">4.13</td><td class="text-right pr-2">4.88</td><td class="text-right pr-2">12%</td><td class="text-right pr-2">1.8%</td><td class="text-right pr-2">−47%</td><td class="text-right">434</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">注：收益类规则一律按扣通胀后的实际收益计算；若按名义收益花钱，每年会多吃掉约 2% 本金。持仓是累积型 ETF，不派息，“只花股息利息”需改持派息型 ETF，旅居被征中国税时还会每年产生 20% 的股息税。2026-12-08 起 CE 另显示“合并 CE”（把所有路径、所有年份放在一起算，计入路径之间的风险），比逐路径平均更严格：v7.0 双杀世界 4.31 → 3.96 万，PR 40 岁失效 3.65 → 2.92 万。</p>
         </div>
       </div>
 
@@ -1260,8 +1329,8 @@
               <tr>
                 <td class="px-4 py-3 font-bold text-slate-900">香港账户港股</td>
                 <td class="px-4 py-3 text-right font-semibold num">20.0 万</td>
-                <td class="px-4 py-3 text-amber-700">2027-01-01 CRS 2.0 生效前未置顶自证更新</td>
-                <td class="px-4 py-3 text-slate-700">12 月先更新香港账户 CRS 为单一新加坡居民；2027-01 第 1 月一次清集中换入 VWRA/WEBN + AVGS</td>
+                <td class="px-4 py-3 text-amber-700">CRS 自证需与税务律师意见一致</td>
+                <td class="px-4 py-3 text-slate-700">取得中国住所认定意见后，如实更新香港账户 CRS 自证（香港 CRS 2.0 于 2028-01-01 生效）；2027-01 第 1 月一次清集中换入 VWRA/WEBN + AVGS</td>
               </tr>
               <tr>
                 <td class="px-4 py-3 font-bold text-slate-900">现有美元资金</td>
@@ -1558,7 +1627,7 @@
       { tag: '体验/安全', color: 'amber', title: '±8% 平滑 + 15% 熔断 + SRS 桥', desc: '最差单年生活费跌幅从 -14.3% 锁死至 -8.0%；明确分离 63 岁前不可动用的 SRS 余额。' },
       { tag: '精算校准', color: 'amber', title: '修复 5 年跨期名义折现混用', desc: '将 2031 名义 L 严格折回 2026 购买力并引入 L×0.85 冗余，校准 G5 门槛为 171 / 190 / 209 / 233 万。' },
       { tag: '精算增厚', color: 'emerald', title: '35 岁不买房即 OA→SA', desc: '35 岁前留足买房期权；一旦确认路径 B 旅居，立即 OA→SA 至 FRS，赚取 +4.1 万真实复利。' },
-      { tag: '合规置顶', color: 'rose', title: '2027-01-01 CRS 2.0 统一自证', desc: '立即将香港直接账户与新加坡银行更新为单一新加坡居民（NRIC），并备 IRAS COR。' },
+      { tag: '合规置顶', color: 'rose', title: 'CRS 2.0 如实自证', desc: '先确认中国“住所”认定，再如实申报所有税务居民地（新加坡 2027-01-01、香港 2028-01-01 生效），并备 IRAS COR。' },
       { tag: '法务销项', color: 'slate', title: '确认 Art 123 排除 129(5)', desc: 'PR 入籍走登记公民，不适用仅限归化的 129(5)；只需每 10 年持新护照入境一次破 135(1)(c)。' },
       { tag: '执行销项', color: 'slate', title: '核实 FSM Global & VWRA 费率', desc: '已核实 FSM Global 支持 SRS 买 XWR/XUS 仅 S$3.80/笔；VWRA TER 已降至 0.14%。' }
     ];
@@ -1652,7 +1721,7 @@
         items: [
           { id: 'r1', text: '联系 DBS SRS 更新 PR(NRIC) 按天数重算 2026 上限（~2.0–2.1 万）并存入' },
           { id: 'r2', text: '12-31 前完成 2026 年 RSTU S$8,000 入 SA（减税 ~1,440，垫高终身年金起点）' },
-          { id: 'r3', text: '2027-01-01 CRS 2.0 生效前统一香港直接账户与新加坡银行单一新加坡税务居民' },
+          { id: 'r3', text: '2027-01-01 前请跨境税务律师确认中国“住所”认定，再如实更新新加坡银行与香港账户的 CRS 自证（不按协定只填一地）' },
           { id: 'r4', text: '导出 2026-04 PR 获批日前境内流水对账单；从 37 万新币锁足 S$7.5–8 万本地应急金' }
         ]
       },
@@ -1662,7 +1731,7 @@
         items: [
           { id: 'r5', text: '2027-01 第 1 月：香港 20 万港股一次换 VWRA+AVGS；10 万美元直配 CBU0 零换汇' },
           { id: 'r6', text: '2027.01–06：余 ~29 万新币分 4–6 期同步买股+IGLN（单笔 ≥US$6,667 手动换汇）' },
-          { id: 'r7', text: '2027-12-31 免税截止前清完港股通集中持仓；A 股卖出不买黄金，压向 ¥35–55 万 RMB' },
+          { id: 'r7', text: '2027-12-31 免税截止前清完港股通集中持仓；A 股卖出所得留境内作 ¥35–55 万 RMB 支出储备（个人购汇额度不得用于境外证券投资）' },
           { id: 'r8', text: '申领 IRAS COR 并取两地税务书面意见；在职投保个人 ISP + 含大陆特需海外医疗险' }
         ]
       },
@@ -2214,7 +2283,10 @@
       prLostAge: 40,      // age at which PR lapses (REP not renewed) — pr_lost only
       medExtra: 3000,     // extra real premium/yr once MediShield Life is lost — pr_lost only
       basis0: 0.85,       // cost basis / market value at FIRE start
-      arvaR: 0.01         // ARVA real discount rate (v7.0 = 1%)
+      arvaR: 0.01,        // ARVA real discount rate (v7.0 = 1%)
+      rule: 'arva',       // arva | ret1 | ret3 | ret1nom | yield  (spending rule)
+      floor: 30000,       // essential-spending floor (real)
+      cutPct: 0.15        // arva_gate: cut after a losing year
     };
 
     const SB_CITIZEN_META = {
@@ -2233,7 +2305,8 @@
         const bd = P.b35 + (b50 - P.b35) * t;
         const gd = P.gold + (gold50 - P.gold) * t;
         const sg = Math.max(0.04, 1 - eq - bd - gd);
-        return [eq * (1 - P.scv), eq * P.scv, bd, sg, gd];
+        const tot = eq + bd + gd + sg; // normalise: weights can never sum above 100% (no hidden leverage)
+        return [eq * (1 - P.scv) / tot, eq * P.scv / tot, bd / tot, sg / tot, gd / tot];
       };
     }
 
@@ -2260,7 +2333,8 @@
       const cByAge = Array.from({ length: 61 }, () => []);
       const wByAge = Array.from({ length: 61 }, () => []);
       const ces = [], w85s = [], c85s = [], yoys = [];
-      let depl = 0, taxSum = 0, taxYrs = 0;
+      let depl = 0, taxSum = 0, taxYrs = 0, cSumAll = 0, cYrsAll = 0, floorYrs = 0, uAll = 0, nAll = 0;
+      const YLD = [0.019, 0.020, 0.040, 0, 0];
 
       for (let p = 0; p < nPaths; p++) {
         const dAge = sbDeathAges[p];
@@ -2289,6 +2363,7 @@
         let hdbBought = false, started = false, cpfPay = 0, prevC = 46000;
         let eqIdx = 1, eqPk = 1, uSum = 0, nYrs = 0, depF = false, wyoy = 0;
         let cpfGone = false, Cb = -1;
+        const gainHist = []; let lastYield = 0, cpiG = 0, prevBase = 0;
 
         for (let t = 0; t <= dAge - 35; t++) {
           const age = 35 + t;
@@ -2374,13 +2449,35 @@
             L = started ? cpfPay * SB_EDUE_ESC[age] : (cpfRa55 * (0.09 / Math.pow(1.0215, 10)) * 0.80 * (1.337 / Math.pow(1.0215, 5)) * SB_EDUE_ESC[70] / Math.pow(1.01, 70 - age));
           }
 
-          let sRaw = (wtTot + (useCpf ? 0.85 : 0.75) * L) / aDue[age];
-          if (age < 63 && W_srs > 0) sRaw = Math.min(sRaw, 1.05 * wl / aSrs[age]);
-          if (P.useSmooth && t > 0) sRaw = Math.max(prevC * 0.92, Math.min(prevC * 1.08, sRaw));
-          const cTgt = Math.max(30000, Math.min(P.cap, sRaw));
           const cpfInc = started ? cpfPay : 0;
           const ptInc = (age >= 35 && age <= 44) ? P.partTime : 0;
           const hdbInc = hdbMode === 'use' ? 12000 : 0;
+          let cTgt;
+          if (P.rule === 'arva') {
+            let sRaw = (wtTot + (useCpf ? 0.85 : 0.75) * L) / aDue[age];
+            if (age < 63 && W_srs > 0) sRaw = Math.min(sRaw, 1.05 * wl / aSrs[age]);
+            if (P.useSmooth && t > 0) sRaw = Math.max(prevC * 0.92, Math.min(prevC * 1.08, sRaw));
+            cTgt = Math.max(P.floor, Math.min(P.cap, sRaw));
+          } else if (P.rule === 'arva_gate' || P.rule === 'arva_asym') {
+            let sRaw = (wtTot + (useCpf ? 0.85 : 0.75) * L) / aDue[age];
+            if (age < 63 && W_srs > 0) sRaw = Math.min(sRaw, 1.05 * wl / aSrs[age]);
+            const dn = P.rule === 'arva_asym' ? 1 - P.cutPct : 0.92;
+            if (t > 0 && prevBase > 0) sRaw = Math.max(prevBase * dn, Math.min(prevBase * 1.08, sRaw));
+            prevBase = sRaw;
+            const lastG = gainHist.length ? gainHist[gainHist.length - 1] : 1;
+            if (P.rule === 'arva_gate' && lastG < 0) sRaw *= (1 - P.cutPct);   // losing year: travel budget cut, no ratchet
+            cTgt = Math.max(P.floor, Math.min(P.cap, sRaw));
+          } else {
+            let pas;
+            if (!gainHist.length) pas = 0.025 * wtTot;
+            else if (P.rule === 'ret1') pas = gainHist[gainHist.length - 1];
+            else if (P.rule === 'ret1nom') pas = gainHist[gainHist.length - 1] + cpiG;
+            else if (P.rule === 'ret3') { const h = gainHist.slice(-3); pas = h.reduce((a, b) => a + b, 0) / h.length; }
+            else pas = lastYield;
+            pas += cpfInc + ptInc + hdbInc;
+            cTgt = Math.max(P.floor, Math.min(P.cap, pas));
+          }
+          cSumAll += cTgt; cYrsAll++; if (cTgt <= P.floor + 1) floorYrs++;
           const need = Math.max(0, cTgt - cpfInc - ptInc - hdbInc);
 
           // PRC tax on the realised-gain share of each withdrawal (aggregate cost basis)
@@ -2431,6 +2528,8 @@
             c85s.push(cEff);
           }
 
+          const wStart = B.reduce((a, b) => a + b, 0) + W_srs;
+          lastYield = B.reduce((a, b, i) => a + b * YLD[i], 0);
           const z = sbRawZ[p][t];
           const rr = [];
           const b3Prev = B[3];
@@ -2454,10 +2553,14 @@
             taxYrs++;
           }
           if (W_srs > 0) W_srs = Math.max(0, W_srs * (1 + rr[0]));
+          lastYield += Math.max(0, rNom3) * b3Prev / (1 + cpi);
+          gainHist.push(B.reduce((a, b) => a + b, 0) + W_srs - wStart);
+          cpiG = wStart * cpi;
           eqIdx *= (1 + (1 - P.scv) * rr[0] + P.scv * rr[1]);
           if (eqIdx > eqPk) eqPk = eqIdx;
         }
         if (depF) depl++;
+        uAll += uSum; nAll += nYrs;
         ces.push(Math.pow(-2 * (uSum / Math.max(1, nYrs)), -0.5));
         yoys.push(wyoy);
       }
@@ -2480,25 +2583,39 @@
         p10C85: q(c85s, 0.1),
         p10Yoy: q(yoys, 0.1) * 100,
         avgTaxPerYr: taxYrs ? taxSum / taxYrs : 0,
+        avgC: cYrsAll ? cSumAll / cYrsAll : 0,
+        cePooled: Math.pow(-2 * (uAll / Math.max(1, nAll)), -0.5),
+        floorPct: cYrsAll ? 100 * floorYrs / cYrsAll : 0,
         hdbForcedNone: isPR && P.hdbMode !== 'none',
         p10S, p50S, p90S, w50S
       };
     }
 
     const SB_ALLOC_PRESETS = {
-      v70: { label: 'v7.0', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.30, ter0: 0.0014, cap: 55000 },
-      v71: { label: 'v7.1 增强', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.40, ter0: 0.0007, cap: 60000 }
+      v70: { label: 'v7.0', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.30, ter0: 0.0014, cap: 55000, floor: 30000, rule: 'arva' },
+      v71: { label: 'v7.1 增强', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.40, ter0: 0.0007, cap: 60000, floor: 30000, rule: 'arva' },
+      v72: { label: 'v7.2 弹性', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.40, ter0: 0.0007, cap: 70000, floor: 25000, rule: 'arva' }
+    };
+
+    const SB_RULE_NOTE = {
+      arva: 'ARVA：每年 1 月按上年末资产（含 CPF LIFE 现值）定预算，±8% 平滑。',
+      arva_asym: 'ARVA 快降：上调仍限 +8%，下调最多 −15%，坏年份更快压到地板。',
+      arva_gate: 'ARVA + 亏损年减旅行：上年组合亏损时，当年在 ARVA 预算上再减 10%（不累积）。',
+      ret1: '上年总收益法：今年可花 = 上年组合实际（扣通胀）收益 + CPF/兼职收入，夹在地板与上限之间。',
+      ret3: '近 3 年平均收益法：同上，但用最近 3 年实际收益的平均值。',
+      yield: '股息利息法：只花分红与利息（股 ~1.9%、债 ~4%、新币现金利息），本金不动。'
     };
 
     const SB_MATRIX_ROWS = [
       { cit: 'sc', alloc: 'v70', extra: 0 },
       { cit: 'sc', alloc: 'v71', extra: 0 },
+      { cit: 'sc', alloc: 'v72', extra: 0 },
       { cit: 'pr_cntax', alloc: 'v70', extra: 0 },
-      { cit: 'pr_cntax', alloc: 'v71', extra: 0 },
-      { cit: 'pr_cntax', alloc: 'v71', extra: 1 },
+      { cit: 'pr_cntax', alloc: 'v72', extra: 0 },
+      { cit: 'pr_cntax', alloc: 'v72', extra: 1 },
       { cit: 'pr_lost', alloc: 'v70', extra: 0 },
-      { cit: 'pr_lost', alloc: 'v71', extra: 0 },
-      { cit: 'pr_lost', alloc: 'v71', extra: 2 }
+      { cit: 'pr_lost', alloc: 'v72', extra: 0 },
+      { cit: 'pr_lost', alloc: 'v72', extra: 2 }
     ];
 
     function readSandboxParams() {
@@ -2526,14 +2643,17 @@
         isUnemp: document.getElementById('sbUnempToggle').checked,
         citizen: document.getElementById('sbCitizen').value,
         prLostAge: Number(document.getElementById('sbPrLostAge').value),
-        arvaR: Number(document.getElementById('sbArvaR').value)
+        arvaR: Number(document.getElementById('sbArvaR').value),
+        floor: Number(document.getElementById('sbFloor').value),
+        rule: document.getElementById('sbRule').value,
+        cutPct: document.getElementById('sbRule').value === 'arva_gate' ? 0.10 : 0.15
       };
     }
 
     function citizenNoteText(P) {
       if (P.citizen === 'pr_sg') return '未入籍、但每年在新加坡住满 183 天并以新加坡为主住所：中新税收协定的加比规则通常判你为新加坡居民，财务结果与基准相同。代价是无法真正旅居；单身 PR 不能买组屋（已自动改为不买）；REP 仍需定期续签。';
       if (P.citizen === 'pr_cntax') return `未入籍且旅居、不再是新加坡税务居民：持中国身份证/户籍会被推定为“在中国境内有住所”，按 ${Math.round(P.cnTax * 100)}% 对新币安全垫利息与每次提款中的已实现收益计税（FIRE 时成本基础假设为市值的 85%）。单身 PR 不能买组屋（已自动改为不买）。`;
-      if (P.citizen === 'pr_lost') return `PR 于 ${Math.max(P.prLostAge, 35 + P.extraWork)} 岁因 REP 未续签失效：假设 CPF 余额一次性提取并入流动池；失去 CPF LIFE 年金与 MediShield Life（每年预算中 S$3,000 改付国际医疗险，可在代码中调整）；同时按中国税务居民计税。`;
+      if (P.citizen === 'pr_lost') return `PR 于 ${Math.max(P.prLostAge, 35 + P.extraWork)} 岁因 REP 未续签失效：假设 CPF 余额一次性提取并入流动池；失去 CPF LIFE 年金与 MediShield Life（每年预算中 S$3,000 改付国际医疗险，可在代码中调整）；同时按中国税务居民计税。偏乐观之处：REP 过期是否等同“放弃 PR”从而可全额提 CPF 尚待确认；SRS 仍按 63 岁解锁，实际可能要等满 10 年非 PR 才能免罚提取。`;
       return '已入籍（基准）：35 岁后可按单身公民购买转售组屋；注销户籍后，中国税务居民身份按 183 天 / 6 年规则判定。';
     }
 
@@ -2549,6 +2669,8 @@
       document.getElementById('sbSgdAutoLbl').textContent = Math.round(sgd35 * 100) + '%';
       document.getElementById('sbCapLbl').textContent = `S$${(P.cap / 10000).toFixed(2).replace(/\.?0+$/, '')}万`;
       document.getElementById('sbCushionYears').textContent = ((sgd35 * 1900000) / 46000).toFixed(1) + ' 年';
+      document.getElementById('sbFloorLbl').textContent = `S$${(P.floor / 10000).toFixed(2).replace(/\.?0+$/, '')}万`;
+      document.getElementById('sbRuleNote').textContent = SB_RULE_NOTE[P.rule] || '';
 
       const isPR = P.citizen !== 'sc';
       const hdbSel = document.getElementById('sbHdb');
@@ -2574,6 +2696,9 @@
       document.getElementById('sbOutC85').textContent = `S$${(r.p10C85 / 10000).toFixed(2)}万`;
       document.getElementById('sbOutYoy').textContent = `${r.p10Yoy.toFixed(1)}%`;
       document.getElementById('sbOutTax').textContent = r.avgTaxPerYr > 0 ? `S$${Math.round(r.avgTaxPerYr).toLocaleString()}` : '—';
+      document.getElementById('sbOutCePooled').textContent = `S$${(r.cePooled / 10000).toFixed(2)}万`;
+      document.getElementById('sbOutAvgC').textContent = `S$${(r.avgC / 10000).toFixed(2)}万`;
+      document.getElementById('sbOutFloorPct').textContent = `${r.floorPct.toFixed(0)}%`;
 
       const yMax = Math.max(6.8, Math.ceil((P.cap / 10000 + 0.6) * 2) / 2);
       const agesPlot = Array.from({ length: 61 }, (_, i) => 35 + i);
@@ -2619,7 +2744,7 @@
       if (!body) return;
       const worlds = ['UIP_Base', 'Stagfl_Dual', 'Param_Unc'];
       const base = {
-        cap: 55000, hdbMode: 'none', partTime: 0, useCpf: true, useOaSa: true,
+        hdbMode: 'none', partTime: 0, useCpf: true, useOaSa: true,
         useSmooth: true, useBreaker: true, isUnemp: false, prLostAge: 40, arvaR: 0.01
       };
       const fmtCe = v => (v / 10000).toFixed(2);
@@ -2636,7 +2761,7 @@
         const extra = row.extra ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">+多工作 ${row.extra} 年</span>` : '';
         return `<tr class="border-t border-slate-100">
           <td class="py-2 pr-2 font-semibold text-slate-800 whitespace-nowrap">${sub}${extra}</td>
-          <td class="py-2 pr-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${row.alloc === 'v71' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}">${a.label}</span></td>
+          <td class="py-2 pr-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${row.alloc === 'v72' ? 'bg-emerald-50 text-emerald-700' : (row.alloc === 'v71' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700')}">${a.label}</span></td>
           <td class="py-2 pr-2 text-right num font-bold text-slate-900">${fmtCe(rs[0].ce)}<span class="ml-1 text-[10px] ${d >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${d === 0 ? '' : (d > 0 ? '+' : '') + d.toLocaleString()}</span></td>
           <td class="py-2 pr-2 text-right num">${fmtCe(rs[1].ce)} <span class="${deplCls(rs[1].deplPct)}">/ ${rs[1].deplPct.toFixed(1)}%</span></td>
           <td class="py-2 pr-2 text-right num">${fmtCe(rs[2].ce)} <span class="${deplCls(rs[2].deplPct)}">/ ${rs[2].deplPct.toFixed(1)}%</span></td>
@@ -2656,6 +2781,8 @@
       document.getElementById('sbScv').value = Math.round(p.scv * 100);
       document.getElementById('sbWebnToggle').checked = p.ter0 < 0.001;
       document.getElementById('sbCap').value = p.cap;
+      document.getElementById('sbFloor').value = p.floor;
+      document.getElementById('sbRule').value = p.rule;
       document.getElementById('sbArvaR').value = '0.01';
     }
 
@@ -3350,10 +3477,19 @@
       });
 
       // Sandbox controls & presets
-      ['sbEq35', 'sbEq50', 'sbBond35', 'sbGold', 'sbScv', 'sbCap', 'sbWorld', 'sbHdb', 'sbExtraWork', 'sbPartTime', 'sbCitizen', 'sbPrLostAge', 'sbArvaR', 'sbCpfToggle', 'sbOaSaToggle', 'sbSmoothToggle', 'sbBreakerToggle', 'sbUnempToggle', 'sbWebnToggle'].forEach(id => {
+      ['sbEq35', 'sbEq50', 'sbBond35', 'sbGold', 'sbScv', 'sbCap', 'sbWorld', 'sbHdb', 'sbExtraWork', 'sbPartTime', 'sbCitizen', 'sbPrLostAge', 'sbArvaR', 'sbFloor', 'sbRule', 'sbCpfToggle', 'sbOaSaToggle', 'sbSmoothToggle', 'sbBreakerToggle', 'sbUnempToggle', 'sbWebnToggle'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('input', runBrowserSandbox);
         el.addEventListener('change', runBrowserSandbox);
+      });
+
+      document.getElementById('sbPresetV72Btn').addEventListener('click', () => {
+        applySandboxPreset(SB_ALLOC_PRESETS.v72);
+        document.getElementById('sbCpfToggle').checked = true;
+        document.getElementById('sbOaSaToggle').checked = true;
+        document.getElementById('sbSmoothToggle').checked = true;
+        document.getElementById('sbBreakerToggle').checked = true;
+        runBrowserSandbox();
       });
 
       document.getElementById('sbPresetV71Btn').addEventListener('click', () => {
@@ -3399,6 +3535,8 @@
         document.getElementById('sbScv').value = 30;
         document.getElementById('sbWebnToggle').checked = false;
         document.getElementById('sbArvaR').value = '0.01';
+        document.getElementById('sbFloor').value = 30000;
+        document.getElementById('sbRule').value = 'arva';
         document.getElementById('sbCap').value = 50000;
         document.getElementById('sbHdb').value = 'none';
         document.getElementById('sbExtraWork').value = '0';
