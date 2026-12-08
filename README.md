@@ -1,20 +1,41 @@
-# SG PR 35 岁个人 FIRE 管理平台 v7.0（零成本自动更新部署包）
+# SG PR 35 岁个人 FIRE 管理平台 v7.2（零成本自动更新部署包）
 
 纯静态前端 + GitHub Actions 每日定时拉取 Yahoo Finance 日线与外汇快照（`snapshot.json`），零服务器费用、免 API Key、无浏览器 CORS 限制，支持一键部署至 **Vercel** 或 **GitHub Pages**。
 
-## v7.0 核心升级
+## 页面结构（v7.2）
 
-- **平衡成长 U 型 + 强新币安全垫**：30–32 岁 `70%` 股 / `10%` 美债 / `8%` 本地应急金 / `12%` 海外黄金；35 岁 `50%` 股 + `12%` 美债 + `23%` 新币安全垫（含 2.5–3 年一级现金桶）+ `15%` 黄金；50 岁平滑升至 `65%` 股 + `8%` 美债 + `15%` 新币安全垫 + `12%` 黄金。
-- **CPF LIFE 全杠杆年金化 + 条件触发 OA→SA**：30–34 岁 RSTU、55 岁 ERS、65 岁递增计划 + 动态 70 岁延迟领取；35 岁 G4 闸门确认不买 HDB 时立即执行 OA→SA。
-- **ARVA v7.0 + ±8% 平滑 + 15% 熔断 + 63 岁 SRS 桥接**：完整分离非 SRS 流动池与 63 岁前锁仓 SRS，内置 `400` 路径浏览器端实时蒙特卡洛与全杠杆沙盘。
-- **每日行情与汇率自动同步**：`scripts/fetch_snapshot.py` 同步拉取 8 只核心 ETF、`^VIX`/`^VIX3M` 及实时 `USD/SGD` (`SGD=X`)，动态计算 IBKR `US$6,667` 换汇拐点。
-- **GitHub 私有 Gist + AES-256 端到端加密多端同步（方案 A）**：全静态零后端架构下，利用浏览器原生 Web Crypto API（`PBKDF2-SHA256` 25 万次迭代 + `AES-256-GCM`）将月度账本、路线图清单与 G5 目标本地加密后同步至你自己的 GitHub Secret Gist；内置版本冲突保护、1.2s 自动防抖同步、离线 `.firevault.json` 密文备份及顶栏「隐私」金额模糊遮罩。
+| 页面 | 用途 |
+| --- | --- |
+| 本月 | G5 进度、月度记账、路线图里最靠前的 3 件待办 |
+| 我的计划 | 当前执行的方案（v7.2：ARVA 两层支出，地板 2.5 万、上限 7 万，AVGS 占股 40%）、滑行路径、季度调仓与 ARVA 预算、IPS 条款、全周期路线图 |
+| 压力测试 | 浏览器端蒙特卡洛沙盘、入籍情景 × v7.0/v7.1/v7.2 矩阵、支出规则对比；可「保存为我的计划」 |
+| 市场 | ETF 趋势、熔断状态、USD/SGD、宏观坐标 |
+| 研究档案 | v5.1 / v6.0 / v7.0 三代对比与审校记录 |
+
+手机端使用底部导航；可在浏览器里「添加到主屏幕」，像 App 一样打开。每个页面有独立地址（如 `/#plan`、`/#stress`）。
+
+## 代码结构
+
+纯静态、无构建步骤：
+
+```
+index.html            页面骨架
+css/app.css           自定义样式（其余用 Tailwind CDN）
+js/data.js            策略、ETF 列表、路线图、宏观数据
+js/core.js            年金系数、CPF LIFE 现值、滑行路径权重
+js/engine.js          蒙特卡洛引擎 simulateSandbox()（纯函数，可在 Node 里离线跑）
+js/app.js             各页面 UI、我的计划、导航
+js/sync.js            隐私遮罩、GitHub Gist 端到端加密同步、扫码配对
+manifest.webmanifest  添加到主屏幕
+```
+
+离线跑引擎：把 `js/core.js` 和 `js/engine.js` 的源码拼接后执行，调用 `initSandboxEngine()` 再调用 `simulateSandbox({ wKey: 'Stagfl_Dual', floor: 25000, cap: 70000 })`。
 
 ## 开启跨设备加密同步（1 分钟）
 
 1. 在 GitHub 生成 **Personal access tokens (classic)**（Fine-grained Token 目前暂不支持 Gist 权限），且**仅勾选 `gist` 单一权限**（切勿勾选 `repo`）。
 2. 在网页右上角点击「**云同步**」，首次留空「Gist ID」，填入 Token 与至少 6 位的端到端加密主密码，点击「**加密推送到云端**」即可自动创建私有 Gist（`sg-fire-vault.enc.json`）。
-3. 在手机或另一台电脑粘贴相同 Token、32 位 Gist ID 与主密码点击「**从云端拉取解密**」即可完成跨端同步。
+3. **添加新设备**：在已连接的设备上点「云同步 → 生成配对码」，用手机相机扫码打开，输入主密码即可接入（配对链接里的 Token 和 Gist ID 已用主密码加密，只存在网址 `#` 之后，不会发给服务器）。也可以照旧手动粘贴 Token、Gist ID 和主密码。之后在未记住主密码的设备上打开网页，顶部会出现「输入主密码解锁」条。
 4. **隐私建议**：推荐将 GitHub 代码仓库 `srtian/sg-fire-platform` 设为 **Private**（仍支持免费 Vercel 自动部署与 GitHub Actions 日更），并在设置页保持「本机记住主密码」关闭。
 
 ## 3 步上线（2 分钟完成）
