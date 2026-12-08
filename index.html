@@ -490,10 +490,11 @@
               <h2 class="text-lg font-extrabold text-slate-900">浏览器端实时蒙特卡洛与全杠杆沙盘</h2>
               <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">400 路径即时重算 (&lt;25ms)</span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">拖动股票/美债/安全垫比例、支出上限，并切换 CPF LIFE、OA→SA、HDB 与延迟退休杠杆，实时看一生消费分位扇形图</p>
+            <p class="text-xs text-slate-500 mt-0.5">拖动股票/美债/安全垫比例、支出上限，并切换 CPF LIFE、OA→SA、HDB、延迟退休与<strong>入籍状态</strong>，实时看一生消费分位扇形图</p>
           </div>
           <div class="flex flex-wrap gap-1.5">
             <button type="button" id="sbPresetV7Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">v7.0 推荐版</button>
+            <button type="button" id="sbPresetV71Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">v7.1 增强版</button>
             <button type="button" id="sbPresetV6Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">对比 v6.0 原版</button>
             <button type="button" id="sbPresetZeroBondBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">0 美债极简版</button>
             <button type="button" id="sbPresetUnempBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">模拟 32 岁失业</button>
@@ -531,14 +532,21 @@
                   <span>海外黄金 IGLN 占比（新币安全垫：<strong id="sbSgdAutoLbl" class="text-sky-700">23%</strong>）</span>
                   <span id="sbGoldLbl" class="text-amber-700 font-bold num">15%</span>
                 </div>
-                <input type="range" id="sbGold" min="10" max="18" step="1" value="15" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+                <input type="range" id="sbGold" min="8" max="18" step="1" value="15" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+              </div>
+              <div>
+                <div class="flex justify-between font-semibold text-slate-700 mb-1">
+                  <span>小盘价值 AVGS 占股票比例</span>
+                  <span id="sbScvLbl" class="text-emerald-700 font-bold num">30%</span>
+                </div>
+                <input type="range" id="sbScv" min="20" max="50" step="5" value="30" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
               </div>
               <div>
                 <div class="flex justify-between font-semibold text-slate-700 mb-1">
                   <span>ARVA 年度消费软上限（硬底线 3.0 万）</span>
                   <span id="sbCapLbl" class="text-emerald-700 font-bold num">S$5.5万</span>
                 </div>
-                <input type="range" id="sbCap" min="45000" max="65000" step="2500" value="55000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
+                <input type="range" id="sbCap" min="45000" max="70000" step="2500" value="55000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
               </div>
             </div>
           </div>
@@ -581,6 +589,36 @@
               </div>
             </div>
 
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+              <div class="sm:col-span-1">
+                <label for="sbCitizen" class="block font-semibold text-slate-600 mb-1">入籍状态</label>
+                <select id="sbCitizen" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="sc">已入籍（基准）</option>
+                  <option value="pr_sg">未入籍 · 每年住新加坡 ≥183 天</option>
+                  <option value="pr_cntax">未入籍 · 旅居，被征中国税</option>
+                  <option value="pr_lost">未入籍 · REP 未续签，PR 失效</option>
+                </select>
+              </div>
+              <div>
+                <label for="sbPrLostAge" class="block font-semibold text-slate-600 mb-1">PR 失效年龄</label>
+                <select id="sbPrLostAge" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="38">38 岁</option>
+                  <option value="40" selected>40 岁</option>
+                  <option value="45">45 岁</option>
+                  <option value="50">50 岁</option>
+                </select>
+              </div>
+              <div>
+                <label for="sbArvaR" class="block font-semibold text-slate-600 mb-1">ARVA 实际折现率</label>
+                <select id="sbArvaR" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                  <option value="0.01" selected>1.0%（v7.0 保守）</option>
+                  <option value="0.015">1.5%</option>
+                  <option value="0.02">2.0%（激进，耗尽率翻倍）</option>
+                </select>
+              </div>
+            </div>
+            <div id="sbCitizenNote" class="text-[11px] leading-relaxed rounded-lg px-3 py-2 border bg-slate-50 border-slate-200 text-slate-600">—</div>
+
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1 text-xs">
               <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
                 <input type="checkbox" id="sbCpfToggle" checked class="rounded border-slate-300 text-emerald-600" />
@@ -602,6 +640,10 @@
                 <input type="checkbox" id="sbUnempToggle" class="rounded border-slate-300 text-rose-600" />
                 <span class="font-semibold text-slate-700">32 岁失业中断 (起步138万)</span>
               </label>
+              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
+                <input type="checkbox" id="sbWebnToggle" class="rounded border-slate-300 text-emerald-600" />
+                <span class="font-semibold text-slate-700">核心股用 WEBN (TER 0.07%)</span>
+              </label>
               <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold flex items-center justify-between">
                 <span>安全垫独立抗熊</span>
                 <span id="sbCushionYears" class="font-extrabold num">9.5 年</span>
@@ -611,11 +653,11 @@
         </div>
 
         <!-- Sandbox Live Outputs -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-[11px] text-slate-500 font-medium">确定性等价消费 CE</div>
-            <div class="mt-1 flex items-baseline gap-1.5">
-              <strong id="sbOutCe" class="text-lg font-extrabold text-slate-900 num">—</strong>
+            <div class="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+              <strong id="sbOutCe" class="text-lg font-extrabold text-slate-900 num whitespace-nowrap">—</strong>
               <span id="sbOutCeDelta" class="text-[11px] font-bold text-emerald-700 num">—</span>
             </div>
           </div>
@@ -631,9 +673,13 @@
             <div class="text-[11px] text-slate-500 font-medium">85 岁较差 10% 年支出</div>
             <strong id="sbOutC85" class="text-lg font-extrabold text-slate-900 mt-1 block num">—</strong>
           </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 col-span-2 sm:col-span-1">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
             <div class="text-[11px] text-slate-500 font-medium">最差 10% 单年跌幅</div>
             <strong id="sbOutYoy" class="text-lg font-extrabold text-slate-900 mt-1 block num">—</strong>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+            <div class="text-[11px] text-amber-800 font-medium">年均中国个税（未入籍）</div>
+            <strong id="sbOutTax" class="text-lg font-extrabold text-amber-900 mt-1 block num">—</strong>
           </div>
         </div>
 
@@ -645,6 +691,87 @@
           <div class="relative h-64">
             <canvas id="sandboxFanChart"></canvas>
           </div>
+        </div>
+      </div>
+
+      <!-- Part A2: Citizenship scenarios x return enhancement (added 2026-12-08) -->
+      <div class="card-surface p-5 sm:p-6 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <h2 class="text-lg font-extrabold text-slate-900">未入籍情景 × v7.1 收益增强对照矩阵</h2>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">入籍失败压力测试</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">与上方沙盘同一引擎、同一随机数（每格 400 路径，结果约有 ±0.02 万的抽样误差）。CE 为 CRRA γ=3 确定性等价消费（万 SGD/年，2026 购买力）；斜杠后为活着时流动池耗尽率。</p>
+          </div>
+          <button type="button" id="sbMatrixBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shrink-0">重新计算</button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs">
+            <thead>
+              <tr class="text-[11px] text-slate-500">
+                <th class="text-left font-semibold pb-2 pr-2">入籍情景</th>
+                <th class="text-left font-semibold pb-2 pr-2">配置</th>
+                <th class="text-right font-semibold pb-2 pr-2">均衡 UIP CE<br><span class="font-normal">（vs 第一行）</span></th>
+                <th class="text-right font-semibold pb-2 pr-2">滞胀+债汇双杀<br><span class="font-normal">CE / 耗尽率</span></th>
+                <th class="text-right font-semibold pb-2 pr-2">参数不确定<br><span class="font-normal">CE / 耗尽率</span></th>
+                <th class="text-right font-semibold pb-2 pr-2">85 岁中位<br><span class="font-normal">流动财富（万）</span></th>
+                <th class="text-right font-semibold pb-2">年均中国税<br><span class="font-normal">（S$，UIP）</span></th>
+              </tr>
+            </thead>
+            <tbody id="sbMatrixBody">
+              <tr><td colspan="7" class="py-6 text-center text-slate-400">打开本页后自动计算，或点击右上角「重新计算」</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
+          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+            <div class="font-bold text-slate-900">未入籍但住新加坡 ≥183 天</div>
+            <p class="text-slate-600 leading-relaxed">财务结果与「已入籍」行相同（税收协定判新加坡居民，CPF LIFE 保留），所以没有单列。代价在生活方式：不能真正旅居，单身 PR 也买不了组屋。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
+            <div class="font-bold text-amber-900">旅居、被征中国税</div>
+            <p class="text-amber-900/90 leading-relaxed">因为有 5.5 万软上限，均衡世界的 CE 只少约 0.05 万，损失主要落在 85 岁财富（约 −70 万）上。但双杀世界耗尽率从约 12% 升到约 17.5%。多工作 1 年基本能抵消。</p>
+          </div>
+          <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5">
+            <div class="font-bold text-rose-900">PR 40 岁失效</div>
+            <p class="text-rose-900/90 leading-relaxed">失去 CPF LIFE 递增年金这个长寿对冲，再加上医疗险自付和中国税，CE 约少 0.45 万/年，双杀耗尽率约 21%。要多工作约 2 年才能把耗尽率压回 14% 以下，所以「先入籍再辞职」应当作为硬闸门。</p>
+          </div>
+        </div>
+
+        <div class="border-t border-slate-200 pt-4 space-y-3">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="text-sm font-bold text-slate-900">如何提高预期收益而基本不加风险：逐项拆解</h3>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">3,000 路径离线测算 · 2026-12-08 · 已入籍</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">关键发现：v7.0 的 85 岁中位财富约 300 万，说明 5.5 万软上限在多数好路径上都被触顶，多出来的收益只会继续堆积，消费不了。单独调配置，CE 最多变化约 0.03 万。真正能把收益转成消费的是软上限；而且因为 ARVA 按财富自动调整，上调上限只影响好路径，几乎不改变坏路径。</p>
+          <div class="overflow-x-auto">
+            <table class="w-full text-xs">
+              <thead>
+                <tr class="text-[11px] text-slate-500">
+                  <th class="text-left font-semibold pb-2 pr-2">方案（逐项叠加）</th>
+                  <th class="text-right font-semibold pb-2 pr-2">UIP CE</th>
+                  <th class="text-right font-semibold pb-2 pr-2">双杀 CE / 耗尽</th>
+                  <th class="text-right font-semibold pb-2 pr-2">v6 压力 CE / 耗尽</th>
+                  <th class="text-right font-semibold pb-2 pr-2">参数不确定 CE / 耗尽</th>
+                  <th class="text-right font-semibold pb-2">85 岁中位（万）</th>
+                </tr>
+              </thead>
+              <tbody class="num">
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">v7.0 基线</td><td class="text-right pr-2">5.08</td><td class="text-right pr-2">4.31 / 11.9%</td><td class="text-right pr-2">4.34 / 11.2%</td><td class="text-right pr-2">5.04 / 1.2%</td><td class="text-right">299</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">① 软上限 5.5 → 6.0 万</td><td class="text-right pr-2 text-emerald-700 font-bold">5.33</td><td class="text-right pr-2">4.40 / 12.1%</td><td class="text-right pr-2">4.44 / 11.4%</td><td class="text-right pr-2">5.28 / 1.4%</td><td class="text-right">267</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">② + 核心股 VWRA → WEBN（−7bp 费率）</td><td class="text-right pr-2">5.34</td><td class="text-right pr-2">4.41 / 11.8%</td><td class="text-right pr-2">4.45 / 11.1%</td><td class="text-right pr-2">5.29 / 1.3%</td><td class="text-right">275</td></tr>
+                <tr class="border-t border-slate-100 bg-indigo-50/60"><td class="py-1.5 pr-2 font-bold text-indigo-900">③ + AVGS 占股 30% → 40% ＝ v7.1</td><td class="text-right pr-2 text-emerald-700 font-bold">5.34</td><td class="text-right pr-2">4.43 / 11.8%</td><td class="text-right pr-2">4.47 / 10.9%</td><td class="text-right pr-2">5.29 / 1.4%</td><td class="text-right">282</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">可选：35 岁股 55% / CBU0 8%</td><td class="text-right pr-2">5.35</td><td class="text-right pr-2">4.45 / 11.8%</td><td class="text-right pr-2 text-amber-700">4.45 / 12.0%</td><td class="text-right pr-2">5.30 / 1.5%</td><td class="text-right">292</td></tr>
+                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">可选：v7.1 软上限再升到 6.5 万</td><td class="text-right pr-2 text-emerald-700 font-bold">5.55</td><td class="text-right pr-2">4.50 / 11.9%</td><td class="text-right pr-2">4.54 / 11.1%</td><td class="text-right pr-2">5.50 / 1.4%</td><td class="text-right">254</td></tr>
+                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ ARVA 折现率 1% → 2%</td><td class="text-right pr-2">5.63</td><td class="text-right pr-2 text-rose-600 font-bold">4.56 / 21.0%</td><td class="text-right pr-2 text-rose-600 font-bold">4.62 / 19.3%</td><td class="text-right pr-2">5.57 / 3.2%</td><td class="text-right">231</td></tr>
+                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 50 岁股票 65% → 70%（在「可选 55%」基础上）</td><td class="text-right pr-2">5.34</td><td class="text-right pr-2 text-amber-700">4.45 / 12.4%</td><td class="text-right pr-2 text-amber-700">4.45 / 12.5%</td><td class="text-right pr-2">5.30 / 1.8%</td><td class="text-right">325</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="text-[11px] text-slate-500 leading-relaxed">注：① 是核心杠杆。②③ 提高了预期收益，耗尽率反而略降，但 AVGS 的因子溢价并不保证，可能连续落后全市场 10 年以上，需要能接受跟踪误差。「ARVA 折现率 2%」看起来 CE 最高，实际上是把晚年的钱提前花掉，双杀耗尽率几乎翻倍，不建议采用。点上方「v7.1 增强版」即可载入 ①②③。</p>
         </div>
       </div>
 
@@ -1199,7 +1326,7 @@
             <p class="text-xs text-slate-500">覆盖年底 3 周窗口、2027 建仓与免税退集中、2028–2031 入籍与 G4/G5 着陆、55–70 岁 CPF 年金化节点</p>
           </div>
           <div class="flex items-center gap-3">
-            <div class="text-xs font-bold text-emerald-700 num" id="checklistProgressText">已完成 0 / 16 项 (0%)</div>
+            <div class="text-xs font-bold text-emerald-700 num" id="checklistProgressText">已完成 0 / 17 项 (0%)</div>
             <button type="button" id="resetChecklistBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">重置</button>
           </div>
         </div>
@@ -1546,7 +1673,8 @@
           { id: 'r9', text: '2028-04 PR 满 2 年递交新加坡入籍申请（属 Art 123(1) 登记公民，无 129(5) 风险）' },
           { id: 'r10', text: '入籍宣誓前注销 A 股/港股通账户、办亲属关系公证及 Q2 签、更新大行外籍护照 KYC' },
           { id: 'r11', text: '33–34 岁靠薪资与年终奖自然筑巢至 55% 股 + 19% 新币安全垫（免卖股）' },
-          { id: 'r12', text: '35 岁 G4 闸门确认不买 HDB 即执行 OA→SA 至 FRS；过 G5 线后启用 ARVA v7.0' }
+          { id: 'r12', text: '35 岁 G4 闸门确认不买 HDB 即执行 OA→SA 至 FRS；过 G5 线后启用 ARVA v7.0' },
+          { id: 'r17', text: '入籍获批前不递辞呈：若临近 FIRE 仍未获批，按沙盘「未入籍」矩阵选择多工作 1–2 年，或保留每年在新加坡 ≥183 天' }
         ]
       },
       {
@@ -2074,57 +2202,67 @@
 
     let sandboxFanChart = null;
 
-    function runBrowserSandbox() {
-      const eq35 = Number(document.getElementById('sbEq35').value) / 100;
-      const eq50 = Number(document.getElementById('sbEq50').value) / 100;
-      let b35 = Number(document.getElementById('sbBond35').value) / 100;
-      let gold = Number(document.getElementById('sbGold').value) / 100;
-      if (eq35 + b35 + gold > 0.96) {
-        b35 = Math.max(0, 0.96 - eq35 - gold);
-        document.getElementById('sbBond35').value = Math.round(b35 * 100);
-      }
-      const sgd35 = Math.max(0.04, 1 - eq35 - b35 - gold);
-      const b50 = b35 * 0.67;
-      const gold50 = Math.min(gold, 0.12);
-      const sgd50 = Math.max(0.04, 1 - eq50 - b50 - gold50);
+    // ---- Sandbox engine (pure function; also used for the scenario matrix) ----
+    const SB_DEFAULTS = {
+      eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, cap: 55000,
+      wKey: 'UIP_Base', hdbMode: 'none', extraWork: 0, partTime: 0,
+      useCpf: true, useOaSa: true, useSmooth: true, useBreaker: true, isUnemp: false,
+      scv: 0.30,          // AVGS share of the equity sleeve
+      ter0: 0.0014,       // core global equity TER (VWRA 0.14% / WEBN 0.07%)
+      citizen: 'sc',      // sc | pr_sg | pr_cntax | pr_lost
+      cnTax: 0.20,        // PRC IIT on interest / realised gains (财产转让所得、利息)
+      prLostAge: 40,      // age at which PR lapses (REP not renewed) — pr_lost only
+      medExtra: 3000,     // extra real premium/yr once MediShield Life is lost — pr_lost only
+      basis0: 0.85,       // cost basis / market value at FIRE start
+      arvaR: 0.01         // ARVA real discount rate (v7.0 = 1%)
+    };
 
-      document.getElementById('sbEq35Lbl').textContent = Math.round(eq35 * 100) + '%';
-      document.getElementById('sbEq50Lbl').textContent = Math.round(eq50 * 100) + '%';
-      document.getElementById('sbBond35Lbl').textContent = Math.round(b35 * 100) + '%';
-      document.getElementById('sbGoldLbl').textContent = Math.round(gold * 100) + '%';
-      document.getElementById('sbSgdAutoLbl').textContent = Math.round(sgd35 * 100) + '%';
-      const cap = Number(document.getElementById('sbCap').value);
-      document.getElementById('sbCapLbl').textContent = `S$${(cap / 10000).toFixed(2).replace(/\.00$/, '')}万`;
-      document.getElementById('sbCushionYears').textContent = ((sgd35 * 1900000) / 46000).toFixed(1) + ' 年';
+    const SB_CITIZEN_META = {
+      sc: { short: '已入籍', label: '已入籍（基准）' },
+      pr_sg: { short: 'PR·住新加坡', label: '未入籍 · 保留 PR，每年在新加坡住满 183 天' },
+      pr_cntax: { short: 'PR·旅居被征中国税', label: '未入籍 · 保留 PR，旅居被认定为中国税务居民' },
+      pr_lost: { short: 'PR 失效', label: '未入籍 · REP 未获续签，PR 失效' }
+    };
 
-      const wKey = document.getElementById('sbWorld').value;
-      const hdbMode = document.getElementById('sbHdb').value;
-      const extraWork = Number(document.getElementById('sbExtraWork').value);
-      const partTime = Number(document.getElementById('sbPartTime').value);
-      const useCpf = document.getElementById('sbCpfToggle').checked;
-      const useOaSa = document.getElementById('sbOaSaToggle').checked && hdbMode === 'none';
-      const useSmooth = document.getElementById('sbSmoothToggle').checked;
-      const useBreaker = document.getElementById('sbBreakerToggle').checked;
-      const isUnemp = document.getElementById('sbUnempToggle').checked;
+    function sbGetWeightsFn(P) {
+      const b50 = P.b35 * 0.67;
+      const gold50 = Math.min(P.gold, 0.12);
+      return function (age) {
+        const t = Math.min(1, Math.max(0, (age - 35) / 15));
+        const eq = P.eq35 + (P.eq50 - P.eq35) * t;
+        const bd = P.b35 + (b50 - P.b35) * t;
+        const gd = P.gold + (gold50 - P.gold) * t;
+        const sg = Math.max(0.04, 1 - eq - bd - gd);
+        return [eq * (1 - P.scv), eq * P.scv, bd, sg, gd];
+      };
+    }
 
-      const world = SB_WORLDS[wKey];
+    function simulateSandbox(opts) {
+      const P = Object.assign({}, SB_DEFAULTS, opts || {});
+      const nPaths = Math.min(P.nPaths || SB_PATHS, sbDeathAges.length);
+      const getW = sbGetWeightsFn(P);
+      const world = SB_WORLDS[P.wKey];
       const Lm = world.L;
-      const agesPlot = Array.from({ length: 61 }, (_, i) => 35 + i); // 35..95
+      const ters = SB_TERS.slice();
+      ters[0] = P.ter0;
+      const isPR = P.citizen !== 'sc';
+      const taxOn = P.citizen === 'pr_cntax' || P.citizen === 'pr_lost';
+      const prLost = P.citizen === 'pr_lost';
+      const hdbMode = isPR ? 'none' : P.hdbMode; // single PR cannot buy HDB
+      const useCpf = P.useCpf;
+      const useOaSa = P.useOaSa && hdbMode === 'none';
+      const extraWork = P.extraWork;
+      const retireAge = 35 + extraWork;
+      const lostAge = Math.min(55, Math.max(retireAge, P.prLostAge));
+      const aDue = Math.abs(P.arvaR - 0.01) < 1e-9 ? SB_ADUE : Array.from({ length: 120 }, (_, a) => calcAnnuityFactor(P.arvaR, Math.max(1, 100 - a)));
+      const aSrs = Math.abs(P.arvaR - 0.01) < 1e-9 ? SB_ASRS : Array.from({ length: 120 }, (_, a) => calcAnnuityFactor(P.arvaR, Math.max(1, 63 - a)));
+
       const cByAge = Array.from({ length: 61 }, () => []);
       const wByAge = Array.from({ length: 61 }, () => []);
       const ces = [], w85s = [], c85s = [], yoys = [];
-      let depl = 0;
+      let depl = 0, taxSum = 0, taxYrs = 0;
 
-      function getW(age) {
-        const t = Math.min(1, Math.max(0, (age - 35) / 15));
-        const eq = eq35 + (eq50 - eq35) * t;
-        const bd = b35 + (b50 - b35) * t;
-        const gd = gold + (gold50 - gold) * t;
-        const sg = Math.max(0.04, 1 - eq - bd - gd);
-        return [eq * 0.7, eq * 0.3, bd, sg, gd];
-      }
-
-      for (let p = 0; p < SB_PATHS; p++) {
+      for (let p = 0; p < nPaths; p++) {
         const dAge = sbDeathAges[p];
         let cpi = world.cpi;
         let geom = world.g;
@@ -2135,21 +2273,22 @@
         }
         const ml = geom.map(g => Math.log(Math.max(0.5, 1 + g)));
 
-        const retireAge = 35 + extraWork;
-        const W0 = isUnemp ? 1380000 : 1900000;
+        const W0 = P.isUnemp ? 1380000 : 1900000;
         let W_srs = Math.min(190000, W0 * 0.10);
         let W_liq = W0 - W_srs;
         let B = getW(35).map(wi => W_liq * wi);
 
-        const cpf35 = isUnemp ? 110000 : (useCpf ? 192159 : 135000);
+        const cpf35 = P.isUnemp ? 110000 : (useCpf ? 192159 : 135000);
         const cpfG = (useCpf && useOaSa) ? 0.0385 : 0.033;
+        const cpfReal = (1 + cpfG) / (1 + cpi);
         let extraCpf55 = 0;
-        for (let wk = 0; wk < extraWork; wk++) extraCpf55 += 24000 * Math.pow((1 + cpfG) / (1 + cpi), 20 - wk);
-        let cpfRa55 = cpf35 * Math.pow((1 + cpfG) / (1 + cpi), 20) + extraCpf55;
+        for (let wk = 0; wk < extraWork; wk++) extraCpf55 += 24000 * Math.pow(cpfReal, 20 - wk);
+        let cpfRa55 = cpf35 * Math.pow(cpfReal, 20) + extraCpf55;
         if (hdbMode !== 'none') cpfRa55 = Math.max(50000, cpfRa55 - 150000);
 
         let hdbBought = false, started = false, cpfPay = 0, prevC = 46000;
         let eqIdx = 1, eqPk = 1, uSum = 0, nYrs = 0, depF = false, wyoy = 0;
+        let cpfGone = false, Cb = -1;
 
         for (let t = 0; t <= dAge - 35; t++) {
           const age = 35 + t;
@@ -2162,7 +2301,7 @@
             for (let i = 0; i < 5; i++) {
               let eps = 0;
               for (let j = 0; j <= i; j++) eps += Lm[i][j] * z[j];
-              const rReal = Math.exp(ml[i] + SB_VOLS[i] * eps) / (1 + cpi) - 1 - SB_TERS[i];
+              const rReal = Math.exp(ml[i] + SB_VOLS[i] * eps) / (1 + cpi) - 1 - ters[i];
               B[i] = Math.max(0, B[i] * (1 + rReal));
               rr.push(rReal);
             }
@@ -2170,31 +2309,45 @@
             const Wa = B.reduce((a, b) => a + b, 0) + 137500;
             const wt = getW(age);
             B = wt.map(wi => Wa * wi);
-            eqIdx *= (1 + 0.7 * rr[0] + 0.3 * rr[1]);
+            eqIdx *= (1 + (1 - P.scv) * rr[0] + P.scv * rr[1]);
             if (eqIdx > eqPk) eqPk = eqIdx;
             continue;
           }
 
           if (!hdbBought && hdbMode !== 'none') {
             hdbBought = true;
-            const wl = B.reduce((a, b) => a + b, 0);
-            const sc = Math.max(0.2, (wl - 380000) / Math.max(1, wl));
+            const wl0 = B.reduce((a, b) => a + b, 0);
+            const sc = Math.max(0.2, (wl0 - 380000) / Math.max(1, wl0));
             B = B.map(x => x * sc);
+          }
+
+          if (taxOn && Cb < 0) Cb = B.reduce((a, b) => a + b, 0) * P.basis0;
+
+          // PR lapses: CPF paid out as a lump sum (assumed), no CPF LIFE / MediShield Life afterwards
+          if (prLost && !cpfGone && age >= lostAge) {
+            cpfGone = true;
+            const cpfNow = cpfRa55 / Math.pow(cpfReal, Math.max(0, 55 - age));
+            const wt = getW(age);
+            for (let i = 0; i < 5; i++) B[i] += cpfNow * wt[i];
+            if (taxOn) Cb += cpfNow;
+            cpfRa55 = 0;
           }
 
           if (age === 63 && W_srs > 0) {
             const wt = getW(age);
             for (let i = 0; i < 5; i++) B[i] += W_srs * wt[i];
+            if (taxOn) Cb += W_srs;
             W_srs = 0;
           }
 
           let wl = B.reduce((a, b) => a + b, 0);
-          if (age === 55 && useCpf) {
+          if (age === 55 && useCpf && !cpfGone) {
             const ersT = 440800 * Math.pow(1.035 / (1 + cpi), 20);
             const top = Math.min(Math.max(0, ersT - cpfRa55), 250000, 0.5 * wl);
             if (wl > 0 && top > 0) {
               const sc = (wl - top) / wl;
               B = B.map(x => x * sc);
+              if (taxOn) Cb *= sc;
               wl -= top;
               cpfRa55 += top;
             }
@@ -2202,10 +2355,10 @@
           const wtTot = wl + W_srs;
 
           if (!useCpf) {
-            if (age === 65) { started = true; cpfPay = cpfRa55 * (0.09 / Math.pow(1 + cpi, 10)); }
+            if (age === 65 && !cpfGone) { started = true; cpfPay = cpfRa55 * (0.09 / Math.pow(1 + cpi, 10)); }
             else if (started) cpfPay /= (1 + cpi);
           } else {
-            if (age >= 65 && !started && (age === 70 || wl < 300000)) {
+            if (age >= 65 && !started && !cpfGone && (age === 70 || wl < 300000)) {
               started = true;
               const dy = age - 65;
               cpfPay = cpfRa55 * (0.09 / Math.pow(1 + cpi, 10)) * 0.80 * (Math.pow(1.337, dy / 5) / Math.pow(1 + cpi, dy));
@@ -2221,62 +2374,87 @@
             L = started ? cpfPay * SB_EDUE_ESC[age] : (cpfRa55 * (0.09 / Math.pow(1.0215, 10)) * 0.80 * (1.337 / Math.pow(1.0215, 5)) * SB_EDUE_ESC[70] / Math.pow(1.01, 70 - age));
           }
 
-          let sRaw = (wtTot + (useCpf ? 0.85 : 0.75) * L) / SB_ADUE[age];
-          if (age < 63 && W_srs > 0) sRaw = Math.min(sRaw, 1.05 * wl / SB_ASRS[age]);
-          if (useSmooth && t > 0) sRaw = Math.max(prevC * 0.92, Math.min(prevC * 1.08, sRaw));
-          const cTgt = Math.max(30000, Math.min(cap, sRaw));
+          let sRaw = (wtTot + (useCpf ? 0.85 : 0.75) * L) / aDue[age];
+          if (age < 63 && W_srs > 0) sRaw = Math.min(sRaw, 1.05 * wl / aSrs[age]);
+          if (P.useSmooth && t > 0) sRaw = Math.max(prevC * 0.92, Math.min(prevC * 1.08, sRaw));
+          const cTgt = Math.max(30000, Math.min(P.cap, sRaw));
           const cpfInc = started ? cpfPay : 0;
-          const ptInc = (age >= 35 && age <= 44) ? partTime : 0;
+          const ptInc = (age >= 35 && age <= 44) ? P.partTime : 0;
           const hdbInc = hdbMode === 'use' ? 12000 : 0;
           const need = Math.max(0, cTgt - cpfInc - ptInc - hdbInc);
 
+          // PRC tax on the realised-gain share of each withdrawal (aggregate cost basis)
+          let gross = need;
+          if (taxOn && need > 0 && wl > 0) {
+            const gf = Math.max(0, 1 - Cb / wl);
+            gross = need / (1 - P.cnTax * gf);
+          }
+
           const ddNow = 1 - eqIdx / eqPk;
           let cAct = cTgt;
-          if (wl >= need) {
-            if (useBreaker && ddNow >= 0.15) {
-              let rem = need;
+          if (wl >= gross) {
+            if (taxOn && wl > 0) { Cb *= Math.max(0, (wl - gross) / wl); taxSum += gross - need; }
+            if (P.useBreaker && ddNow >= 0.15) {
+              let rem = gross;
               for (const idx of [3, 2, 4, 0, 1]) {
                 const tk = Math.min(rem, B[idx]);
                 B[idx] -= tk; rem -= tk;
               }
             } else {
-              const Wa = wl - need;
+              const Wa = wl - gross;
               const wt = getW(age);
               B = wt.map(wi => Wa * wi);
             }
           } else {
-            cAct = !started ? Math.max(cpfInc + ptInc + hdbInc + wl, 12000) : (cpfInc + ptInc + hdbInc + wl);
+            const wlNet = taxOn && wl > 0 ? wl * (1 - P.cnTax * Math.max(0, 1 - Cb / wl)) : wl;
+            cAct = !started ? Math.max(cpfInc + ptInc + hdbInc + wlNet, 12000) : (cpfInc + ptInc + hdbInc + wlNet);
             B = [0, 0, 0, 0, 0];
+            Cb = 0;
             depF = true;
           }
+          // Lost MediShield Life: part of the budget goes to a full private international plan
+          const cEff = cpfGone ? Math.max(6000, cAct - P.medExtra) : cAct;
 
           if (t > 0 && prevC > 0) {
             const yoy = (cAct - prevC) / prevC;
             if (yoy < wyoy) wyoy = yoy;
           }
           prevC = cAct;
-          uSum += Math.pow(cAct, -2) / -2;
+          uSum += Math.pow(cEff, -2) / -2;
           nYrs++;
           if (age <= 95) {
-            cByAge[age - 35].push(cAct);
+            cByAge[age - 35].push(cEff);
             wByAge[age - 35].push(B.reduce((a, b) => a + b, 0) + W_srs);
           }
           if (age === 85) {
             w85s.push(B.reduce((a, b) => a + b, 0) + W_srs);
-            c85s.push(cAct);
+            c85s.push(cEff);
           }
 
           const z = sbRawZ[p][t];
           const rr = [];
+          const b3Prev = B[3];
+          let rNom3 = 0;
           for (let i = 0; i < 5; i++) {
             let eps = 0;
             for (let j = 0; j <= i; j++) eps += Lm[i][j] * z[j];
-            const rReal = Math.exp(ml[i] + SB_VOLS[i] * eps) / (1 + cpi) - 1 - SB_TERS[i];
+            const gNom = Math.exp(ml[i] + SB_VOLS[i] * eps);
+            if (i === 3) rNom3 = gNom - 1;
+            const rReal = gNom / (1 + cpi) - 1 - ters[i];
             B[i] = Math.max(0, B[i] * (1 + rReal));
             rr.push(rReal);
           }
+          if (taxOn) {
+            // interest on the SGD buffer (T-bill / SSB / deposits) is taxed every year
+            const intNom = Math.max(0, rNom3) * b3Prev / (1 + cpi);
+            const tx = P.cnTax * intNom;
+            B[3] = Math.max(0, B[3] - tx);
+            taxSum += tx;
+            Cb = Cb / (1 + cpi) + intNom - tx;
+            taxYrs++;
+          }
           if (W_srs > 0) W_srs = Math.max(0, W_srs * (1 + rr[0]));
-          eqIdx *= (1 + 0.7 * rr[0] + 0.3 * rr[1]);
+          eqIdx *= (1 + (1 - P.scv) * rr[0] + P.scv * rr[1]);
           if (eqIdx > eqPk) eqPk = eqIdx;
         }
         if (depF) depl++;
@@ -2284,35 +2462,121 @@
         yoys.push(wyoy);
       }
 
-      const avgCe = ces.reduce((a, b) => a + b, 0) / SB_PATHS;
+      const q = (arr, f) => arr.length ? arr[Math.min(arr.length - 1, Math.floor(f * arr.length))] : 0;
       w85s.sort((a, b) => a - b); c85s.sort((a, b) => a - b); yoys.sort((a, b) => a - b);
-      const medW85 = w85s.length ? w85s[Math.floor(w85s.length / 2)] : 0;
-      const p10C85 = c85s.length ? c85s[Math.floor(0.1 * c85s.length)] : 0;
-      const p10Yoy = yoys[Math.floor(0.1 * yoys.length)] * 100;
-      const deplPct = (100 * depl) / SB_PATHS;
-
-      const refV6 = { UIP_Base: 47937, Stagfl_Dual: 40358, v6_Stress: 43274, Param_Unc: 47513 }[wKey];
-      const deltaV6 = Math.round(avgCe - refV6);
-
-      document.getElementById('sbOutCe').textContent = `S$${(avgCe / 10000).toFixed(2)}万`;
-      const dEl = document.getElementById('sbOutCeDelta');
-      dEl.textContent = `${deltaV6 >= 0 ? '+' : ''}${deltaV6.toLocaleString()} vs v6.0`;
-      dEl.className = `text-[11px] font-bold num ${deltaV6 >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
-      document.getElementById('sbOutDepl').textContent = `${deplPct.toFixed(1)}%`;
-      document.getElementById('sbOutW85').textContent = `S$${(medW85 / 10000).toFixed(1)}万`;
-      document.getElementById('sbOutC85').textContent = `S$${(p10C85 / 10000).toFixed(2)}万`;
-      document.getElementById('sbOutYoy').textContent = `${p10Yoy.toFixed(1)}%`;
-
       const p10S = [], p50S = [], p90S = [], w50S = [];
       for (let i = 0; i < 61; i++) {
         const cs = cByAge[i].slice().sort((a, b) => a - b);
         const ws = wByAge[i].slice().sort((a, b) => a - b);
-        p10S.push(cs.length ? Number((cs[Math.floor(0.1 * cs.length)] / 10000).toFixed(2)) : null);
-        p50S.push(cs.length ? Number((cs[Math.floor(0.5 * cs.length)] / 10000).toFixed(2)) : null);
-        p90S.push(cs.length ? Number((cs[Math.floor(0.9 * cs.length)] / 10000).toFixed(2)) : null);
-        w50S.push(ws.length ? Number((ws[Math.floor(0.5 * ws.length)] / 10000).toFixed(1)) : null);
+        p10S.push(cs.length ? Number((q(cs, 0.1) / 10000).toFixed(2)) : null);
+        p50S.push(cs.length ? Number((q(cs, 0.5) / 10000).toFixed(2)) : null);
+        p90S.push(cs.length ? Number((q(cs, 0.9) / 10000).toFixed(2)) : null);
+        w50S.push(ws.length ? Number((q(ws, 0.5) / 10000).toFixed(1)) : null);
       }
+      return {
+        ce: ces.reduce((a, b) => a + b, 0) / nPaths,
+        deplPct: (100 * depl) / nPaths,
+        medW85: q(w85s, 0.5),
+        p10C85: q(c85s, 0.1),
+        p10Yoy: q(yoys, 0.1) * 100,
+        avgTaxPerYr: taxYrs ? taxSum / taxYrs : 0,
+        hdbForcedNone: isPR && P.hdbMode !== 'none',
+        p10S, p50S, p90S, w50S
+      };
+    }
 
+    const SB_ALLOC_PRESETS = {
+      v70: { label: 'v7.0', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.30, ter0: 0.0014, cap: 55000 },
+      v71: { label: 'v7.1 增强', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.40, ter0: 0.0007, cap: 60000 }
+    };
+
+    const SB_MATRIX_ROWS = [
+      { cit: 'sc', alloc: 'v70', extra: 0 },
+      { cit: 'sc', alloc: 'v71', extra: 0 },
+      { cit: 'pr_cntax', alloc: 'v70', extra: 0 },
+      { cit: 'pr_cntax', alloc: 'v71', extra: 0 },
+      { cit: 'pr_cntax', alloc: 'v71', extra: 1 },
+      { cit: 'pr_lost', alloc: 'v70', extra: 0 },
+      { cit: 'pr_lost', alloc: 'v71', extra: 0 },
+      { cit: 'pr_lost', alloc: 'v71', extra: 2 }
+    ];
+
+    function readSandboxParams() {
+      const eq35 = Number(document.getElementById('sbEq35').value) / 100;
+      const eq50 = Number(document.getElementById('sbEq50').value) / 100;
+      let b35 = Number(document.getElementById('sbBond35').value) / 100;
+      const gold = Number(document.getElementById('sbGold').value) / 100;
+      if (eq35 + b35 + gold > 0.96) {
+        b35 = Math.max(0, 0.96 - eq35 - gold);
+        document.getElementById('sbBond35').value = Math.round(b35 * 100);
+      }
+      return {
+        eq35, eq50, b35, gold,
+        cap: Number(document.getElementById('sbCap').value),
+        scv: Number(document.getElementById('sbScv').value) / 100,
+        ter0: document.getElementById('sbWebnToggle').checked ? 0.0007 : 0.0014,
+        wKey: document.getElementById('sbWorld').value,
+        hdbMode: document.getElementById('sbHdb').value,
+        extraWork: Number(document.getElementById('sbExtraWork').value),
+        partTime: Number(document.getElementById('sbPartTime').value),
+        useCpf: document.getElementById('sbCpfToggle').checked,
+        useOaSa: document.getElementById('sbOaSaToggle').checked,
+        useSmooth: document.getElementById('sbSmoothToggle').checked,
+        useBreaker: document.getElementById('sbBreakerToggle').checked,
+        isUnemp: document.getElementById('sbUnempToggle').checked,
+        citizen: document.getElementById('sbCitizen').value,
+        prLostAge: Number(document.getElementById('sbPrLostAge').value),
+        arvaR: Number(document.getElementById('sbArvaR').value)
+      };
+    }
+
+    function citizenNoteText(P) {
+      if (P.citizen === 'pr_sg') return '未入籍、但每年在新加坡住满 183 天并以新加坡为主住所：中新税收协定的加比规则通常判你为新加坡居民，财务结果与基准相同。代价是无法真正旅居；单身 PR 不能买组屋（已自动改为不买）；REP 仍需定期续签。';
+      if (P.citizen === 'pr_cntax') return `未入籍且旅居、不再是新加坡税务居民：持中国身份证/户籍会被推定为“在中国境内有住所”，按 ${Math.round(P.cnTax * 100)}% 对新币安全垫利息与每次提款中的已实现收益计税（FIRE 时成本基础假设为市值的 85%）。单身 PR 不能买组屋（已自动改为不买）。`;
+      if (P.citizen === 'pr_lost') return `PR 于 ${Math.max(P.prLostAge, 35 + P.extraWork)} 岁因 REP 未续签失效：假设 CPF 余额一次性提取并入流动池；失去 CPF LIFE 年金与 MediShield Life（每年预算中 S$3,000 改付国际医疗险，可在代码中调整）；同时按中国税务居民计税。`;
+      return '已入籍（基准）：35 岁后可按单身公民购买转售组屋；注销户籍后，中国税务居民身份按 183 天 / 6 年规则判定。';
+    }
+
+    function runBrowserSandbox() {
+      const P = readSandboxParams();
+      const sgd35 = Math.max(0.04, 1 - P.eq35 - P.b35 - P.gold);
+
+      document.getElementById('sbEq35Lbl').textContent = Math.round(P.eq35 * 100) + '%';
+      document.getElementById('sbEq50Lbl').textContent = Math.round(P.eq50 * 100) + '%';
+      document.getElementById('sbBond35Lbl').textContent = Math.round(P.b35 * 100) + '%';
+      document.getElementById('sbGoldLbl').textContent = Math.round(P.gold * 100) + '%';
+      document.getElementById('sbScvLbl').textContent = Math.round(P.scv * 100) + '%';
+      document.getElementById('sbSgdAutoLbl').textContent = Math.round(sgd35 * 100) + '%';
+      document.getElementById('sbCapLbl').textContent = `S$${(P.cap / 10000).toFixed(2).replace(/\.?0+$/, '')}万`;
+      document.getElementById('sbCushionYears').textContent = ((sgd35 * 1900000) / 46000).toFixed(1) + ' 年';
+
+      const isPR = P.citizen !== 'sc';
+      const hdbSel = document.getElementById('sbHdb');
+      hdbSel.disabled = isPR;
+      hdbSel.classList.toggle('opacity-50', isPR);
+      const lostSel = document.getElementById('sbPrLostAge');
+      lostSel.disabled = P.citizen !== 'pr_lost';
+      lostSel.classList.toggle('opacity-50', P.citizen !== 'pr_lost');
+      const noteEl = document.getElementById('sbCitizenNote');
+      noteEl.textContent = citizenNoteText(P);
+      noteEl.className = `text-[11px] leading-relaxed rounded-lg px-3 py-2 border ${isPR ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-600'}`;
+
+      const r = simulateSandbox(P);
+      const refV6 = { UIP_Base: 47937, Stagfl_Dual: 40358, v6_Stress: 43274, Param_Unc: 47513 }[P.wKey];
+      const deltaV6 = Math.round(r.ce - refV6);
+
+      document.getElementById('sbOutCe').textContent = `S$${(r.ce / 10000).toFixed(2)}万`;
+      const dEl = document.getElementById('sbOutCeDelta');
+      dEl.textContent = `${deltaV6 >= 0 ? '+' : ''}${deltaV6.toLocaleString()} vs v6.0`;
+      dEl.className = `text-[11px] font-bold num ${deltaV6 >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
+      document.getElementById('sbOutDepl').textContent = `${r.deplPct.toFixed(1)}%`;
+      document.getElementById('sbOutW85').textContent = `S$${(r.medW85 / 10000).toFixed(1)}万`;
+      document.getElementById('sbOutC85').textContent = `S$${(r.p10C85 / 10000).toFixed(2)}万`;
+      document.getElementById('sbOutYoy').textContent = `${r.p10Yoy.toFixed(1)}%`;
+      document.getElementById('sbOutTax').textContent = r.avgTaxPerYr > 0 ? `S$${Math.round(r.avgTaxPerYr).toLocaleString()}` : '—';
+
+      const yMax = Math.max(6.8, Math.ceil((P.cap / 10000 + 0.6) * 2) / 2);
+      const agesPlot = Array.from({ length: 61 }, (_, i) => 35 + i);
       const labels = agesPlot.map(a => a + '岁');
       if (!sandboxFanChart) {
         const ctx = document.getElementById('sandboxFanChart').getContext('2d');
@@ -2321,10 +2585,10 @@
           data: {
             labels,
             datasets: [
-              { label: 'P90 消费 (万/年)', data: p90S, borderColor: '#10b981', borderDash: [4, 3], borderWidth: 1.5, pointRadius: 0, yAxisID: 'y' },
-              { label: 'P50 中位消费 (万/年)', data: p50S, borderColor: '#059669', borderWidth: 2.5, pointRadius: 0, yAxisID: 'y' },
-              { label: 'P10 较差消费 (万/年)', data: p10S, borderColor: '#e11d48', borderWidth: 2, pointRadius: 0, yAxisID: 'y' },
-              { label: '流动资产中位数 (右轴/万)', data: w50S, borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.06)', borderDash: [2, 2], borderWidth: 1.5, fill: true, pointRadius: 0, yAxisID: 'y1' }
+              { label: 'P90 消费 (万/年)', data: r.p90S, borderColor: '#10b981', borderDash: [4, 3], borderWidth: 1.5, pointRadius: 0, yAxisID: 'y' },
+              { label: 'P50 中位消费 (万/年)', data: r.p50S, borderColor: '#059669', borderWidth: 2.5, pointRadius: 0, yAxisID: 'y' },
+              { label: 'P10 较差消费 (万/年)', data: r.p10S, borderColor: '#e11d48', borderWidth: 2, pointRadius: 0, yAxisID: 'y' },
+              { label: '流动资产中位数 (右轴/万)', data: r.w50S, borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.06)', borderDash: [2, 2], borderWidth: 1.5, fill: true, pointRadius: 0, yAxisID: 'y1' }
             ]
           },
           options: {
@@ -2333,19 +2597,66 @@
             interaction: { mode: 'index', intersect: false },
             plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } },
             scales: {
-              y: { position: 'left', min: 1.5, max: 6.8, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '万', font: { size: 10 } } },
+              y: { position: 'left', min: 1.5, max: yMax, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '万', font: { size: 10 } } },
               y1: { position: 'right', min: 0, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '万', font: { size: 10 } } },
               x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } }
             }
           }
         });
       } else {
-        sandboxFanChart.data.datasets[0].data = p90S;
-        sandboxFanChart.data.datasets[1].data = p50S;
-        sandboxFanChart.data.datasets[2].data = p10S;
-        sandboxFanChart.data.datasets[3].data = w50S;
+        sandboxFanChart.data.datasets[0].data = r.p90S;
+        sandboxFanChart.data.datasets[1].data = r.p50S;
+        sandboxFanChart.data.datasets[2].data = r.p10S;
+        sandboxFanChart.data.datasets[3].data = r.w50S;
+        sandboxFanChart.options.scales.y.max = yMax;
         sandboxFanChart.update();
       }
+    }
+
+    let sbMatrixDone = false;
+    function renderCitizenMatrix() {
+      const body = document.getElementById('sbMatrixBody');
+      if (!body) return;
+      const worlds = ['UIP_Base', 'Stagfl_Dual', 'Param_Unc'];
+      const base = {
+        cap: 55000, hdbMode: 'none', partTime: 0, useCpf: true, useOaSa: true,
+        useSmooth: true, useBreaker: true, isUnemp: false, prLostAge: 40, arvaR: 0.01
+      };
+      const fmtCe = v => (v / 10000).toFixed(2);
+      const deplCls = d => d >= 15 ? 'text-rose-600 font-bold' : (d >= 12.5 ? 'text-amber-700 font-semibold' : 'text-slate-500');
+      let ref = null;
+      const html = SB_MATRIX_ROWS.map(row => {
+        const a = SB_ALLOC_PRESETS[row.alloc];
+        const P = Object.assign({}, base, a, { citizen: row.cit, extraWork: row.extra });
+        const rs = worlds.map(w => simulateSandbox(Object.assign({}, P, { wKey: w })));
+        if (!ref) ref = rs[0].ce;
+        const d = Math.round(rs[0].ce - ref);
+        const meta = SB_CITIZEN_META[row.cit];
+        const sub = row.cit === 'pr_lost' ? 'PR 40 岁失效' : meta.short;
+        const extra = row.extra ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">+多工作 ${row.extra} 年</span>` : '';
+        return `<tr class="border-t border-slate-100">
+          <td class="py-2 pr-2 font-semibold text-slate-800 whitespace-nowrap">${sub}${extra}</td>
+          <td class="py-2 pr-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${row.alloc === 'v71' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700'}">${a.label}</span></td>
+          <td class="py-2 pr-2 text-right num font-bold text-slate-900">${fmtCe(rs[0].ce)}<span class="ml-1 text-[10px] ${d >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${d === 0 ? '' : (d > 0 ? '+' : '') + d.toLocaleString()}</span></td>
+          <td class="py-2 pr-2 text-right num">${fmtCe(rs[1].ce)} <span class="${deplCls(rs[1].deplPct)}">/ ${rs[1].deplPct.toFixed(1)}%</span></td>
+          <td class="py-2 pr-2 text-right num">${fmtCe(rs[2].ce)} <span class="${deplCls(rs[2].deplPct)}">/ ${rs[2].deplPct.toFixed(1)}%</span></td>
+          <td class="py-2 pr-2 text-right num">${(rs[0].medW85 / 10000).toFixed(0)}</td>
+          <td class="py-2 text-right num">${rs[0].avgTaxPerYr > 0 ? Math.round(rs[0].avgTaxPerYr).toLocaleString() : '—'}</td>
+        </tr>`;
+      }).join('');
+      body.innerHTML = html;
+      sbMatrixDone = true;
+    }
+
+    function applySandboxPreset(p) {
+      document.getElementById('sbEq35').value = Math.round(p.eq35 * 100);
+      document.getElementById('sbEq50').value = Math.round(p.eq50 * 100);
+      document.getElementById('sbBond35').value = Math.round(p.b35 * 100);
+      document.getElementById('sbGold').value = Math.round(p.gold * 100);
+      document.getElementById('sbScv').value = Math.round(p.scv * 100);
+      document.getElementById('sbWebnToggle').checked = p.ter0 < 0.001;
+      document.getElementById('sbCap').value = p.cap;
+      document.getElementById('sbArvaR').value = '0.01';
     }
 
     // ==================== 6. GLIDEPATH VIEW ====================
@@ -2927,6 +3238,7 @@
         if (tabId === 'monthly' && trajectoryChart) trajectoryChart.resize();
         if (tabId === 'overview') { if (worldCeChart) worldCeChart.resize(); if (leverRankChart) leverRankChart.resize(); }
         if (tabId === 'sandbox') {
+          if (!sbMatrixDone) setTimeout(renderCitizenMatrix, 80);
           if (sandboxFanChart) sandboxFanChart.resize();
           if (glideAreaChart) glideAreaChart.resize();
           if (glideDonutChart) glideDonutChart.resize();
@@ -3038,13 +3350,31 @@
       });
 
       // Sandbox controls & presets
-      ['sbEq35', 'sbEq50', 'sbBond35', 'sbGold', 'sbCap', 'sbWorld', 'sbHdb', 'sbExtraWork', 'sbPartTime', 'sbCpfToggle', 'sbOaSaToggle', 'sbSmoothToggle', 'sbBreakerToggle', 'sbUnempToggle'].forEach(id => {
+      ['sbEq35', 'sbEq50', 'sbBond35', 'sbGold', 'sbScv', 'sbCap', 'sbWorld', 'sbHdb', 'sbExtraWork', 'sbPartTime', 'sbCitizen', 'sbPrLostAge', 'sbArvaR', 'sbCpfToggle', 'sbOaSaToggle', 'sbSmoothToggle', 'sbBreakerToggle', 'sbUnempToggle', 'sbWebnToggle'].forEach(id => {
         const el = document.getElementById(id);
         el.addEventListener('input', runBrowserSandbox);
         el.addEventListener('change', runBrowserSandbox);
       });
 
+      document.getElementById('sbPresetV71Btn').addEventListener('click', () => {
+        applySandboxPreset(SB_ALLOC_PRESETS.v71);
+        document.getElementById('sbCpfToggle').checked = true;
+        document.getElementById('sbOaSaToggle').checked = true;
+        document.getElementById('sbSmoothToggle').checked = true;
+        document.getElementById('sbBreakerToggle').checked = true;
+        runBrowserSandbox();
+      });
+
+      document.getElementById('sbMatrixBtn').addEventListener('click', () => {
+        const btn = document.getElementById('sbMatrixBtn');
+        btn.textContent = '计算中…';
+        setTimeout(() => { renderCitizenMatrix(); btn.textContent = '重新计算'; }, 30);
+      });
+
       document.getElementById('sbPresetV7Btn').addEventListener('click', () => {
+        applySandboxPreset(SB_ALLOC_PRESETS.v70);
+        document.getElementById('sbCitizen').value = 'sc';
+        document.getElementById('sbPrLostAge').value = '40';
         document.getElementById('sbEq35').value = 50;
         document.getElementById('sbEq50').value = 65;
         document.getElementById('sbBond35').value = 12;
@@ -3066,6 +3396,9 @@
         document.getElementById('sbEq50').value = 40;
         document.getElementById('sbBond35').value = 34;
         document.getElementById('sbGold').value = 15;
+        document.getElementById('sbScv').value = 30;
+        document.getElementById('sbWebnToggle').checked = false;
+        document.getElementById('sbArvaR').value = '0.01';
         document.getElementById('sbCap').value = 50000;
         document.getElementById('sbHdb').value = 'none';
         document.getElementById('sbExtraWork').value = '0';
