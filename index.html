@@ -109,6 +109,9 @@
         <div id="nextStepsList" class="mt-3 space-y-2"></div>
       </div>
 
+      <!-- Macro signal strip -->
+      <div id="macroStrip" class="card-surface p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"></div>
+
       <!-- G5 Target Selector -->
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div>
@@ -510,6 +513,7 @@
             <input type="number" id="valGold" min="0" step="1000" value="120000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
           </div>
         </div>
+        <p id="holdingsSavedNote" class="text-[11px] text-slate-500 -mt-1"></p>
 
         <!-- Output Table -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
@@ -565,7 +569,7 @@
             <span>复制 IPS 条款</span>
           </button>
         </div>
-        <pre id="ipsV70Text" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v7.2 核心条款】（在 v7.0 基础上更新：两层支出、AVGS 40%、入籍闸门、CRS 如实申报）
+        <pre id="ipsV70Text" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v7.2 核心条款】（在 v7.0 基础上更新：两层支出、AVGS 40%、入籍闸门、CRS 如实申报、宏观规则）
 1. 资产配置升级（降未对冲美债至 8–12%、提股票至 50→65% U 型、留足 23% 新币安全垫）：
    - 30–32 岁（冲刺建仓）：70% 股（49% VWRA/WEBN + 21% AVGS）+ 10% CBU0（用现有 10 万美元直配、零换汇）+ 8% 本地新币应急金（刚性锁 S$7.5–8 万）+ 12% 海外黄金 IGLN
    - 33–34 岁（薪资无摩擦筑巢）：60% → 55% 股 + 11% → 12% CBU0 + 16% → 19% 新币安全垫 + 13% → 14% 黄金
@@ -589,7 +593,14 @@
 5. 身份与合规闸门：
    - 入籍获批前不递辞呈；临近 FIRE 仍未获批，则多工作 1–2 年或保留每年在新加坡 ≥183 天（PR 40 岁失效情景：滞胀耗尽率约 21%）；
    - CRS 自证如实列出所有税务居民地（新加坡 CRS 2.0 于 2027-01-01、香港于 2028-01-01 生效），先请跨境税务律师确认中国“住所”认定；
-   - 熔断按实际值历史高点回撤计算比按 52 周高点更保守，模型采用前者；死亡率改用队列表后耗尽率约高 2–4pp，作为安全冗余。</pre>
+   - 熔断按实际值历史高点回撤计算比按 52 周高点更保守，模型采用前者；死亡率改用队列表后耗尽率约高 2–4pp，作为安全冗余。
+
+6. 宏观规则（每季度检查一次，记入决策日志；所有宏观倾斜合计不超过 ±5pp，不做择时）：
+   - 美股 CAPE &gt; 35：不择时减股，进攻仓 ≤5%，34.5 岁弹性 FIRE 门槛从 171 万提到 190 万；
+   - 10 年 TIPS 实际利率 &gt; 2%：债券可从新币安全垫多挪 ≤3pp（CBU0 或 SGS 阶梯，债券合计 ≤15%）；&lt; 0.5% 时安全垫只用 T-bill；
+   - 3 年股债相关性 &gt; 0.3：黄金保持 12–15%，T-bill 安全垫不减；黄金偏离目标 ±3pp 按纪律再平衡；
+   - 人民币兑美元强于 6.8：境内只保持 1.5–2 年人民币支出，弱于 7.2 时再分批补；中国 PPI 同比 &gt; 3%：分批减持 A 股金属矿业至该账户 ≤20%；
+   - 全球股回撤 ≥15%：熔断（第 3 条）。</pre>
       </div>
 
       <!-- Deployment Correction Table -->
@@ -884,6 +895,10 @@
                 <input type="checkbox" id="sbWebnToggle" class="rounded border-slate-300 text-emerald-600" />
                 <span class="font-semibold text-slate-700">核心股用 WEBN (TER 0.07%)</span>
               </label>
+              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer" title="按当前 CAPE 与 10 年实际利率调整预期回报，规则见市场页宏观仪表盘">
+                <input type="checkbox" id="sbMacroToggle" class="mt-0.5 rounded border-slate-300 text-emerald-600" />
+                <span><span class="font-semibold text-slate-700 block">按当前宏观校准回报</span><span id="sbMacroLbl" class="text-[10px] text-slate-500 num">—</span></span>
+              </label>
               <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold flex items-center justify-between">
                 <span>安全垫独立抗熊</span>
                 <span id="sbCushionYears" class="font-extrabold num">9.5 年</span>
@@ -1081,6 +1096,73 @@
           <span id="etfStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">● 正在同步快照…</span>
           <button type="button" id="refreshEtfBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800 transition">↻ 刷新行情</button>
         </div>
+      </div>
+
+      <!-- Macro decision dashboard -->
+      <div id="macroDashCard" class="card-surface p-5 sm:p-6 space-y-4 scroll-mt-20">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
+          <div>
+            <span class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-700">决策仪表盘</span>
+            <h2 class="text-base font-bold text-slate-900">宏观规则：事先写好，每季度检查一次</h2>
+            <p class="text-xs text-slate-500 mt-0.5 max-w-3xl">宏观只用来调整执行方式和幅度有限的倾斜（合计不超过 ±5pp），不做择时。自动指标随每日快照更新；中国 PPI 等手动指标超过 60 天会标「待更新」。</p>
+          </div>
+          <div id="macroSummaryPills" class="flex flex-wrap gap-1.5 lg:justify-end lg:max-w-sm"></div>
+        </div>
+        <div id="macroTodo"></div>
+        <div id="macroRuleGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+        <div id="macroContextRow" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+        <div class="border-t border-slate-100 pt-4">
+          <h3 class="text-sm font-bold text-slate-900 mb-2">这些宏观条件对你的计划意味着什么</h3>
+          <div id="macroImpact"></div>
+        </div>
+      </div>
+
+      <!-- Decision journal -->
+      <div id="journalCard" class="card-surface p-5 sm:p-6 space-y-3 scroll-mt-20">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">决策日志 <span id="journalCount" class="text-xs font-semibold text-slate-400">0 条</span></h2>
+            <p class="text-xs text-slate-500">记下每次操作（包括「不操作」）的理由和判断标准，到复盘日回来对照结果。会加密同步到其他设备。<span id="journalStats" class="font-semibold text-slate-700"></span></p>
+          </div>
+          <div class="flex flex-wrap gap-2 shrink-0">
+            <button type="button" id="journalQuarterBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">完成本季度检查</button>
+            <button type="button" id="journalNewBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">＋ 记录决策</button>
+          </div>
+        </div>
+        <div id="journalFormWrap" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
+          <form id="journalForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
+            <div>
+              <label for="jType" class="block font-semibold text-slate-700 mb-1">类型</label>
+              <select id="jType" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                <option>季度检查</option><option>再平衡</option><option>加仓</option><option>减仓</option><option>不操作</option><option>规则修订</option><option selected>其他</option>
+              </select>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="jTitle" class="block font-semibold text-slate-700 mb-1">决策（做了什么 / 决定不做什么）</label>
+              <input id="jTitle" type="text" maxlength="200" required placeholder="例如：IGLN 补回到 12%，从本月新增资金买入 S$8,000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
+            </div>
+            <div>
+              <label for="jReviewOn" class="block font-semibold text-slate-700 mb-1">复盘日</label>
+              <input id="jReviewOn" type="date" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white num" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="jReason" class="block font-semibold text-slate-700 mb-1">理由（依据哪条规则 / 什么信息）</label>
+              <textarea id="jReason" rows="3" maxlength="2000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
+            </div>
+            <div class="sm:col-span-2">
+              <label for="jExpect" class="block font-semibold text-slate-700 mb-1">判断标准（到复盘日看什么算对）</label>
+              <textarea id="jExpect" rows="3" maxlength="1000" placeholder="例如：半年后黄金权重在 11–13%，且没有因为价格再跌而停止执行" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
+            </div>
+            <div class="sm:col-span-4 flex flex-wrap items-center justify-between gap-2">
+              <label class="flex items-center gap-2 text-slate-600"><input id="jAttachMacro" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" /> 附上当前宏观快照（触发的规则和指标值）</label>
+              <div class="flex gap-2">
+                <button type="button" id="journalCancelBtn" class="px-3 py-1.5 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700">取消</button>
+                <button type="submit" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white">保存</button>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div id="journalList" class="space-y-2.5"></div>
       </div>
 
       <!-- 4 Live Market State Tiles -->
@@ -1625,6 +1707,7 @@
   <script src="js/core.js"></script>
   <script src="js/engine.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/decide.js"></script>
   <script src="js/sync.js"></script>
 </body>
 </html>

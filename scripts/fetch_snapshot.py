@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Fetch daily ETF & VIX snapshot from Yahoo Finance Chart API (zero third-party deps)."""
+"""Fetch daily ETF, VIX, FX and macro snapshot (Yahoo Finance chart API + FRED CSV, zero third-party deps)."""
 import datetime
 import json
 import math
 import os
+import re
 import urllib.parse
 import urllib.request
 
@@ -16,6 +17,158 @@ def fetch_chart(symbol: str, range_str: str = "1y") -> dict:
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     with urllib.request.urlopen(req, timeout=12) as resp:
         return json.loads(resp.read().decode("utf-8"))
+
+
+def fetch_text(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.read().decode("utf-8", errors="replace")
+
+
+def series_pairs(symbol: str, range_str: str, interval: str = "1d"):
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range={range_str}&interval={interval}"
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=12) as resp:
+        res = json.loads(resp.read().decode("utf-8"))["chart"]["result"][0]
+    ts = res.get("timestamp", [])
+    closes = res["indicators"]["quote"][0].get("close", [])
+    return [(ts[i], closes[i]) for i in range(min(len(ts), len(closes))) if closes[i] is not None]
+
+
+def fred_series(series_id: str, days: int = 400):
+    """Return [(YYYY-MM-DD, float)] from FRED's public CSV endpoint (no API key)."""
+    start = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
+    txt = fetch_text(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start}")
+    out = []
+    for line in txt.strip().splitlines()[1:]:
+        parts = line.split(",")
+        if len(parts) < 2:
+            continue
+        try:
+            out.append((parts[0], float(parts[1])))
+        except ValueError:
+            continue  # FRED uses "." for missing days
+    return out
+
+
+def thin(values, n=24, digits=2):
+    if not values:
+        return []
+    step = max(1, len(values) // n)
+    out = [round(v, digits) for v in values[::step]][-n:]
+    if out[-1] != round(values[-1], digits):
+        out.append(round(values[-1], digits))
+    return out
+
+
+def pct_returns(closes):
+    return [closes[i] / closes[i - 1] - 1.0 for i in range(1, len(closes)) if closes[i - 1] > 0]
+
+
+def corr(a, b):
+    n = min(len(a), len(b))
+    if n < 20:
+        return None
+    a, b = a[-n:], b[-n:]
+    ma, mb = sum(a) / n, sum(b) / n
+    cov = sum((x - ma) * (y - mb) for x, y in zip(a, b))
+    va = sum((x - ma) ** 2 for x in a)
+    vb = sum((y - mb) ** 2 for y in b)
+    if va <= 0 or vb <= 0:
+        return None
+    return round(cov / math.sqrt(va * vb), 2)
+
+
+def aligned_returns(pairs_a, pairs_b, bucket=86400):
+    """Align two (ts, close) series on calendar buckets and return paired returns."""
+    da = {int(t // bucket): c for t, c in pairs_a}
+    db = {int(t // bucket): c for t, c in pairs_b}
+    keys = sorted(set(da) & set(db))
+    ca = [da[k] for k in keys]
+    cb = [db[k] for k in keys]
+    return pct_returns(ca), pct_returns(cb)
+
+
+def parse_cape(html: str):
+    text = re.sub(r"<[^>]+>", " ", html)
+    m = re.search(r"Current\s+Shiller\s+PE\s+Ratio[^0-9]{0,40}([0-9]{1,3}\.[0-9]{1,2})", text)
+    return float(m.group(1)) if m else None
+
+
+def build_macro(prev_macro, etf_pairs):
+    """Each field carries its own as_of; on fetch failure the previous good value is kept."""
+    today = datetime.date.today().isoformat()
+    macro = dict(prev_macro or {})
+
+    def keep(key, fn):
+        try:
+            val = fn()
+            if val:
+                macro[key] = val
+        except Exception as exc:  # network / parse errors must not break the snapshot
+            print(f"WARN macro.{key}: {exc}")
+
+    def fred_field(series_id, digits=2):
+        def fn():
+            rows = fred_series(series_id)
+            if not rows:
+                return None
+            vals = [v for _, v in rows]
+            yr = [v for d, v in rows if d >= (datetime.date.today() - datetime.timedelta(days=365)).isoformat()]
+            return {
+                "last": round(vals[-1], digits),
+                "as_of": rows[-1][0],
+                "chg1y": round(vals[-1] - yr[0], digits) if yr else None,
+                "spark": thin(yr or vals, 24, digits),
+                "src": f"FRED {series_id}",
+            }
+        return fn
+
+    keep("real10", fred_field("DFII10"))
+    keep("nom10", fred_field("DGS10"))
+    keep("fed_upper", fred_field("DFEDTARU"))
+
+    def cnh():
+        pairs = series_pairs("CNH=X", "1y")
+        closes = [c for _, c in pairs]
+        if len(closes) < 22:
+            return None
+        return {
+            "last": round(closes[-1], 4),
+            "as_of": datetime.datetime.fromtimestamp(pairs[-1][0], tz=datetime.timezone.utc).strftime("%Y-%m-%d"),
+            "r3m": round((closes[-1] / closes[-63] - 1.0) * 100.0, 2) if len(closes) >= 63 else None,
+            "spark": thin(closes, 24, 4),
+            "src": "Yahoo CNH=X",
+        }
+    keep("usdcnh", cnh)
+
+    def cape():
+        val = parse_cape(fetch_text("https://www.multpl.com/shiller-pe"))
+        if not val or not (5 < val < 80):
+            return None
+        return {"last": round(val, 2), "as_of": today, "src": "multpl.com (Shiller CAPE)"}
+    keep("cape", cape)
+
+    def stock_bond():
+        # 3-year weekly correlation of US equities (SPY) vs 7-10y Treasuries (IEF)
+        ra, rb = aligned_returns(series_pairs("SPY", "3y", "1wk"), series_pairs("IEF", "3y", "1wk"), bucket=7 * 86400)
+        val = corr(ra, rb)
+        if val is None:
+            return None
+        return {"last": val, "as_of": today, "window": "3y weekly SPY/IEF", "src": "Yahoo"}
+    keep("stock_bond_corr", stock_bond)
+
+    def gold_equity():
+        if "IGLN.L" not in etf_pairs or "VWRA.L" not in etf_pairs:
+            return None
+        ra, rb = aligned_returns(etf_pairs["VWRA.L"], etf_pairs["IGLN.L"])
+        val = corr(ra[-252:], rb[-252:])
+        if val is None:
+            return None
+        return {"last": val, "as_of": today, "window": "1y daily VWRA/IGLN", "src": "Yahoo"}
+    keep("gold_equity_corr", gold_equity)
+
+    return macro
 
 
 def calc_rsi(closes, period=14):
@@ -49,6 +202,7 @@ def calc_vol20(closes):
 
 def main():
     etfs = {}
+    etf_pairs = {}
     latest_ts = 0
 
     for t in TICKERS:
@@ -61,6 +215,7 @@ def main():
             closes = [p[1] for p in pairs]
             if len(closes) < 2:
                 continue
+            etf_pairs[t] = pairs
             latest_ts = max(latest_ts, pairs[-1][0])
             price = closes[-1]
             prev = closes[-2]
@@ -137,6 +292,15 @@ def main():
         else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
     )
 
+    out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshot.json")
+    prev_macro = {}
+    try:
+        with open(out_path, encoding="utf-8") as f:
+            prev_macro = json.load(f).get("macro", {})
+    except Exception:
+        pass
+    macro = build_macro(prev_macro, etf_pairs)
+
     payload = {
         "as_of": as_of,
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
@@ -148,12 +312,12 @@ def main():
         },
         "fx": fx_payload,
         "etfs": etfs,
+        "macro": macro,
     }
 
-    out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshot.json")
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"Wrote {out_path} ({len(etfs)} ETFs, as_of={as_of})")
+    print(f"Wrote {out_path} ({len(etfs)} ETFs, macro={sorted(macro)}, as_of={as_of})")
 
 
 if __name__ == "__main__":

@@ -291,7 +291,9 @@ function buildVaultPayload() {
     currentG5Target,
     monthlyLogs: monthlyLogs.map(normalizeLogItem),
     checkedState: Object.assign({}, checkedState),
-    myPlan: typeof getMyPlan === 'function' ? Object.assign({}, getMyPlan()) : undefined
+    myPlan: typeof getMyPlan === 'function' ? Object.assign({}, getMyPlan()) : undefined,
+    holdings: typeof getHoldings === 'function' ? (getHoldings() || undefined) : undefined,
+    journal: typeof getJournal === 'function' ? getJournal() : undefined
   };
 }
 
@@ -315,6 +317,12 @@ function applyVaultPayload(payload, { markDirty = false } = {}) {
     }
     if (payload && payload.myPlan && typeof setMyPlan === 'function') {
       setMyPlan(payload.myPlan, { markDirty: false });
+    }
+    if (payload && payload.holdings && typeof setHoldings === 'function') {
+      setHoldings(payload.holdings, { markDirty: false });
+    }
+    if (payload && Array.isArray(payload.journal) && typeof setJournal === 'function') {
+      setJournal(payload.journal, { markDirty: false });
     }
     if (typeof syncG5ButtonsUI === 'function') syncG5ButtonsUI();
     if (typeof renderMonthlyDashboard === 'function') renderMonthlyDashboard();

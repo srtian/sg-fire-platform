@@ -6,10 +6,10 @@
 
 | 页面 | 用途 |
 | --- | --- |
-| 本月 | G5 进度、月度记账、路线图里最靠前的 3 件待办 |
+| 本月 | G5 进度、月度记账、路线图里最靠前的 3 件待办、宏观信号与待复盘提醒 |
 | 我的计划 | 当前执行的方案（v7.2：ARVA 两层支出，地板 2.5 万、上限 7 万，AVGS 占股 40%）、滑行路径、季度调仓与 ARVA 预算、IPS 条款、全周期路线图 |
 | 压力测试 | 浏览器端蒙特卡洛沙盘、入籍情景 × v7.0/v7.1/v7.2 矩阵、支出规则对比；可「保存为我的计划」 |
-| 市场 | ETF 趋势、熔断状态、USD/SGD、宏观坐标 |
+| 市场 | 宏观决策仪表盘（7 条事先写好的规则 + 对计划的影响）、决策日志、ETF 趋势、熔断状态、USD/SGD |
 | 研究档案 | v5.1 / v6.0 / v7.0 三代对比与审校记录 |
 
 手机端使用底部导航；可在浏览器里「添加到主屏幕」，像 App 一样打开。每个页面有独立地址（如 `/#plan`、`/#stress`）。
@@ -25,9 +25,17 @@ js/data.js            策略、ETF 列表、路线图、宏观数据
 js/core.js            年金系数、CPF LIFE 现值、滑行路径权重
 js/engine.js          蒙特卡洛引擎 simulateSandbox()（纯函数，可在 Node 里离线跑）
 js/app.js             各页面 UI、我的计划、导航
+js/decide.js          宏观规则仪表盘、宏观校准、决策日志、持仓记忆
 js/sync.js            隐私遮罩、GitHub Gist 端到端加密同步、扫码配对
 manifest.webmanifest  添加到主屏幕
 ```
+
+## 宏观规则与决策日志
+
+- 自动指标：`scripts/fetch_snapshot.py` 每个交易日抓取 10 年期实际/名义利率与联邦基金利率上限（FRED 公开 CSV）、USD/CNH、席勒 CAPE（multpl.com）、3 年股债相关性（SPY/IEF 周收益）和 1 年金股相关性（VWRA/IGLN），写入 `snapshot.json` 的 `macro`；某项抓取失败时保留上一次的值。
+- 手动指标：中国 PPI/CPI、MAS 政策在 `js/data.js` 的 `MACRO_MANUAL` 里更新，超过 60 天显示「待更新」。阈值在 `MACRO_RULE_CFG`，与 IPS 第 6 条一致。
+- 宏观校准：CAPE 每高于 25 一点，核心股预期回报少 0.1pp（最多 2pp）；10 年实际利率比模型隐含的 1.8% 高多少，美债就多多少（−1 到 +1.5pp）。压力测试页可勾选「按当前宏观校准回报」。
+- 决策日志与再平衡持仓随加密同步一起保存到 Gist。
 
 离线跑引擎：把 `js/core.js` 和 `js/engine.js` 的源码拼接后执行，调用 `initSandboxEngine()` 再调用 `simulateSandbox({ wKey: 'Stagfl_Dual', floor: 25000, cap: 70000 })`。
 

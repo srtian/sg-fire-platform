@@ -73,6 +73,7 @@ const SB_DEFAULTS = {
   eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, cap: 55000,
   wKey: 'UIP_Base', hdbMode: 'none', extraWork: 0, partTime: 0,
   useCpf: true, useOaSa: true, useSmooth: true, useBreaker: true, isUnemp: false,
+  muAdj: null,        // macro calibration [core, scv, bond, sgd, gold] expected-return shifts
   scv: 0.30,          // AVGS share of the equity sleeve
   ter0: 0.0014,       // core global equity TER (VWRA 0.14% / WEBN 0.07%)
   citizen: 'sc',      // sc | pr_sg | pr_cntax | pr_lost
@@ -142,6 +143,8 @@ function simulateSandbox(opts) {
       cpi = Math.max(0.005, world.cpi + sh[5]);
       geom = world.g.map((v, i) => i === 3 ? Math.max(0.01, cpi + 0.0005) : v + sh[i]);
     }
+    // Optional macro calibration: shift expected returns per bucket (SGD buffer excluded)
+    if (Array.isArray(P.muAdj)) geom = geom.map((v, i) => i === 3 ? v : v + (Number(P.muAdj[i]) || 0));
     const ml = geom.map(g => Math.log(Math.max(0.5, 1 + g)));
 
     const W0 = P.isUnemp ? 1380000 : 1900000;
