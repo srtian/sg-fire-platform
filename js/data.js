@@ -212,3 +212,33 @@ const BUCKET_META = [
   { name: '新币安全垫', sub: 'Tier-1 现金/T-bill + SSB', color: '#0284c7' },
   { name: '海外实物黄金', sub: '100% LSE: IGLN', color: '#d97706' }
 ];
+
+// ==================== MACRO DECISION DASHBOARD ====================
+// Fallback values (verified 2026-12). Yields / CNH are replaced by the daily snapshot; CAPE is monthly and
+// updated by hand on the market page (「更新」 button), which is stored and synced with the vault.
+const MACRO_SEED = {
+  real10: { last: 2.91, as_of: '2026-12-02', src: 'FRED DFII10（手动核验）' },
+  nom10: { last: 5.04, as_of: '2026-11-28', src: 'FRED DGS10（手动核验）' },
+  cape: { last: 39.82, as_of: '2026-11-30', src: 'multpl.com' },
+  usdcnh: { last: 6.67, as_of: '2026-12-08', src: 'Yahoo CNH=X（手动核验）' }
+};
+
+// Indicators with no free daily feed. Update by hand after each release; cards show 「待更新」 after 60 days.
+const MACRO_MANUAL = {
+  cnPpi: { last: 5.7, period: '2026-10', as_of: '2026-11-10', src: '国家统计局 PPI 同比' },
+  cnCpi: { last: 0.7, period: '2026-10', as_of: '2026-11-10', src: '国家统计局 CPI 同比' },
+  mas: { text: '维持新元汇率政策不变', as_of: '2026-10-14', src: 'MAS 货币政策声明（4 月、7 月两次收紧后）' }
+};
+
+// Pre-committed rules: thresholds are part of the IPS. Tilts (pp of total portfolio) are capped at ±5pp in total.
+const MACRO_RULE_CFG = {
+  maxTiltPp: 5,
+  staleDays: 60,
+  cape: { trigger: 35, watch: 30, gateBase: 1710000, gateHigh: 1900000 },
+  real10: { trigger: 2.0, watch: 1.5, low: 0.5, bondTiltPp: 3, bondCapPct: 15, modelReal: 1.8 },
+  stockBond: { trigger: 0.3, watch: 0.0 },
+  gold: { band: 3 },
+  cnh: { strong: 6.8, weak: 7.2 },
+  ppi: { trigger: 3.0, watch: 1.0, metalsCapPct: 20 },
+  drawdown: { trigger: 15, watch: 10 }
+};

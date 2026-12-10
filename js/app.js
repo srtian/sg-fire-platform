@@ -402,6 +402,7 @@ function readSandboxParams() {
     arvaR: Number(document.getElementById('sbArvaR').value),
     floor: Number(document.getElementById('sbFloor').value),
     rule: document.getElementById('sbRule').value,
+    muAdj: (document.getElementById('sbMacroToggle') || {}).checked && typeof macroCalibration === 'function' ? macroCalibration().muAdj : null,
     cutPct: document.getElementById('sbRule').value === 'arva_gate' ? 0.10 : 0.15
   };
 }
@@ -1021,6 +1022,7 @@ async function loadLocalSnapshotJson(silent) {
     }
     renderMarketStateTiles(snap);
     renderMacroCards();
+    if (typeof applyMacroSnapshot === 'function') applyMacroSnapshot(snap);
     calculateRebalance();
     renderEtfTable();
     renderEtfDetail(selectedEtfTicker);
@@ -1030,6 +1032,7 @@ async function loadLocalSnapshotJson(silent) {
     return true;
   } catch (err) {
     renderMarketStateTiles(null);
+    if (typeof applyMacroSnapshot === 'function') applyMacroSnapshot(null);
     pill.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200';
     pill.textContent = '● 使用内置 2026-12-08 快照';
     if (!silent) showToast('当前为本地离线模式，已保留内置 2026-12-08 核验快照');
@@ -1145,6 +1148,7 @@ function switchTab(tabId, opts = {}) {
       if (glideDonutChart) glideDonutChart.resize();
     }
     if (tabId === 'etfs' && etfDetailChart) etfDetailChart.resize();
+    if (typeof onViewShown === 'function') onViewShown(tabId);
   }, 50);
 }
 
