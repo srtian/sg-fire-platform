@@ -293,7 +293,8 @@ function buildVaultPayload() {
     checkedState: Object.assign({}, checkedState),
     myPlan: typeof getMyPlan === 'function' ? Object.assign({}, getMyPlan()) : undefined,
     holdings: typeof getHoldings === 'function' ? (getHoldings() || undefined) : undefined,
-    journal: typeof getJournal === 'function' ? getJournal() : undefined
+    journal: typeof getJournal === 'function' ? getJournal() : undefined,
+    macroManual: typeof getMacroOverrides === 'function' ? getMacroOverrides() : undefined
   };
 }
 
@@ -320,6 +321,9 @@ function applyVaultPayload(payload, { markDirty = false } = {}) {
     }
     if (payload && payload.holdings && typeof setHoldings === 'function') {
       setHoldings(payload.holdings, { markDirty: false });
+    }
+    if (payload && payload.macroManual && typeof setMacroOverrides === 'function') {
+      setMacroOverrides(payload.macroManual, { markDirty: false });
     }
     if (payload && Array.isArray(payload.journal) && typeof setJournal === 'function') {
       setJournal(payload.journal, { markDirty: false });

@@ -3,6 +3,7 @@
 
 const HOLDINGS_KEY = 'sg_fire_holdings_v1';
 const JOURNAL_KEY = 'sg_fire_journal_v1';
+const MACRO_OVR_KEY = 'sg_fire_macro_manual_v1';
 const JOURNAL_TYPES = ['季度检查', '再平衡', '加仓', '减仓', '不操作', '规则修订', '其他'];
 const STATUS_STYLE = {
   trigger: { label: '触发', cls: 'bg-rose-100 text-rose-700', ring: 'border-rose-200 bg-rose-50/40' },
@@ -12,6 +13,7 @@ const STATUS_STYLE = {
 };
 
 let macroLive = {};
+let macroOverrides = {};   // user-entered monthly indicators: { cape: {last, as_of}, cnPpi: {last, period, as_of} }
 let savedHoldings = null;
 let decisionJournal = [];
 let macroImpactCache = null;
@@ -37,9 +39,38 @@ function daysSince(iso) {
 }
 const fmtPp = x => `${x >= 0 ? '+' : '−'}${Math.abs(x * 100).toFixed(1)}pp`;
 const wanS = v => `${(v / 10000).toFixed(1)} 万`;
+function newest(...cands) {
+  return cands.filter(v => v && typeof v.last === 'number' && isFinite(v.last))
+    .sort((a, b) => String(b.as_of || '').localeCompare(String(a.as_of || '')))[0] || null;
+}
 function macroVal(key) {
-  const v = (macroLive && macroLive[key]) || MACRO_SEED[key];
-  return v && typeof v.last === 'number' && isFinite(v.last) ? v : null;
+  return newest(macroOverrides[key], macroLive && macroLive[key], MACRO_SEED[key]);
+}
+function manualVal(key) {
+  return newest(macroOverrides[key], MACRO_MANUAL[key]);
+}
+
+// ---------- user-updated monthly indicators ----------
+function sanitizeOverrides(o) {
+  const out = {};
+  if (!o || typeof o !== 'object') return out;
+  const ok = d => /^\d{4}-\d{2}-\d{2}$/.test(d || '');
+  if (o.cape && isFinite(o.cape.last) && o.cape.last > 5 && o.cape.last < 80 && ok(o.cape.as_of)) out.cape = { last: Number(o.cape.last), as_of: o.cape.as_of, src: '你手动更新' };
+  if (o.cnPpi && isFinite(o.cnPpi.last) && Math.abs(o.cnPpi.last) < 50 && ok(o.cnPpi.as_of)) out.cnPpi = { last: Number(o.cnPpi.last), as_of: o.cnPpi.as_of, period: /^\d{4}-\d{2}$/.test(o.cnPpi.period || '') ? o.cnPpi.period : o.cnPpi.as_of.slice(0, 7), src: '你手动更新' };
+  return out;
+}
+function loadOverrides() {
+  try { macroOverrides = sanitizeOverrides(JSON.parse(localStorage.getItem(MACRO_OVR_KEY) || '{}')); } catch (e) { macroOverrides = {}; }
+}
+function getMacroOverrides() { return Object.keys(macroOverrides).length ? JSON.parse(JSON.stringify(macroOverrides)) : undefined; }
+function setMacroOverrides(o, { markDirty = false } = {}) {
+  macroOverrides = sanitizeOverrides(o);
+  try { localStorage.setItem(MACRO_OVR_KEY, JSON.stringify(macroOverrides)); } catch (e) {}
+  macroImpactCache = null;
+  renderMacroDashboard();
+  renderMonthlyMacroStrip();
+  updateSbMacroLabel();
+  if (markDirty && typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
 }
 function quarterLabel(iso) {
   const d = new Date(iso + 'T00:00:00Z');
@@ -148,7 +179,7 @@ function evaluateMacroRules() {
       threshold: `> ${C.cape.trigger} 触发 · ${C.cape.watch}–${C.cape.trigger} 观察`,
       action: st === 'trigger' ? '不择时减股；进攻仓（XND 等）不超过 5%；34.5 岁做弹性 FIRE 判断时，门槛从 171 万提到 190 万'
         : st === 'watch' ? '维持配置；弹性 FIRE 门槛仍按 171 万，但不要提前辞职' : '正常执行；弹性 FIRE 门槛 171 万',
-      sub: gateLine, tilt: 0, src: cape.src, asOf: cape.as_of, stale: stale(cape)
+      sub: gateLine, tilt: 0, src: cape.src + '（月度，手动）', asOf: cape.as_of, stale: stale(cape), editable: 'cape'
     });
   }
 
@@ -226,7 +257,7 @@ function evaluateMacroRules() {
   }
 
   // 6. China PPI (manual)
-  const ppi = MACRO_MANUAL.cnPpi;
+  const ppi = manualVal('cnPpi');
   if (ppi) {
     const v = ppi.last;
     const st = v > C.ppi.trigger ? 'trigger' : (v > C.ppi.watch ? 'watch' : 'ok');
@@ -236,7 +267,7 @@ function evaluateMacroRules() {
       action: st === 'trigger' ? `趁行情好分批减持 A 股金属矿业仓，降到该账户的 ${C.ppi.metalsCapPct}% 以下，所得留作人民币支出储备`
         : st === 'watch' ? '商品回暖：不加仓周期股，按计划清理集中持仓' : '按计划在 2027 年底前清理境内集中持仓',
       sub: MACRO_MANUAL.cnCpi ? `CPI 同比 ${MACRO_MANUAL.cnCpi.last >= 0 ? '+' : ''}${MACRO_MANUAL.cnCpi.last.toFixed(1)}%` : '',
-      tilt: 0, src: ppi.src + '（手动）', asOf: ppi.as_of, stale: stale(ppi)
+      tilt: 0, src: ppi.src + '（手动）', asOf: ppi.as_of, stale: stale(ppi), editable: 'cnPpi'
     });
   }
 
@@ -324,7 +355,15 @@ function renderMacroDashboard() {
         <span class="truncate">${escHtml(r.src)}${r.asOf ? ' · ' + escHtml(r.asOf) : ''}</span>
         ${r.stale ? '<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 font-bold shrink-0">待更新</span>' : ''}
         ${r.needsHoldings ? '<button type="button" data-goto-holdings="1" class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-bold shrink-0">去录入</button>' : ''}
+        ${r.editable ? `<button type="button" data-edit-macro="${r.editable}" class="px-1.5 py-0.5 rounded bg-white border border-slate-300 text-slate-700 font-bold shrink-0">更新</button>` : ''}
       </div>
+      ${r.editable ? `
+      <form data-macro-form="${r.editable}" class="hidden flex flex-wrap items-center gap-1.5 pt-1 text-[11px]">
+        <input name="v" type="number" step="0.1" required placeholder="${r.editable === 'cape' ? 'CAPE，如 39.8' : 'PPI 同比 %'}" class="w-24 px-2 py-1 rounded border border-slate-300 bg-white num" />
+        ${r.editable === 'cnPpi' ? '<input name="p" type="month" required class="px-2 py-1 rounded border border-slate-300 bg-white num" />' : ''}
+        <button type="submit" class="px-2 py-1 rounded bg-slate-900 text-white font-bold">保存</button>
+        <span class="text-[10px] text-slate-400">${r.editable === 'cape' ? '来源：multpl.com 或 Shiller 数据' : '来源：国家统计局月度发布'}</span>
+      </form>` : ''}
     </article>`;
   }).join('');
 
@@ -569,6 +608,7 @@ function journalStats() {
 }
 
 function initDecisionSupport() {
+  loadOverrides();
   loadHoldings();
   loadJournal();
   fillHoldingsForm();
@@ -600,10 +640,30 @@ function initDecisionSupport() {
       });
       return;
     }
+    const ed = ev.target.closest('[data-edit-macro]');
+    if (ed) {
+      const f = dash.querySelector(`[data-macro-form="${ed.dataset.editMacro}"]`);
+      if (f) { f.classList.toggle('hidden'); f.querySelector('input[name=v]').focus(); }
+      return;
+    }
     if (ev.target.closest('[data-goto-holdings]')) {
       switchTab('plan');
       setTimeout(() => { const el = document.getElementById('valCore'); if (el) { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); el.focus(); } }, 120);
     }
+  });
+
+  if (dash) dash.addEventListener('submit', ev => {
+    const f = ev.target.closest('[data-macro-form]');
+    if (!f) return;
+    ev.preventDefault();
+    const key = f.dataset.macroForm;
+    const v = parseFloat(f.querySelector('input[name=v]').value);
+    if (!isFinite(v)) return;
+    const next = Object.assign({}, macroOverrides);
+    if (key === 'cape') next.cape = { last: v, as_of: todayIso() };
+    else next.cnPpi = { last: v, period: f.querySelector('input[name=p]').value, as_of: todayIso() };
+    setMacroOverrides(next, { markDirty: true });
+    showToast(key === 'cape' ? `CAPE 已更新为 ${v}` : `中国 PPI 已更新为 ${v}%`);
   });
 
   // Journal form

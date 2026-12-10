@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Fetch daily ETF, VIX, FX and macro snapshot (Yahoo Finance chart API + FRED CSV, zero third-party deps)."""
+"""Fetch daily ETF, VIX, FX and macro snapshot (Yahoo Finance chart API + US Treasury CSV, zero third-party deps)."""
 import datetime
 import json
 import math
 import os
-import re
 import urllib.parse
 import urllib.request
 
@@ -19,8 +18,11 @@ def fetch_chart(symbol: str, range_str: str = "1y") -> dict:
         return json.loads(resp.read().decode("utf-8"))
 
 
+BOT_UA = "sg-fire-platform-snapshot/1.0 (+https://github.com/srtian/sg-fire-platform)"
+
+
 def fetch_text(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+    req = urllib.request.Request(url, headers={"User-Agent": BOT_UA})
     with urllib.request.urlopen(req, timeout=15) as resp:
         return resp.read().decode("utf-8", errors="replace")
 
@@ -35,20 +37,29 @@ def series_pairs(symbol: str, range_str: str, interval: str = "1d"):
     return [(ts[i], closes[i]) for i in range(min(len(ts), len(closes))) if closes[i] is not None]
 
 
-def fred_series(series_id: str, days: int = 400):
-    """Return [(YYYY-MM-DD, float)] from FRED's public CSV endpoint (no API key)."""
-    start = (datetime.date.today() - datetime.timedelta(days=days)).isoformat()
-    txt = fetch_text(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series_id}&cosd={start}")
-    out = []
-    for line in txt.strip().splitlines()[1:]:
-        parts = line.split(",")
-        if len(parts) < 2:
+def treasury_series(kind: str):
+    """10-year yield from the US Treasury's public daily yield-curve CSV. kind: 'real' or 'nominal'."""
+    typ = "daily_treasury_real_yield_curve" if kind == "real" else "daily_treasury_yield_curve"
+    rows = []
+    year = datetime.date.today().year
+    for y in (year - 1, year):
+        url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
+               f"{y}/all?type={typ}&field_tdr_date_value={y}&page&_format=csv")
+        lines = fetch_text(url).strip().splitlines()
+        if len(lines) < 2:
             continue
-        try:
-            out.append((parts[0], float(parts[1])))
-        except ValueError:
-            continue  # FRED uses "." for missing days
-    return out
+        header = [h.strip().strip('"').upper() for h in lines[0].split(",")]
+        col = header.index("10 YR")
+        for line in lines[1:]:
+            parts = [x.strip().strip('"') for x in line.split(",")]
+            try:
+                m, d, yy = parts[0].split("/")
+                rows.append((f"{yy}-{int(m):02d}-{int(d):02d}", float(parts[col])))
+            except (ValueError, IndexError):
+                continue
+    rows.sort()
+    cutoff = (datetime.date.today() - datetime.timedelta(days=400)).isoformat()
+    return [r for r in rows if r[0] >= cutoff]
 
 
 def thin(values, n=24, digits=2):
@@ -89,12 +100,6 @@ def aligned_returns(pairs_a, pairs_b, bucket=86400):
     return pct_returns(ca), pct_returns(cb)
 
 
-def parse_cape(html: str):
-    text = re.sub(r"<[^>]+>", " ", html)
-    m = re.search(r"Current\s+Shiller\s+PE\s+Ratio[^0-9]{0,40}([0-9]{1,3}\.[0-9]{1,2})", text)
-    return float(m.group(1)) if m else None
-
-
 def build_macro(prev_macro, etf_pairs):
     """Each field carries its own as_of; on fetch failure the previous good value is kept."""
     today = datetime.date.today().isoformat()
@@ -108,9 +113,9 @@ def build_macro(prev_macro, etf_pairs):
         except Exception as exc:  # network / parse errors must not break the snapshot
             print(f"WARN macro.{key}: {exc}")
 
-    def fred_field(series_id, digits=2):
+    def yield_field(kind, digits=2):
         def fn():
-            rows = fred_series(series_id)
+            rows = treasury_series(kind)
             if not rows:
                 return None
             vals = [v for _, v in rows]
@@ -120,34 +125,34 @@ def build_macro(prev_macro, etf_pairs):
                 "as_of": rows[-1][0],
                 "chg1y": round(vals[-1] - yr[0], digits) if yr else None,
                 "spark": thin(yr or vals, 24, digits),
-                "src": f"FRED {series_id}",
+                "src": f"US Treasury {'real' if kind == 'real' else 'nominal'} yield curve 10Y",
             }
         return fn
 
-    keep("real10", fred_field("DFII10"))
-    keep("nom10", fred_field("DGS10"))
-    keep("fed_upper", fred_field("DFEDTARU"))
+    keep("real10", yield_field("real"))
+    keep("nom10", yield_field("nominal"))
 
     def cnh():
-        pairs = series_pairs("CNH=X", "1y")
-        closes = [c for _, c in pairs]
-        if len(closes) < 22:
+        for sym in ("CNH=X", "USDCNH=X", "CNY=X"):
+            try:
+                pairs = series_pairs(sym, "1y")
+            except Exception as exc:
+                print(f"WARN {sym}: {exc}")
+                continue
+            closes = [c for _, c in pairs]
+            print(f"INFO {sym}: {len(closes)} closes")
+            if len(closes) >= 22:
+                break
+        else:
             return None
         return {
             "last": round(closes[-1], 4),
             "as_of": datetime.datetime.fromtimestamp(pairs[-1][0], tz=datetime.timezone.utc).strftime("%Y-%m-%d"),
             "r3m": round((closes[-1] / closes[-63] - 1.0) * 100.0, 2) if len(closes) >= 63 else None,
             "spark": thin(closes, 24, 4),
-            "src": "Yahoo CNH=X",
+            "src": f"Yahoo {sym}",
         }
     keep("usdcnh", cnh)
-
-    def cape():
-        val = parse_cape(fetch_text("https://www.multpl.com/shiller-pe"))
-        if not val or not (5 < val < 80):
-            return None
-        return {"last": round(val, 2), "as_of": today, "src": "multpl.com (Shiller CAPE)"}
-    keep("cape", cape)
 
     def stock_bond():
         # 3-year weekly correlation of US equities (SPY) vs 7-10y Treasuries (IEF)

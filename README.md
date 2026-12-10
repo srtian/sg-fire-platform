@@ -32,8 +32,8 @@ manifest.webmanifest  添加到主屏幕
 
 ## 宏观规则与决策日志
 
-- 自动指标：`scripts/fetch_snapshot.py` 每个交易日抓取 10 年期实际/名义利率与联邦基金利率上限（FRED 公开 CSV）、USD/CNH、席勒 CAPE（multpl.com）、3 年股债相关性（SPY/IEF 周收益）和 1 年金股相关性（VWRA/IGLN），写入 `snapshot.json` 的 `macro`；某项抓取失败时保留上一次的值。
-- 手动指标：中国 PPI/CPI、MAS 政策在 `js/data.js` 的 `MACRO_MANUAL` 里更新，超过 60 天显示「待更新」。阈值在 `MACRO_RULE_CFG`，与 IPS 第 6 条一致。
+- 自动指标：`scripts/fetch_snapshot.py` 每个交易日抓取 10 年期实际/名义利率（美国财政部公开收益率曲线 CSV）、USD/CNH、3 年股债相关性（SPY/IEF 周收益）和 1 年金股相关性（VWRA/IGLN），写入 `snapshot.json` 的 `macro`；某项抓取失败时保留上一次的值。
+- 月度指标：席勒 CAPE 和中国 PPI 在市场页卡片上点「更新」手动填写（随加密同步保存），超过 60 天显示「待更新」；默认值在 `js/data.js` 的 `MACRO_SEED` / `MACRO_MANUAL`。阈值在 `MACRO_RULE_CFG`，与 IPS 第 6 条一致。
 - 宏观校准：CAPE 每高于 25 一点，核心股预期回报少 0.1pp（最多 2pp）；10 年实际利率比模型隐含的 1.8% 高多少，美债就多多少（−1 到 +1.5pp）。压力测试页可勾选「按当前宏观校准回报」。
 - 决策日志与再平衡持仓随加密同步一起保存到 Gist。
 

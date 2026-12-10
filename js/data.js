@@ -214,11 +214,12 @@ const BUCKET_META = [
 ];
 
 // ==================== MACRO DECISION DASHBOARD ====================
-// Fallback values (verified 2026-12) used until snapshot.json carries the auto-updated `macro` block.
+// Fallback values (verified 2026-12). Yields / CNH are replaced by the daily snapshot; CAPE is monthly and
+// updated by hand on the market page (「更新」 button), which is stored and synced with the vault.
 const MACRO_SEED = {
   real10: { last: 2.91, as_of: '2026-12-02', src: 'FRED DFII10（手动核验）' },
   nom10: { last: 5.04, as_of: '2026-11-28', src: 'FRED DGS10（手动核验）' },
-  cape: { last: 39.82, as_of: '2026-11-30', src: 'multpl.com（手动核验）' },
+  cape: { last: 39.82, as_of: '2026-11-30', src: 'multpl.com' },
   usdcnh: { last: 6.67, as_of: '2026-12-08', src: 'Yahoo CNH=X（手动核验）' }
 };
 
