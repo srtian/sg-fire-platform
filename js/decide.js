@@ -249,7 +249,7 @@ function evaluateMacroRules() {
     if (v < C.cnh.strong) { st = 'trigger'; action = '人民币偏强：境内保持 1.5–2 年人民币支出即可，不在强势时大笔把新币换成人民币；人民币走弱时再补'; }
     else if (v > C.cnh.weak) { st = 'trigger'; action = '人民币偏弱：可从新币分批补足境内 1.5–2 年人民币储备'; }
     rules.push({
-      id: 'cnh', name: '人民币', metric: 'USD/CNH', value: v.toFixed(3), status: st,
+      id: 'cnh', name: '人民币', metric: /CNY/.test(cnh.src || '') ? 'USD/CNY（在岸）' : 'USD/CNH', value: v.toFixed(3), status: st,
       threshold: `< ${C.cnh.strong} 偏强 · > ${C.cnh.weak} 偏弱`, action,
       sub: typeof cnh.r3m === 'number' ? `近 3 个月 ${cnh.r3m >= 0 ? '+' : ''}${cnh.r3m.toFixed(2)}%（负数 = 人民币升值）` : '',
       spark: cnh.spark, tilt: 0, src: cnh.src, asOf: cnh.as_of, stale: stale(cnh)
