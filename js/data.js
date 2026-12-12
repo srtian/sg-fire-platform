@@ -219,6 +219,9 @@ const BUCKET_META = [
 const MACRO_SEED = {
   real10: { last: 2.91, as_of: '2026-12-02', src: 'FRED DFII10（手动核验）' },
   nom10: { last: 5.04, as_of: '2026-11-28', src: 'FRED DGS10（手动核验）' },
+  infl5y5y: { last: 2.09, be10: 2.09, be5: 2.09, as_of: '2026-12-08', src: 'US Treasury 5Y/10Y TIPS breakeven' },
+  curve10_3m: { last: 0.51, spread2y: 0.14, min1y: 0.30, as_of: '2026-12-08', src: 'US Treasury 10Y-3M / 10Y-2Y' },
+  credit_hy: { last: -3.22, ratio: 0.6619, r1m: -1.5, as_of: '2026-12-08', src: 'Yahoo HYG/IEI (adj)' },
   cape: { last: 39.82, as_of: '2026-11-30', src: 'multpl.com' },
   usdcnh: { last: 6.67, as_of: '2026-12-08', src: 'Yahoo CNH=X（手动核验）' }
 };
@@ -234,11 +237,12 @@ const MACRO_MANUAL = {
 const MACRO_RULE_CFG = {
   maxTiltPp: 5,
   staleDays: 60,
-  cape: { trigger: 35, watch: 30, gateBase: 1710000, gateHigh: 1900000 },
-  real10: { trigger: 2.0, watch: 1.5, low: 0.5, bondTiltPp: 3, bondCapPct: 15, modelReal: 1.8 },
+  cape: { trigger: 35, watch: 30, ecyTrigger: 0.5, ecyWatch: 1.5, gateBase: 1710000, gateHigh: 1900000 },
+  real10: { trigger: 2.0, watch: 1.5, low: 0.5, inflWatch: 2.5, inflTrigger: 2.75, bondTiltPp: 3, bondCapPct: 15, modelReal: 1.8 },
   stockBond: { trigger: 0.3, watch: 0.0 },
   gold: { band: 3 },
   cnh: { strong: 6.8, weak: 7.2 },
   ppi: { trigger: 3.0, watch: 1.0, metalsCapPct: 20 },
+  credit: { trigger: 6, watch: 4, curveInvert: 0, curveReboundMin: -0.1 },
   drawdown: { trigger: 15, watch: 10 }
 };

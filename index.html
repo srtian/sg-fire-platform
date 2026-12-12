@@ -596,11 +596,12 @@
    - 熔断按实际值历史高点回撤计算比按 52 周高点更保守，模型采用前者；死亡率改用队列表后耗尽率约高 2–4pp，作为安全冗余。
 
 6. 宏观规则（每季度检查一次，记入决策日志；所有宏观倾斜合计不超过 ±5pp，不做择时）：
-   - 美股 CAPE &gt; 35：不择时减股，进攻仓 ≤5%，34.5 岁弹性 FIRE 门槛从 171 万提到 190 万；
-   - 10 年 TIPS 实际利率 &gt; 2%：债券可从新币安全垫多挪 ≤3pp（CBU0 或 SGS 阶梯，债券合计 ≤15%）；&lt; 0.5% 时安全垫只用 T-bill；
+   - 美股 ECY（1/CAPE − 10Y TIPS）&lt; 0.5% 或 CAPE &gt; 35：不择时减股，进攻仓 ≤5%，2027 建仓分 4–6 期不梭哈，34.5 岁弹性 FIRE 门槛从 171 万提到 190 万；
+   - 10 年 TIPS 实际利率 &gt; 2% 且 5Y5Y 远期通胀 ≤ 2.75%：债券可从新币安全垫多挪 ≤3pp（CBU0 或 SGS 阶梯，合计 ≤15%）；若 5Y5Y &gt; 2.75% 冻结加长久期；实际利率 &lt; 0.5% 时安全垫只用 T-bill；
    - 3 年股债相关性 &gt; 0.3：黄金保持 12–15%，T-bill 安全垫不减；黄金偏离目标 ±3pp 按纪律再平衡；
    - 人民币兑美元强于 6.8：境内只保持 1.5–2 年人民币支出，弱于 7.2 时再分批补；中国 PPI 同比 &gt; 3%：分批减持 A 股金属矿业至该账户 ≤20%；
-   - 全球股回撤 ≥15%：熔断（第 3 条）。</pre>
+   - 信用与曲线：HYG/IEI 52 周回撤 ≤ −6% 触发信用高压（严禁加杠杆、核查 2.5–3 年现金桶、临近 34.5 岁暂缓辞职）；10Y−3M 倒挂或刚解除倒挂保持观察；
+   - 全球股回撤 ≥15%：熔断（第 3 条），并结合 HYG/IEI 区分事件回调与信用/衰退型熊市。</pre>
       </div>
 
       <!-- Deployment Correction Table -->
@@ -1108,6 +1109,7 @@
           </div>
           <div id="macroSummaryPills" class="flex flex-wrap gap-1.5 lg:justify-end lg:max-w-sm"></div>
         </div>
+        <div id="macroRegimeBar"></div>
         <div id="macroTodo"></div>
         <div id="macroRuleGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
         <div id="macroContextRow" class="flex flex-wrap gap-1.5 text-[11px]"></div>

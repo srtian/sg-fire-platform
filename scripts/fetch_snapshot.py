@@ -4,6 +4,8 @@ import datetime
 import json
 import math
 import os
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -11,11 +13,25 @@ UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/craw
 TICKERS = ["VWRA.L", "WEBN.DE", "AVGS.L", "CBU0.L", "IGLN.L", "IB01.L", "XWR.SI", "XUS.SI"]
 
 
-def fetch_chart(symbol: str, range_str: str = "1y") -> dict:
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range={range_str}&interval=1d"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        return json.loads(resp.read().decode("utf-8"))
+def fetch_chart(symbol: str, range_str: str = "1y", interval: str = "1d") -> dict:
+    hosts = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
+    delays = (0.8, 3.0, 6.0)
+    for attempt, delay in enumerate(delays):
+        time.sleep(delay)
+        host = hosts[attempt % len(hosts)]
+        url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(symbol)}?range={range_str}&interval={interval}"
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        try:
+            with urllib.request.urlopen(req, timeout=12) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 500, 502, 503, 504) and attempt < len(delays) - 1:
+                continue
+            raise
+        except urllib.error.URLError:
+            if attempt < len(delays) - 1:
+                continue
+            raise
 
 
 BOT_UA = "sg-fire-platform-snapshot/1.0 (+https://github.com/srtian/sg-fire-platform)"
@@ -27,21 +43,25 @@ def fetch_text(url: str) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
-def series_pairs(symbol: str, range_str: str, interval: str = "1d"):
-    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}?range={range_str}&interval={interval}"
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=12) as resp:
-        res = json.loads(resp.read().decode("utf-8"))["chart"]["result"][0]
+def series_pairs(symbol: str, range_str: str, interval: str = "1d", adjusted: bool = False):
+    res = fetch_chart(symbol, range_str, interval)["chart"]["result"][0]
     ts = res.get("timestamp", [])
-    closes = res["indicators"]["quote"][0].get("close", [])
-    return [(ts[i], closes[i]) for i in range(min(len(ts), len(closes))) if closes[i] is not None]
+    closes = None
+    if adjusted:
+        adj_list = res["indicators"].get("adjclose")
+        if adj_list and isinstance(adj_list, list) and isinstance(adj_list[0], dict):
+            closes = adj_list[0].get("adjclose")
+    if not closes:
+        closes = res["indicators"]["quote"][0].get("close", [])
+    return [(ts[i], closes[i]) for i in range(min(len(ts), len(closes))) if closes[i] is not None and closes[i] > 0]
 
 
-def treasury_series(kind: str):
-    """10-year yield from the US Treasury's public daily yield-curve CSV. kind: 'real' or 'nominal'."""
+def treasury_table(kind: str, cols):
+    """Multi-tenor yields from the US Treasury's public daily yield-curve CSV. kind: 'real' or 'nominal'."""
     typ = "daily_treasury_real_yield_curve" if kind == "real" else "daily_treasury_yield_curve"
-    rows = []
+    table = {}
     year = datetime.date.today().year
+    cutoff = (datetime.date.today() - datetime.timedelta(days=400)).isoformat()
     for y in (year - 1, year):
         url = ("https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rates.csv/"
                f"{y}/all?type={typ}&field_tdr_date_value={y}&page&_format=csv")
@@ -49,17 +69,28 @@ def treasury_series(kind: str):
         if len(lines) < 2:
             continue
         header = [h.strip().strip('"').upper() for h in lines[0].split(",")]
-        col = header.index("10 YR")
+        idxs = {c: header.index(c) for c in cols if c in header}
+        if not idxs:
+            continue
         for line in lines[1:]:
             parts = [x.strip().strip('"') for x in line.split(",")]
             try:
                 m, d, yy = parts[0].split("/")
-                rows.append((f"{yy}-{int(m):02d}-{int(d):02d}", float(parts[col])))
+                dt = f"{yy}-{int(m):02d}-{int(d):02d}"
             except (ValueError, IndexError):
                 continue
-    rows.sort()
-    cutoff = (datetime.date.today() - datetime.timedelta(days=400)).isoformat()
-    return [r for r in rows if r[0] >= cutoff]
+            if dt < cutoff:
+                continue
+            row_vals = {}
+            for c, idx in idxs.items():
+                if idx < len(parts) and parts[idx] not in ("", "N/A"):
+                    try:
+                        row_vals[c] = float(parts[idx])
+                    except ValueError:
+                        continue
+            if row_vals:
+                table.setdefault(dt, {}).update(row_vals)
+    return dict(sorted(table.items()))
 
 
 def thin(values, n=24, digits=2):
@@ -103,6 +134,7 @@ def aligned_returns(pairs_a, pairs_b, bucket=86400):
 def build_macro(prev_macro, etf_pairs):
     """Each field carries its own as_of; on fetch failure the previous good value is kept."""
     today = datetime.date.today().isoformat()
+    yr_cutoff = (datetime.date.today() - datetime.timedelta(days=365)).isoformat()
     macro = dict(prev_macro or {})
 
     def keep(key, fn):
@@ -113,13 +145,25 @@ def build_macro(prev_macro, etf_pairs):
         except Exception as exc:  # network / parse errors must not break the snapshot
             print(f"WARN macro.{key}: {exc}")
 
-    def yield_field(kind, digits=2):
+    nom_tbl = {}
+    try:
+        nom_tbl = treasury_table("nominal", ("3 MO", "2 YR", "5 YR", "10 YR"))
+    except Exception as exc:
+        print(f"WARN macro.treasury_nominal: {exc}")
+
+    real_tbl = {}
+    try:
+        real_tbl = treasury_table("real", ("5 YR", "10 YR"))
+    except Exception as exc:
+        print(f"WARN macro.treasury_real: {exc}")
+
+    def yield_field(tbl, kind, digits=2):
         def fn():
-            rows = treasury_series(kind)
+            rows = [(d, vals["10 YR"]) for d, vals in sorted(tbl.items()) if "10 YR" in vals]
             if not rows:
                 return None
             vals = [v for _, v in rows]
-            yr = [v for d, v in rows if d >= (datetime.date.today() - datetime.timedelta(days=365)).isoformat()]
+            yr = [v for d, v in rows if d >= yr_cutoff]
             return {
                 "last": round(vals[-1], digits),
                 "as_of": rows[-1][0],
@@ -129,11 +173,84 @@ def build_macro(prev_macro, etf_pairs):
             }
         return fn
 
-    keep("real10", yield_field("real"))
-    keep("nom10", yield_field("nominal"))
+    keep("real10", yield_field(real_tbl, "real"))
+    keep("nom10", yield_field(nom_tbl, "nominal"))
+
+    def infl_5y5y():
+        dates = sorted(set(nom_tbl) & set(real_tbl))
+        rows = []
+        for d in dates:
+            n, r = nom_tbl[d], real_tbl[d]
+            if "10 YR" in n and "5 YR" in n and "10 YR" in r and "5 YR" in r:
+                be10 = n["10 YR"] - r["10 YR"]
+                be5 = n["5 YR"] - r["5 YR"]
+                fwd = 2.0 * be10 - be5
+                rows.append((d, fwd, be10, be5))
+        if not rows:
+            return None
+        all_fwd = [x[1] for x in rows]
+        yr_fwd = [x[1] for x in rows if x[0] >= yr_cutoff]
+        last_date, last_fwd, last_be10, last_be5 = rows[-1]
+        return {
+            "last": round(last_fwd, 2),
+            "be10": round(last_be10, 2),
+            "be5": round(last_be5, 2),
+            "as_of": last_date,
+            "chg1y": round(last_fwd - yr_fwd[0], 2) if yr_fwd else None,
+            "spark": thin(yr_fwd or all_fwd, 24, 2),
+            "src": "US Treasury 5Y/10Y TIPS breakeven",
+        }
+    keep("infl5y5y", infl_5y5y)
+
+    def curve_10_3m():
+        rows = []
+        for d, n in sorted(nom_tbl.items()):
+            if "10 YR" in n and "3 MO" in n:
+                s10_3m = n["10 YR"] - n["3 MO"]
+                s10_2y = (n["10 YR"] - n["2 YR"]) if "2 YR" in n else None
+                rows.append((d, s10_3m, s10_2y))
+        if not rows:
+            return None
+        all_vals = [x[1] for x in rows]
+        yr_vals = [x[1] for x in rows if x[0] >= yr_cutoff]
+        last_date, last_s10_3m, last_s10_2y = rows[-1]
+        return {
+            "last": round(last_s10_3m, 2),
+            "spread2y": round(last_s10_2y, 2) if last_s10_2y is not None else None,
+            "min1y": round(min(yr_vals), 2) if yr_vals else None,
+            "as_of": last_date,
+            "spark": thin(yr_vals or all_vals, 24, 2),
+            "src": "US Treasury 10Y-3M / 10Y-2Y",
+        }
+    keep("curve10_3m", curve_10_3m)
+
+    def credit_hy():
+        hyg_pairs = series_pairs("HYG", "1y", "1d", adjusted=True)
+        iei_pairs = series_pairs("IEI", "1y", "1d", adjusted=True)
+        da = {int(t // 86400): (t, c) for t, c in hyg_pairs}
+        db = {int(t // 86400): (t, c) for t, c in iei_pairs}
+        keys = sorted(set(da) & set(db))
+        if len(keys) < 22:
+            return None
+        ratios = [da[k][1] / db[k][1] for k in keys]
+        last_ratio = ratios[-1]
+        hi52 = max(ratios)
+        dd = round((last_ratio / hi52 - 1.0) * 100.0, 2)
+        r1m = round((last_ratio / ratios[-22] - 1.0) * 100.0, 2)
+        last_ts = max(da[keys[-1]][0], db[keys[-1]][0])
+        as_of_str = datetime.datetime.fromtimestamp(last_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
+        return {
+            "last": dd,
+            "ratio": round(last_ratio, 4),
+            "r1m": r1m,
+            "as_of": as_of_str,
+            "spark": thin(ratios, 24, 4),
+            "src": "Yahoo HYG/IEI (adj)",
+        }
+    keep("credit_hy", credit_hy)
 
     def cnh():
-        for sym in ("CNH=X", "USDCNH=X", "CNY=X"):
+        for sym in ("CNY=X", "CNH=X", "USDCNH=X"):
             try:
                 pairs = series_pairs(sym, "1y")
             except Exception as exc:
@@ -206,7 +323,16 @@ def calc_vol20(closes):
 
 
 def main():
-    etfs = {}
+    out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshot.json")
+    prev_payload = {}
+    try:
+        with open(out_path, encoding="utf-8") as f:
+            prev_payload = json.load(f)
+    except Exception:
+        pass
+
+    prev_etfs = prev_payload.get("etfs", {})
+    etfs = dict(prev_etfs)
     etf_pairs = {}
     latest_ts = 0
 
@@ -264,11 +390,18 @@ def main():
         except Exception as exc:
             print(f"WARN {sym}: {exc}")
 
-    ratio = None
-    if "^VIX" in vix_data and "^VIX3M" in vix_data and vix_data["^VIX3M"]["last"] > 0:
-        ratio = round(vix_data["^VIX"]["last"] / vix_data["^VIX3M"]["last"], 3)
+    prev_vix = prev_payload.get("vix", {})
+    vix_last = vix_data.get("^VIX", {}).get("last", prev_vix.get("vix"))
+    vix3m_last = vix_data.get("^VIX3M", {}).get("last", prev_vix.get("vix3m"))
+    ratio = round(vix_last / vix3m_last, 3) if (vix_last and vix3m_last and vix3m_last > 0) else prev_vix.get("ratio")
+    vix_payload = {
+        "vix": vix_last,
+        "vix3m": vix3m_last,
+        "ratio": ratio,
+        "spark20": vix_data.get("^VIX", {}).get("spark20") or prev_vix.get("spark20", []),
+    }
 
-    fx_payload = {
+    fx_payload = prev_payload.get("fx") or {
         "usdsgd": 1.295,
         "chg1d": None,
         "r1m": None,
@@ -291,30 +424,21 @@ def main():
     except Exception as exc:
         print(f"WARN SGD=X: {exc}")
 
-    as_of = (
+    fresh_as_of = (
         datetime.datetime.fromtimestamp(latest_ts, tz=datetime.timezone.utc).strftime("%Y-%m-%d")
         if latest_ts
-        else datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d")
+        else ""
     )
+    prev_as_of = prev_payload.get("as_of") or ""
+    as_of = fresh_as_of if (fresh_as_of and fresh_as_of >= prev_as_of) else (prev_as_of or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%d"))
 
-    out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshot.json")
-    prev_macro = {}
-    try:
-        with open(out_path, encoding="utf-8") as f:
-            prev_macro = json.load(f).get("macro", {})
-    except Exception:
-        pass
+    prev_macro = prev_payload.get("macro", {})
     macro = build_macro(prev_macro, etf_pairs)
 
     payload = {
         "as_of": as_of,
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-        "vix": {
-            "vix": vix_data.get("^VIX", {}).get("last"),
-            "vix3m": vix_data.get("^VIX3M", {}).get("last"),
-            "ratio": ratio,
-            "spark20": vix_data.get("^VIX", {}).get("spark20", []),
-        },
+        "vix": vix_payload,
         "fx": fx_payload,
         "etfs": etfs,
         "macro": macro,
