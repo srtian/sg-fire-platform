@@ -1119,7 +1119,7 @@ function renderChecklist() {
 }
 
 // ==================== 9. NAVIGATION & INIT ====================
-const VIEW_IDS = ['monthly', 'plan', 'stress', 'etfs', 'archive'];
+const VIEW_IDS = ['monthly', 'plan', 'stress', 'etfs', 'satellite', 'archive'];
 // old tab names (bookmarks / earlier links) → new pages
 const VIEW_ALIASES = { overview: 'archive', sandbox: 'stress', rebalance: 'plan', roadmap: 'plan', market: 'etfs' };
 
@@ -1148,6 +1148,7 @@ function switchTab(tabId, opts = {}) {
       if (glideDonutChart) glideDonutChart.resize();
     }
     if (tabId === 'etfs' && etfDetailChart) etfDetailChart.resize();
+    if (tabId === 'satellite' && typeof onSatelliteShown === 'function') onSatelliteShown();
     if (typeof onViewShown === 'function') onViewShown(tabId);
   }, 50);
 }

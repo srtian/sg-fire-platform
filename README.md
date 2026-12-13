@@ -53,3 +53,10 @@ manifest.webmanifest  添加到主屏幕
 3. **绑定 Vercel（推荐）或 GitHub Pages**：
    - **Vercel**：登录 [vercel.com](https://vercel.com) → `Add New Project` → 导入仓库 → 直接点 **Deploy**。每日新加坡时间 06:30（工作日）自动刷新 `snapshot.json` 并同步上线。
    - **GitHub Pages**：在仓库 `Settings → Pages` 中将 Source 选为 `Deploy from a branch`，Branch 选 `main` / `/ (root)`。
+
+## 进攻卫星 tab（V4.0 稳健收帆）
+
+- 页面：`js/satellite.js`（纯前端引擎，首次打开该 tab 才加载 `data/satellite_history.json`）。
+- 数据：`python3 scripts/build_satellite_data.py <market_data_aligned.csv>` 生成列式历史（QQQ/QLD/TQQQ 日收益、^IRX；QLD/TQQQ 上市前为合成）。当前数据截至 2026-12-11，需要延后时用同脚本更新。
+- 引擎与研究仓 Strict-L2 参考实现一致（默认 V4.0：20.40x / CAGR 11.84% / MDD −38.91% / Sharpe 0.551）。
+- 持仓与报价仅存本机 `localStorage`（`sg_fire_satellite_v1`），暂未接入加密同步。
