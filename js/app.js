@@ -1023,6 +1023,7 @@ async function loadLocalSnapshotJson(silent) {
     renderMarketStateTiles(snap);
     renderMacroCards();
     if (typeof applyMacroSnapshot === 'function') applyMacroSnapshot(snap);
+    if (typeof onSatelliteSnapshot === 'function') onSatelliteSnapshot(snap);
     calculateRebalance();
     renderEtfTable();
     renderEtfDetail(selectedEtfTicker);

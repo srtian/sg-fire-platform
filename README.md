@@ -54,9 +54,11 @@ manifest.webmanifest  添加到主屏幕
    - **Vercel**：登录 [vercel.com](https://vercel.com) → `Add New Project` → 导入仓库 → 直接点 **Deploy**。每日新加坡时间 06:30（工作日）自动刷新 `snapshot.json` 并同步上线。
    - **GitHub Pages**：在仓库 `Settings → Pages` 中将 Source 选为 `Deploy from a branch`，Branch 选 `main` / `/ (root)`。
 
-## 进攻卫星 tab（V4.0 稳健收帆）
+## 进攻卫星 tab（v2.0 · QLD + GDE 均衡双杠杆）
 
-- 页面：`js/satellite.js`（纯前端引擎，首次打开该 tab 才加载 `data/satellite_history.json`）。
-- 数据：`python3 scripts/build_satellite_data.py <market_data_aligned.csv>` 生成列式历史（QQQ/QLD/TQQQ 日收益、^IRX；QLD/TQQQ 上市前为合成）。当前数据截至 2026-12-11，需要延后时用同脚本更新。
-- 引擎与研究仓 Strict-L2 参考实现一致（默认 V4.0：20.40x / CAGR 11.84% / MDD −38.91% / Sharpe 0.551）。
-- 持仓与报价仅存本机 `localStorage`（`sg_fire_satellite_v1`），暂未接入加密同步。
+- 页面与引擎：`js/satellite_engine.js` + `js/satellite.js`（纯前端引擎，首次打开该 tab 才加载 `data/satellite_v2.json`），与研究/审计脚本 `scripts/build_satellite_data.py` 逐日数学及状态机完全对齐（零依赖 Python 3.12 stdlib）。
+- 每日自动更新与实时刷新：
+  - GitHub Actions（`.github/workflows/update-snapshot.yml`）每日自动运行 `scripts/fetch_snapshot.py` 和 `scripts/build_satellite_data.py`，同步更新 `snapshot.json` 与 `data/satellite_v2.json`。
+  - 部署至 Vercel 时，点击页面「刷新实时行情」会请求无依赖 Serverless 函数 `/api/satellite-live`（`api/satellite-live.js`）拉取最新 Yahoo Finance 美股结算价、USD/SGD 与纽约联储官方 EFFR；离线或静态托管自动降级读取 `snapshot.json`。
+- 审计与执行特性：48 候选 + 幽灵边界全正交网格、零 λ 两阶段高原筛选、Occam 0.08 简约决胜、Gate 1–4 决策树、EFFR-50bp 同源 / SGOV 5 日 / 0% 现金三轨对比、先卖后买 + 0.50% 安全垫 + `CARRYOVER_LOCK`、总账户 `S/A > 20% → 18%` 物理划出与 20 日冷却期、新加坡早晨（08:00–12:00 SGT）挂 IBKR Adaptive (Patient) Limit + GAT 10:00 ET。
+- 持仓、灰度进度与报价均已接入 `js/sync.js` 端到端加密云同步（`sg_fire_satellite_v2`），并支持全局隐私遮罩。

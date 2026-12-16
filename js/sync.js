@@ -294,7 +294,8 @@ function buildVaultPayload() {
     myPlan: typeof getMyPlan === 'function' ? Object.assign({}, getMyPlan()) : undefined,
     holdings: typeof getHoldings === 'function' ? (getHoldings() || undefined) : undefined,
     journal: typeof getJournal === 'function' ? getJournal() : undefined,
-    macroManual: typeof getMacroOverrides === 'function' ? getMacroOverrides() : undefined
+    macroManual: typeof getMacroOverrides === 'function' ? getMacroOverrides() : undefined,
+    satellite: typeof getSatelliteState === 'function' ? getSatelliteState() : undefined
   };
 }
 
@@ -327,6 +328,9 @@ function applyVaultPayload(payload, { markDirty = false } = {}) {
     }
     if (payload && Array.isArray(payload.journal) && typeof setJournal === 'function') {
       setJournal(payload.journal, { markDirty: false });
+    }
+    if (payload && payload.satellite && typeof setSatelliteState === 'function') {
+      setSatelliteState(payload.satellite, { markDirty: false });
     }
     if (typeof syncG5ButtonsUI === 'function') syncG5ButtonsUI();
     if (typeof renderMonthlyDashboard === 'function') renderMonthlyDashboard();

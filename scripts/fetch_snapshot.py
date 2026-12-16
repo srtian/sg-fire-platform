@@ -8,18 +8,20 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from zoneinfo import ZoneInfo
 
 UA = "Mozilla/5.0 (compatible; Google-Agent; +https://developers.google.com/crawling/docs/crawlers-fetchers/google-agent)"
 TICKERS = ["VWRA.L", "WEBN.DE", "AVGS.L", "CBU0.L", "IGLN.L", "IB01.L", "XWR.SI", "XUS.SI"]
 
 
-def fetch_chart(symbol: str, range_str: str = "1y", interval: str = "1d") -> dict:
+def fetch_chart(symbol: str, range_str: str = "1y", interval: str = "1d", events: str = "") -> dict:
     hosts = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
     delays = (0.8, 3.0, 6.0)
+    ev_q = f"&events={urllib.parse.quote(events)}" if events else ""
     for attempt, delay in enumerate(delays):
         time.sleep(delay)
         host = hosts[attempt % len(hosts)]
-        url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(symbol)}?range={range_str}&interval={interval}"
+        url = f"https://{host}/v8/finance/chart/{urllib.parse.quote(symbol)}?range={range_str}&interval={interval}{ev_q}"
         req = urllib.request.Request(url, headers={"User-Agent": UA})
         try:
             with urllib.request.urlopen(req, timeout=12) as resp:
@@ -43,17 +45,60 @@ def fetch_text(url: str) -> str:
         return resp.read().decode("utf-8", errors="replace")
 
 
+def extract_settled_bars(res: dict, is_fx: bool = False):
+    """Extract settled bars (t_sec, date_str, open, close, adjclose, volume), backfilling settled regularMarketPrice if needed."""
+    meta = res.get("meta", {})
+    tz_name = meta.get("exchangeTimezoneName") or "UTC"
+    try:
+        ex_tz = ZoneInfo(tz_name)
+    except Exception:
+        ex_tz = datetime.timezone.utc
+
+    ts = res.get("timestamp") or []
+    quote = (res.get("indicators", {}).get("quote") or [{}])[0]
+    opens = quote.get("open") or []
+    closes = quote.get("close") or []
+    vols = quote.get("volume") or []
+    adj_list = res.get("indicators", {}).get("adjclose") or []
+    adjs = (adj_list[0].get("adjclose") if adj_list and isinstance(adj_list[0], dict) else None) or closes
+
+    now_ts = datetime.datetime.now(datetime.timezone.utc).timestamp()
+    today_ex = datetime.datetime.now(ex_tz).strftime("%Y-%m-%d")
+    rmt = meta.get("regularMarketTime")
+    rmp = meta.get("regularMarketPrice")
+    rmt_dt = datetime.datetime.fromtimestamp(rmt, tz=ex_tz).strftime("%Y-%m-%d") if rmt else None
+    reg = (meta.get("currentTradingPeriod") or {}).get("regular") or {}
+    reg_start = reg.get("start") or 0
+    reg_end = reg.get("end") or 0
+
+    out = []
+    for i, t in enumerate(ts):
+        dt = datetime.datetime.fromtimestamp(t, tz=ex_tz).strftime("%Y-%m-%d")
+        if (not is_fx) and dt == today_ex and reg_start <= now_ts < reg_end:
+            continue
+        o = opens[i] if i < len(opens) else None
+        c = closes[i] if i < len(closes) else None
+        a = adjs[i] if i < len(adjs) else None
+        v = vols[i] if i < len(vols) else 0
+        if (c is None or a is None) and dt == rmt_dt and rmp and float(rmp) > 0:
+            if is_fx or (rmt < reg_start or now_ts >= reg_end):
+                c = float(rmp)
+                a = float(rmp)
+                if o is None or float(o) <= 0:
+                    o = float(rmp)
+        if c is None or float(c) <= 0:
+            continue
+        c_f = float(c)
+        a_f = float(a) if (a is not None and float(a) > 0) else c_f
+        o_f = float(o) if (o is not None and float(o) > 0) else c_f
+        out.append({"ts": t, "date": dt, "o": o_f, "c": c_f, "a": a_f, "v": int(v or 0)})
+    return out
+
+
 def series_pairs(symbol: str, range_str: str, interval: str = "1d", adjusted: bool = False):
     res = fetch_chart(symbol, range_str, interval)["chart"]["result"][0]
-    ts = res.get("timestamp", [])
-    closes = None
-    if adjusted:
-        adj_list = res["indicators"].get("adjclose")
-        if adj_list and isinstance(adj_list, list) and isinstance(adj_list[0], dict):
-            closes = adj_list[0].get("adjclose")
-    if not closes:
-        closes = res["indicators"]["quote"][0].get("close", [])
-    return [(ts[i], closes[i]) for i in range(min(len(ts), len(closes))) if closes[i] is not None and closes[i] > 0]
+    bars = extract_settled_bars(res, is_fx=symbol.endswith("=X"))
+    return [(b["ts"], b["a"] if adjusted else b["c"]) for b in bars]
 
 
 def treasury_table(kind: str, cols):
@@ -322,6 +367,62 @@ def calc_vol20(closes):
     return None if vol > 100 else round(vol, 1)
 
 
+def build_satellite_snapshot(prev_sat, fx_closes):
+    """Latest settled quotes for QQQ/QLD/GDE/SGOV, official NY Fed EFFR, and 5d-smoothed USD/SGD."""
+    sat = dict(prev_sat or {})
+    quotes = dict(sat.get("quotes") or {})
+    latest_dt = sat.get("as_of") or ""
+
+    for sym in ("QQQ", "QLD", "GDE", "SGOV"):
+        try:
+            res = fetch_chart(sym, "1mo", "1d", events="div,split")["chart"]["result"][0]
+            bars = extract_settled_bars(res, is_fx=False)
+            if len(bars) >= 2:
+                cur, prv = bars[-1], bars[-2]
+                quotes[sym] = {
+                    "price": round(cur["c"], 4),
+                    "open": round(cur["o"], 4),
+                    "adj": round(cur["a"], 4),
+                    "chg1d": round((cur["a"] / prv["a"] - 1.0) * 100.0, 2),
+                    "vol": cur["v"],
+                    "as_of": cur["date"],
+                }
+                if cur["date"] > latest_dt:
+                    latest_dt = cur["date"]
+        except Exception as exc:
+            print(f"WARN satellite.{sym}: {exc}")
+
+    # NY Fed official EFFR (fallback to US Treasury 3 MO if unavailable)
+    try:
+        effr_raw = json.loads(fetch_text("https://markets.newyorkfed.org/api/rates/unsecured/effr/last/5.json"))
+        refs = [r for r in (effr_raw.get("refRates") or []) if r.get("percentRate") is not None]
+        if refs:
+            sat["effr"] = round(float(refs[0]["percentRate"]) / 100.0, 6)
+            sat["effr_date"] = refs[0].get("effectiveDate")
+            sat["effr_src"] = "NY Fed EFFR"
+    except Exception as exc:
+        print(f"WARN satellite.effr: {exc}")
+        if "effr" not in sat:
+            try:
+                nom = treasury_table("nominal", ("3 MO",))
+                rows = [(d, v["3 MO"]) for d, v in sorted(nom.items()) if "3 MO" in v]
+                if rows:
+                    sat["effr"] = round(rows[-1][1] / 100.0, 6)
+                    sat["effr_date"] = rows[-1][0]
+                    sat["effr_src"] = "US Treasury 3M fallback"
+            except Exception as exc2:
+                print(f"WARN satellite.effr_fallback: {exc2}")
+
+    if fx_closes:
+        sat["usdsgd_spot"] = round(fx_closes[-1], 4)
+        w5 = fx_closes[-5:]
+        sat["usdsgd_5d"] = round(sum(w5) / len(w5), 4)
+
+    sat["as_of"] = latest_dt
+    sat["quotes"] = quotes
+    return sat
+
+
 def main():
     out_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "snapshot.json")
     prev_payload = {}
@@ -340,10 +441,9 @@ def main():
         try:
             data = fetch_chart(t, "1y")
             res = data["chart"]["result"][0]
-            ts = res.get("timestamp", [])
-            closes_raw = res["indicators"]["quote"][0].get("close", [])
-            pairs = [(ts[i], closes_raw[i]) for i in range(min(len(ts), len(closes_raw))) if closes_raw[i] is not None]
-            closes = [p[1] for p in pairs]
+            bars = extract_settled_bars(res, is_fx=False)
+            pairs = [(b["ts"], b["c"]) for b in bars]
+            closes = [b["c"] for b in bars]
             if len(closes) < 2:
                 continue
             etf_pairs[t] = pairs
@@ -408,6 +508,7 @@ def main():
         "r3m": None,
         "spark20": [],
     }
+    fx_closes = []
     try:
         fx_raw = fetch_chart("SGD=X", "3mo")
         fx_closes = [c for c in fx_raw["chart"]["result"][0]["indicators"]["quote"][0].get("close", []) if c is not None]
@@ -434,6 +535,7 @@ def main():
 
     prev_macro = prev_payload.get("macro", {})
     macro = build_macro(prev_macro, etf_pairs)
+    satellite = build_satellite_snapshot(prev_payload.get("satellite", {}), fx_closes)
 
     payload = {
         "as_of": as_of,
@@ -442,12 +544,14 @@ def main():
         "fx": fx_payload,
         "etfs": etfs,
         "macro": macro,
+        "satellite": satellite,
     }
 
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
-    print(f"Wrote {out_path} ({len(etfs)} ETFs, macro={sorted(macro)}, as_of={as_of})")
+    print(f"Wrote {out_path} ({len(etfs)} ETFs, macro={sorted(macro)}, sat={sorted(satellite.get('quotes', {}))}, as_of={as_of})")
 
 
 if __name__ == "__main__":
     main()
+

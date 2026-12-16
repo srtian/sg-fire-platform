@@ -10,11 +10,20 @@
       ]
     },
     {
-      "source": "/data/satellite_history.json",
+      "source": "/data/satellite_v2.json",
       "headers": [
         {
           "key": "Cache-Control",
-          "value": "public, max-age=3600, must-revalidate"
+          "value": "public, max-age=0, must-revalidate"
+        }
+      ]
+    },
+    {
+      "source": "/api/satellite-live",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=300, stale-while-revalidate=600"
         }
       ]
     }
