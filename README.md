@@ -2,42 +2,39 @@
 
 纯静态前端 + GitHub Actions 每日定时拉取 Yahoo Finance 日线与外汇快照（`snapshot.json`），零服务器费用、免 API Key、无浏览器 CORS 限制，支持一键部署至 **Vercel** 或 **GitHub Pages**。
 
-## 页面结构（v7.2）
+## 页面结构（v7.2 精简版）
 
 | 页面 | 用途 |
 | --- | --- |
-| 本月 | G5 进度、月度记账、路线图里最靠前的 3 件待办、宏观信号与待复盘提醒 |
-| 我的计划 | 当前执行的方案（v7.2：ARVA 两层支出，地板 2.5 万、上限 7 万，AVGS 占股 40%）、滑行路径、季度调仓与 ARVA 预算、IPS 条款、全周期路线图 |
-| 压力测试 | 浏览器端蒙特卡洛沙盘、入籍情景 × v7.0/v7.1/v7.2 矩阵、支出规则对比；可「保存为我的计划」 |
-| 市场 | 宏观决策仪表盘（8 条事先写好的规则 + 慢×快双维状态 + 对计划的影响）、决策日志、ETF 趋势、熔断状态、USD/SGD |
-| 研究档案 | v5.1 / v6.0 / v7.0 三代对比与审校记录 |
+| 本月 | 下一步 3 项待办、宏观信号摘要、G5 进度 KPI、5 年轨迹对比图、月度净值记账与 JSON 备份 |
+| 计划调仓 | 我的计划摘要（v7.2：地板 2.5 万、上限 7 万、AVGS 占股 40%）、季度调仓 × ARVA 预算、可折叠 IPS v7.2 与路线图清单 |
+| 市场 | 实时行情快照、4 项市场状态、8 条宏观决策规则（支持内联更新 CAPE / PPI）、7 列核心 ETF 监控表与点击走势图 |
+| 进攻卫星 | QLD + GDE v2.0 均衡双杠杆（精简双子页：「今日决策 & 下单」+「回测与审计」） |
 
-手机端使用底部导航；可在浏览器里「添加到主屏幕」，像 App 一样打开。每个页面有独立地址（如 `/#plan`、`/#stress`）。
+手机端使用底部 4 项导航；可在浏览器里「添加到主屏幕」，像 App 一样打开。每个页面有独立地址（如 `/#plan`、`/#etfs`、`/#satellite`；旧书签 `/#stress` 会自动跳至 `/#plan`、`/#archive` 会跳至 `/#monthly`）。
 
 ## 代码结构
 
 纯静态、无构建步骤：
 
 ```
-index.html            页面骨架
-css/app.css           自定义样式（其余用 Tailwind CDN）
-js/data.js            策略、ETF 列表、路线图、宏观数据
-js/core.js            年金系数、CPF LIFE 现值、滑行路径权重
-js/engine.js          蒙特卡洛引擎 simulateSandbox()（纯函数，可在 Node 里离线跑）
-js/app.js             各页面 UI、我的计划、导航
-js/decide.js          宏观规则仪表盘、宏观校准、决策日志、持仓记忆
-js/sync.js            隐私遮罩、GitHub Gist 端到端加密同步、扫码配对
-manifest.webmanifest  添加到主屏幕
+index.html             页面骨架（4 个核心页面 + 同步弹窗）
+css/app.css            自定义样式（其余用 Tailwind CDN）
+js/data.js             ETF 列表、路线图、宏观基准数据
+js/core.js             年金系数、CPF LIFE 现值、滑行路径权重
+js/app.js              4 页 UI、季度调仓、ETF 监控、我的计划与导航
+js/decide.js           宏观规则仪表盘、慢×快状态识别、持仓记忆
+js/satellite_engine.js 进攻卫星 v2.0 逐日净值、同源 Sharpe、风控与订单引擎
+js/satellite.js        进攻卫星 UI（今日决策 & 下单 / 回测与审计）
+js/sync.js             隐私遮罩、GitHub Gist 端到端加密同步、扫码配对
+manifest.webmanifest   添加到主屏幕
 ```
 
-## 宏观规则与决策日志
+## 宏观规则与多端同步
 
 - 自动指标：`scripts/fetch_snapshot.py` 每个交易日抓取 10 年期实际/名义利率、5Y5Y 远期通胀预期、10Y−3M/2Y 期限利差（美国财政部公开收益率曲线 CSV）、HYG/IEI 高收益信用压力、USD/CNH、3 年股债相关性（SPY/IEF 周收益）和 1 年金股相关性（VWRA/IGLN），并结合 CAPE 计算超额 CAPE 收益率（ECY），写入 `snapshot.json` 的 `macro`；某项抓取失败时保留上一次的值。
-- 月度指标：席勒 CAPE 和中国 PPI 在市场页卡片上点「更新」手动填写（随加密同步保存），超过 60 天显示「待更新」；默认值在 `js/data.js` 的 `MACRO_SEED` / `MACRO_MANUAL`。阈值在 `MACRO_RULE_CFG`，与 IPS 第 6 条一致。
-- 宏观校准：CAPE 每高于 25 一点，核心股预期回报少 0.1pp（最多 2pp）；10 年实际利率比模型隐含的 1.8% 高多少，美债就多多少（−1 到 +1.5pp）。压力测试页可勾选「按当前宏观校准回报」。
-- 决策日志与再平衡持仓随加密同步一起保存到 Gist。
-
-离线跑引擎：把 `js/core.js` 和 `js/engine.js` 的源码拼接后执行，调用 `initSandboxEngine()` 再调用 `simulateSandbox({ wKey: 'Stagfl_Dual', floor: 25000, cap: 70000 })`。
+- 月度指标：席勒 CAPE 和中国 PPI 在市场页卡片上点「更新」手动填写（随加密同步保存），超过 60 天显示「待更新」；默认值在 `js/data.js` 的 `MACRO_SEED` / `MACRO_MANUAL`，阈值在 `MACRO_RULE_CFG`。
+- 向后兼容同步：`js/sync.js` 保留旧版 `sg_fire_journal_v1` 数据的只读透传，已存在加密 Gist 保险库中的历史字段不会被覆盖清空。
 
 ## 开启跨设备加密同步（1 分钟）
 

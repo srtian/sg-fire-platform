@@ -1,6 +1,6 @@
 // ==================== 进攻卫星 v2.0 (QLD + GDE + 美元生息储备) ====================
 // 四闸门收敛架构 · 新加坡作息友好型执行 (08:00-12:00 SGT -> GAT 10:00 ET Adaptive Limit)
-// 支持 /api/satellite-live 实时刷新、snapshot.json 降级同步、E2EE 云端保险库同步与隐私遮罩。
+// 精简双子页设计：「今日决策 & 下单」+「回测与审计」；支持 /api/satellite-live、snapshot.json 降级与 E2EE 同步。
 (function () {
   'use strict';
 
@@ -114,13 +114,15 @@
   let lastSnapshot = null;
 
   let ui = {
-    subTab: 'cockpit', // 'cockpit' | 'backtest' | 'audit' | 'playbook'
+    subTab: 'cockpit', // 'cockpit' | 'backtest'
     btCandId: null,
     btTrack: 'track1', // 'track1' | 'track2a' | 'track2b' | 'full'
     btCost: 'base',    // 'base' | 'cost3x' | 'close' | 'extreme80'
     btCash: 'effr',    // 'effr' | 'sgov' | 'zero'
     btAsym: false,
     btLog: true,
+    btAdvOpen: false,
+    auditOpen: false,
     auditFam: 'ALL',
     auditPassOnly: false,
     auditSort: 's_final'
@@ -195,7 +197,7 @@
       renderHeaderAndStatus();
       renderSubTab();
     } catch (err) {
-      // Graceful fallback to snapshot.json (e.g., on GitHub Pages or static python http.server)
+      // Graceful fallback to snapshot.json (e.g., on GitHub Pages or static local server)
       try {
         const snapResp = await fetch(`./snapshot.json?t=${Date.now()}`, { cache: 'no-store' });
         if (snapResp.ok) {
@@ -248,7 +250,6 @@
     const defFx = DATA.meta.fx_latest || s.fx[n];
     const defFx5 = DATA.meta.fx_5d_avg || defFx;
 
-    // Auto-pull latestLiquid if user hasn't entered totalLiquidSgd yet
     let totLiq = saved.totalLiquidSgd;
     if (!(totLiq > 0) && typeof latestLiquid === 'function') {
       try {
@@ -279,7 +280,15 @@
     };
   }
 
-  // ---------- Skeleton & Navigation ----------
+  // ---------- Skeleton & Navigation (2 Clean Sub-Tabs) ----------
+  function setSubNavActive() {
+    if (!$('satSubNav')) return;
+    $('satSubNav').querySelectorAll('.satSubBtn').forEach(b => {
+      const on = b.dataset.satTab === ui.subTab;
+      b.className = `satSubBtn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${on ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
+    });
+  }
+
   function ensureSkeleton() {
     const root = $('satelliteRoot');
     if (!root || root.dataset.v2Ready) return;
@@ -289,23 +298,21 @@
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div class="min-w-0">
             <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">进攻卫星 v2.0 · QLD + GDE 均衡双杠杆</h2>
+              <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">进攻卫星 · QLD + GDE 双杠杆</h2>
               <span id="satGateBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800">加载中…</span>
               <span id="satGrayBadge" class="px-2 py-0.5 text-[11px] font-bold rounded-full bg-slate-100 text-slate-700">灰度</span>
             </div>
-            <p class="text-xs text-slate-500 mt-1">高相关性双杠杆进攻池（1.8x–1.9x 风险体）× 美元生息储备调节阀。新加坡早晨 08:00–12:00 决策，挂 IBKR Adaptive (Patient) Limit + GAT 10:00 ET。</p>
+            <p class="text-xs text-slate-500 mt-1">1.8x–1.9x 风险体 × 美元储备调节阀 · 新加坡早晨 08:00–12:00 决策，挂 GAT 10:00 ET Adaptive 限价单。</p>
           </div>
           <div class="flex items-center gap-2 flex-wrap shrink-0">
             <span id="satFreshBadge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 font-semibold">—</span>
             <button type="button" id="satRefreshBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 transition">刷新实时行情</button>
           </div>
         </div>
-        <div id="satSubNav" class="flex gap-1.5 overflow-x-auto pt-3 mt-3 border-t border-slate-100 -mx-1 px-1">
+        <div id="satSubNav" class="flex gap-1.5 pt-3 mt-3 border-t border-slate-100">
           ${[
             ['cockpit', '今日决策 & 下单'],
-            ['backtest', '交互回测 & 压力体检'],
-            ['audit', '48 候选审计 & 四闸门'],
-            ['playbook', '新加坡实盘手册']
+            ['backtest', '回测与审计']
           ].map(([k, lbl]) => `<button type="button" data-sat-tab="${k}" class="satSubBtn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${ui.subTab === k ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}">${lbl}</button>`).join('')}
         </div>
       </div>
@@ -315,10 +322,7 @@
     $('satSubNav').querySelectorAll('.satSubBtn').forEach(btn => {
       btn.addEventListener('click', () => {
         ui.subTab = btn.dataset.satTab;
-        $('satSubNav').querySelectorAll('.satSubBtn').forEach(b => {
-          const on = b.dataset.satTab === ui.subTab;
-          b.className = `satSubBtn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${on ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
-        });
+        setSubNavActive();
         renderSubTab();
       });
     });
@@ -359,9 +363,7 @@
   function renderSubTab() {
     if (!DATA) return;
     if (ui.subTab === 'cockpit') renderCockpit();
-    else if (ui.subTab === 'backtest') renderBacktestView();
-    else if (ui.subTab === 'audit') renderAuditView();
-    else renderPlaybookView();
+    else renderBacktestView();
     applyMask();
     if (window.lucide) try { lucide.createIcons(); } catch (e) {}
   }
@@ -372,12 +374,67 @@
     renderSubTab();
   }
 
-  // ==================== SUB-TAB 1: 晨间决策 & 智能下单台 ====================
+  // ==================== SUB-TAB 1: 今日决策 & 下单 ====================
   function renderCockpit() {
     const view = $('satSubView');
     if (!view || !DATA) return;
+    const us = buildUserStateForEngine();
 
-    const { id, spec } = getActiveSpecAndId();
+    view.innerHTML = `
+      <div id="satCockpitHero" class="card-surface p-4 sm:p-6"></div>
+
+      <div class="card-surface p-4 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="font-bold text-slate-900 text-base">实盘持仓与 IBKR 下单计算器</h3>
+            <p class="text-xs text-slate-500 mt-0.5">先卖后买 + 0.50% 安全垫 + 含费上限缩放（严禁负现金）；输入即时自动保存并接入加密云同步。</p>
+          </div>
+          <span id="satLockPill" class="hidden px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 shrink-0">CARRYOVER_LOCK 开启</span>
+        </div>
+
+        <div id="satHoldingsForm"></div>
+        <div id="satOrderTicket" class="mt-4"></div>
+      </div>
+
+      <details id="satGate4Details" class="card-surface p-4 sm:p-5">
+        <summary class="cursor-pointer font-bold text-slate-900 text-sm select-none">Gate 4 · 90 天实盘灰度与 GDE 滑点记录（&gt;35bp 自动放宽死区至 7.5%）</summary>
+        <div id="satGate4Panel" class="mt-3"></div>
+      </details>
+
+      <details id="satPlaybookDetails" class="card-surface p-4 sm:p-5">
+        <summary class="cursor-pointer font-bold text-slate-900 text-sm select-none">新加坡 IBKR 执行清单（早晨挂单 · S/A 物理划出 · 现金与遗产税）</summary>
+        <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-700 leading-relaxed">
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+            <div class="font-bold text-slate-900">① 早晨决策 & 挂单时机（08:00–12:00 SGT）</div>
+            <p>• <b>周三常规调仓</b>（绝对权重偏离 ≥ 5%，超 35bp 滑点自动放宽至 7.5%）；任意交易日触发趋势翻空 / QLD−6% / 3日−6% / 回撤−12% 时，次日仅挂减仓单（<b>只减不加</b>）。</p>
+            <p>• TWS / 手机端选 <b>Adaptive (Patient) Limit + GAT 10:00:00 US/Eastern</b>，避开开盘前 30 分钟点差，<b>严禁 GDE 裸挂 MOC</b>。</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+            <div class="font-bold text-slate-900">② 先卖后买、防透支 & CARRYOVER_LOCK</div>
+            <p>• 卖单先于买单执行，买单按含动态滑点上限缩放并留 <b>0.50%</b> 美元安全垫。若 GDE 零成交未成交，开启 <code>CARRYOVER_LOCK</code> 次日优先出清并冻结买单。</p>
+            <p>• GDE 除息在途期间以总回报复权价计算信号，现金未到账前切勿重复计入购买力。</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+            <div class="font-bold text-slate-900">③ S/A &gt; 20% 物理划出至 18%</div>
+            <p>• 按 5 日平滑 USD/SGD 监控，一旦 S/A &gt; 20%，<b>2 个交易日内</b>将超额资金物理划出至非进攻仓 A−S（严禁留在 S 池充数），并触发 20 日只出不进冷却期。</p>
+            <p>• 同步监测 USD 与 SGD 双币种回撤；SGD 突破 −22% 标红复核。</p>
+          </div>
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 space-y-1">
+            <div class="font-bold text-slate-900">④ 现金计息、SGOV & $60k 遗产税</div>
+            <p>• IBKR 闲置美元前 $10k 不计息（NAV &lt; $100k 线性打折）；仅当 EFFR ≥ 1% 且持现 ≥ 5 日才换 SGOV（3bp 摩擦）。</p>
+            <p>• QLD / GDE / SGOV 均计入美国遗产税 NRA <b>$60k</b> 免税红线；Gate 4 前 4 周先以 <b>50%</b> 规模灰度运行。</p>
+          </div>
+        </div>
+      </details>`;
+
+    renderHoldingsForm(us);
+    updateCockpitDynamic(getActiveSpecAndId().spec);
+  }
+
+  function renderHoldingsForm(us) {
+    const box = $('satHoldingsForm');
+    if (!box) return;
+    const { id } = getActiveSpecAndId();
     const sibId = DATA.audit.gate2.sibling.id;
     const choices = [
       [DATA.audit.gate3.active_id, `${DATA.audit.gate3.active_id}（Gate 1-3 冠军推荐）`],
@@ -388,92 +445,59 @@
       ['F0S_FALLBACK', 'F0S_FALLBACK（结构保底 35/40/25）'],
       ['F0S_50', 'F0S_50（静态 50/50 季度对照）']
     ];
-    const us = buildUserStateForEngine();
 
-    view.innerHTML = `
-      <div id="satCockpitHero" class="card-surface p-4 sm:p-6"></div>
-      <div class="card-surface p-4 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div>
-            <h3 class="font-bold text-slate-900 text-base">实盘持仓与 IBKR 下单计算器</h3>
-            <p class="text-xs text-slate-500 mt-0.5">先卖后买 + 0.50% 安全垫 + 含费上限缩放（严禁负现金），支持多端加密同步与隐私遮罩。</p>
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <select id="satActiveSelect" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
-              ${choices.map(([cid, label]) => `<option value="${esc(cid)}" ${id === cid ? 'selected' : ''}>${esc(label)}</option>`).join('')}
-            </select>
-            <button type="button" id="satGrayToggle" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold ${saved.gate4.fullScaleOverride ? 'bg-slate-900 text-white border-slate-900' : 'text-slate-700 hover:bg-slate-50'}">${saved.gate4.fullScaleOverride ? '100% 全额运行' : '50% 灰度模式'}</button>
-          </div>
-        </div>
-        <div id="satHoldingsForm"></div>
-        <div id="satOrderTicket" class="mt-4"></div>
-      </div>
-      <details class="card-surface p-4 sm:p-5">
-        <summary class="cursor-pointer font-bold text-slate-900 text-sm">Gate 4 · 90 天实盘灰度与 GDE 实盘滑点记录器（超 35bp 自动扩死区至 7.5%）</summary>
-        <div id="satGate4Panel" class="mt-3"></div>
-      </details>`;
-
-    renderHoldingsForm(us);
-    updateCockpitDynamic(spec);
-
-    $('satActiveSelect').addEventListener('change', e => {
-      saved.activeId = e.target.value;
-      persistSaved(true);
-      renderHeaderAndStatus();
-      updateCockpitDynamic(getActiveSpecAndId().spec);
-    });
-    $('satGrayToggle').addEventListener('click', () => {
-      saved.gate4.fullScaleOverride = !saved.gate4.fullScaleOverride;
-      persistSaved(true);
-      renderHeaderAndStatus();
-      $('satGrayToggle').textContent = saved.gate4.fullScaleOverride ? '100% 全额运行' : '50% 灰度模式';
-      $('satGrayToggle').className = `px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${saved.gate4.fullScaleOverride ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
-      updateCockpitDynamic(getActiveSpecAndId().spec);
-    });
-  }
-
-  function renderHoldingsForm(us) {
-    const box = $('satHoldingsForm');
-    if (!box) return;
-    const inp = (id, val, step, label, sens, placeholder = '') => `
+    const inp = (elId, val, step, label, sens, placeholder = '') => `
       <label class="block">
         <span class="text-[11px] text-slate-500 block truncate">${label}</span>
-        <input id="${id}" type="number" inputmode="decimal" step="${step}" value="${val}" placeholder="${placeholder}" ${sens ? 'data-sensitive="true"' : ''}
+        <input id="${elId}" type="number" inputmode="decimal" step="${step}" value="${val}" placeholder="${placeholder}" ${sens ? 'data-sensitive="true"' : ''}
           class="mt-0.5 w-full rounded-lg border border-slate-200 px-2.5 py-1.5 text-sm num focus:outline-none focus:ring-2 focus:ring-emerald-500">
       </label>`;
 
     box.innerHTML = `
-      <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2.5">
+      <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
         ${inp('satShQLD', saved.sh.QLD, 1, 'QLD 现有股数', true)}
         ${inp('satShGDE', saved.sh.GDE, 1, 'GDE 现有股数', true)}
         ${inp('satShSGOV', saved.sh.SGOV, 1, 'SGOV 现有股数', true)}
         ${inp('satCashUsd', saved.cashUsd, 100, '可用美元现金 (USD)', true)}
-        ${inp('satIbkrNav', saved.ibkrNavUsd, 1000, 'IBKR 总 NAV (USD, 计息阶梯)', true)}
         ${inp('satTotLiqSgd', us.totalLiquidSgd || 0, 1000, '总流动资产 A (SGD, 测 S/A)', true)}
-        ${inp('satPeakUsd', saved.peakUsd, 500, '卫星高点 Peak (USD)', true)}
-        ${inp('satOtherUs', saved.otherUsAssetsUsd, 1000, '其他美股资产 (USD, 遗产税)', true)}
-        ${inp('satCashStreak', saved.cashStreakDays, 1, '连续持现天数 (SGOV ≥5d)', false)}
-        ${inp('satCooldown', saved.cooldownDaysLeft, 1, 'S/A 冷却剩余天数', false)}
       </div>
-      <div class="flex flex-wrap items-center gap-2 mt-3">
-        <button type="button" id="satSyncLiquidBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">同步本月总流动资产 A</button>
-        <button type="button" id="satResetPeakBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">更新高点 Peak = 当前净值</button>
-        <button type="button" id="satCarryoverBtn" class="px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${saved.carryoverLock ? 'bg-rose-600 text-white border-rose-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}">${saved.carryoverLock ? 'CARRYOVER_LOCK: 开启（冻结买单）' : 'CARRYOVER_LOCK: 正常'}</button>
-        <button type="button" id="satResetPxBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-semibold">恢复实时参考价</button>
+
+      <div class="flex flex-wrap items-center gap-2 mt-2.5 text-[11px]">
+        <button type="button" id="satSyncLiquidBtn" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold">↻ 同步本月总流动资产 A</button>
+        <span class="text-slate-400">当前策略 <b class="text-slate-700">${esc(id)}</b> · ${saved.gate4.fullScaleOverride ? '100% 全额' : '50% 灰度'}</span>
       </div>
-      <details class="mt-3 rounded-lg border border-slate-200 px-3 py-2">
-        <summary class="text-xs font-semibold text-slate-600 cursor-pointer">手动覆盖券商实时报价 / 汇率（留空则自动跟随实时行情）</summary>
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 mt-2">
-          ${inp('satPxQLD', saved.pxOverride.QLD || '', 0.01, `QLD 现价 (参考 $${fx(us.px.QLD)})`, false, fx(us.px.QLD))}
-          ${inp('satPxGDE', saved.pxOverride.GDE || '', 0.01, `GDE 现价 (参考 $${fx(us.px.GDE)})`, false, fx(us.px.GDE))}
-          ${inp('satPxSGOV', saved.pxOverride.SGOV || '', 0.01, `SGOV 现价 (参考 $${fx(us.px.SGOV)})`, false, fx(us.px.SGOV))}
-          ${inp('satPxFX', saved.pxOverride.USDSGD || '', 0.0001, `USD/SGD 即期 (${fx(us.px.USDSGD, 4)})`, false, fx(us.px.USDSGD, 4))}
-          ${inp('satPxFX5', saved.pxOverride.USDSGD_5D || '', 0.0001, `5 日平滑 FX (${fx(us.px.USDSGD_5D, 4)})`, false, fx(us.px.USDSGD_5D, 4))}
+
+      <details id="satAdvancedDetails" class="mt-3 rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2.5">
+        <summary class="text-xs font-bold text-slate-700 cursor-pointer select-none">高级参数、策略切换与价格覆盖（IBKR NAV / Peak / 冷却期 / CARRYOVER_LOCK）</summary>
+        <div class="mt-3 space-y-3">
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="satActiveSelect" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-800 bg-white">
+              ${choices.map(([cid, label]) => `<option value="${esc(cid)}" ${id === cid ? 'selected' : ''}>${esc(label)}</option>`).join('')}
+            </select>
+            <button type="button" id="satGrayToggle" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${saved.gate4.fullScaleOverride ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}">${saved.gate4.fullScaleOverride ? '100% 全额运行' : '50% 灰度模式'}</button>
+            <button type="button" id="satCarryoverBtn" class="px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${saved.carryoverLock ? 'bg-rose-600 text-white border-rose-600' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}">${saved.carryoverLock ? 'CARRYOVER_LOCK: 开启（冻结买单）' : 'CARRYOVER_LOCK: 正常'}</button>
+            <button type="button" id="satResetPeakBtn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold">更新高点 Peak</button>
+            <button type="button" id="satResetPxBtn" class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold">恢复实时参考价</button>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+            ${inp('satIbkrNav', saved.ibkrNavUsd, 1000, 'IBKR 总 NAV (USD, 计息阶梯)', true)}
+            ${inp('satPeakUsd', saved.peakUsd, 500, '卫星高点 Peak (USD)', true)}
+            ${inp('satOtherUs', saved.otherUsAssetsUsd, 1000, '其他美股资产 (USD, 遗产税)', true)}
+            ${inp('satCashStreak', saved.cashStreakDays, 1, '连续持现天数 (SGOV ≥5d)', false)}
+            ${inp('satCooldown', saved.cooldownDaysLeft, 1, 'S/A 冷却剩余天数', false)}
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2 pt-1 border-t border-slate-200">
+            ${inp('satPxQLD', saved.pxOverride.QLD || '', 0.01, `覆盖 QLD 现价 ($${fx(us.px.QLD)})`, false, fx(us.px.QLD))}
+            ${inp('satPxGDE', saved.pxOverride.GDE || '', 0.01, `覆盖 GDE 现价 ($${fx(us.px.GDE)})`, false, fx(us.px.GDE))}
+            ${inp('satPxSGOV', saved.pxOverride.SGOV || '', 0.01, `覆盖 SGOV 现价 ($${fx(us.px.SGOV)})`, false, fx(us.px.SGOV))}
+            ${inp('satPxFX', saved.pxOverride.USDSGD || '', 0.0001, `覆盖 USD/SGD (${fx(us.px.USDSGD, 4)})`, false, fx(us.px.USDSGD, 4))}
+            ${inp('satPxFX5', saved.pxOverride.USDSGD_5D || '', 0.0001, `覆盖 5日 FX (${fx(us.px.USDSGD_5D, 4)})`, false, fx(us.px.USDSGD_5D, 4))}
+          </div>
         </div>
       </details>`;
 
-    const gNum = id => { const e = $(id); return e ? Math.max(0, parseFloat(e.value) || 0) : 0; };
-    const gOpt = id => { const e = $(id); const v = e ? parseFloat(e.value) : NaN; return (v > 0 && isFinite(v)) ? v : null; };
+    const gNum = elId => { const e = $(elId); return e ? Math.max(0, parseFloat(e.value) || 0) : 0; };
+    const gOpt = elId => { const e = $(elId); const v = e ? parseFloat(e.value) : NaN; return (v > 0 && isFinite(v)) ? v : null; };
 
     box.querySelectorAll('input').forEach(el => {
       el.addEventListener('input', () => {
@@ -497,6 +521,22 @@
       });
     });
 
+    $('satActiveSelect').addEventListener('change', e => {
+      saved.activeId = e.target.value;
+      persistSaved(true);
+      renderHeaderAndStatus();
+      updateCockpitDynamic(getActiveSpecAndId().spec);
+    });
+
+    $('satGrayToggle').addEventListener('click', () => {
+      saved.gate4.fullScaleOverride = !saved.gate4.fullScaleOverride;
+      persistSaved(true);
+      renderHeaderAndStatus();
+      $('satGrayToggle').textContent = saved.gate4.fullScaleOverride ? '100% 全额运行' : '50% 灰度模式';
+      $('satGrayToggle').className = `px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${saved.gate4.fullScaleOverride ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}`;
+      updateCockpitDynamic(getActiveSpecAndId().spec);
+    });
+
     $('satSyncLiquidBtn').addEventListener('click', () => {
       if (typeof latestLiquid === 'function') {
         const lq = latestLiquid();
@@ -516,7 +556,7 @@
       if (!lastDecision) return;
       saved.peakUsd = Math.round(lastDecision.current.totalUsd * 100) / 100;
       saved.peakSgd = Math.round(lastDecision.current.totalSgdSpot * 100) / 100;
-      $('satPeakUsd').value = saved.peakUsd;
+      if ($('satPeakUsd')) $('satPeakUsd').value = saved.peakUsd;
       persistSaved(true);
       updateCockpitDynamic(getActiveSpecAndId().spec);
       toast(`已重置卫星历史高点为 ${usd(saved.peakUsd)}`);
@@ -527,7 +567,7 @@
       persistSaved(true);
       const b = $('satCarryoverBtn');
       b.textContent = saved.carryoverLock ? 'CARRYOVER_LOCK: 开启（冻结买单）' : 'CARRYOVER_LOCK: 正常';
-      b.className = `px-2.5 py-1 rounded-lg border text-[11px] font-semibold ${saved.carryoverLock ? 'bg-rose-600 text-white border-rose-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
+      b.className = `px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${saved.carryoverLock ? 'bg-rose-600 text-white border-rose-600' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}`;
       updateCockpitDynamic(getActiveSpecAndId().spec);
     });
 
@@ -540,10 +580,25 @@
     });
   }
 
+  function syncHoldingsInputsInPlace() {
+    if ($('satShQLD')) $('satShQLD').value = saved.sh.QLD;
+    if ($('satShGDE')) $('satShGDE').value = saved.sh.GDE;
+    if ($('satShSGOV')) $('satShSGOV').value = saved.sh.SGOV;
+    if ($('satCashUsd')) $('satCashUsd').value = saved.cashUsd;
+    if ($('satPeakUsd')) $('satPeakUsd').value = saved.peakUsd;
+    const b = $('satCarryoverBtn');
+    if (b) {
+      b.textContent = saved.carryoverLock ? 'CARRYOVER_LOCK: 开启（冻结买单）' : 'CARRYOVER_LOCK: 正常';
+      b.className = `px-2.5 py-1.5 rounded-lg border text-xs font-semibold ${saved.carryoverLock ? 'bg-rose-600 text-white border-rose-600' : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'}`;
+    }
+  }
+
   function updateCockpitDynamic(spec) {
     const us = buildUserStateForEngine();
     const dec = window.SatV2Engine.computeLiveDecision(DATA, IND, RETS, spec, us);
     lastDecision = dec;
+    const lp = $('satLockPill');
+    if (lp) lp.classList.toggle('hidden', !saved.carryoverLock);
     renderHeroSection(dec, spec);
     renderOrderTicketSection(dec);
     renderGate4Panel(dec);
@@ -565,7 +620,7 @@
     };
     const [cls, headline] = themeMap[t.mode] || themeMap.HOLD;
     const wdNames = ['', '周一', '周二', '周三', '周四', '周五', '周六', '周日'];
-    const schedLine = `SGT ${sc.sgtTime} (${sc.inMorningWindow ? '08:00–12:00 推荐下单窗' : '非晨间窗口'}) · 下一执行盘: ${sc.nextSessionDate} (${wdNames[sc.nextSessionWeekday]}) 10:00 ET Adaptive (Patient) Limit`;
+    const schedLine = `SGT ${sc.sgtTime} (${sc.inMorningWindow ? '08:00–12:00 推荐窗' : '非晨间窗'}) · 下盘: ${sc.nextSessionDate} (${wdNames[sc.nextSessionWeekday]}) 10:00 ET Adaptive Limit`;
 
     const tile = (k, v, sub, tone = '') => `
       <div class="rounded-xl bg-slate-50 border border-slate-100 px-3 py-2.5">
@@ -574,10 +629,9 @@
         ${sub ? `<div class="text-[10px] text-slate-500 mt-0.5 leading-snug">${sub}</div>` : ''}
       </div>`;
 
-    const gateTxt = (g, trig, close, ma200) => {
-      if (gate === 'G0') return 'G0 恒开 (无趋势门控)';
-      return `${g ? '多头开仓 (g=1)' : '空头关仓 (g=0)'}${trig ? ` · 临界 $${fx(trig)}` : ''}`;
-    };
+    const gateShort = gate === 'G0'
+      ? `QQQ $${fx(sig.qqqClose)} · GDE $${fx(sig.gdeClose)} · G0 恒开`
+      : `门控 Q:${sig.gQ ? '开' : '关'} ($${fx(sig.qqqClose)}) · G:${sig.gG ? '开' : '关'} ($${fx(sig.gdeClose)})`;
 
     hero.innerHTML = `
       <div class="rounded-xl border ${cls} p-4">
@@ -594,23 +648,19 @@
           </div>
         </div>
         <div class="mt-3 pt-3 border-t border-black/10 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <span>底层真实穿透敞口：<b>美股 ${pct(tgt.equityExp)}</b>（2×QLD + 0.9×GDE）· <b>黄金 ${pct(tgt.goldExp)}</b>（0.9×GDE）· <b>总名义杠杆 ${tgt.grossLev.toFixed(2)}x</b></span>
-          <span>${tgt.inStage1Gray ? `Gate 4 第 ${tgt.weeksActive}/4 周 <b>50% 灰度</b>（满额 QLD ${pct(tgt.rawWQ)} / GDE ${pct(tgt.rawWG)}）· ` : ''}死区 ±${(tgt.deadbandUsed * 100).toFixed(1)}% · ${fam} a=${(a * 100).toFixed(0)}%</span>
+          <span>穿透敞口：<b>美股 ${pct(tgt.equityExp)}</b> · <b>黄金 ${pct(tgt.goldExp)}</b> · <b>总杠杆 ${tgt.grossLev.toFixed(2)}x</b></span>
+          <span>${tgt.inStage1Gray ? `Gate 4 第 ${tgt.weeksActive}/4 周 <b>50% 灰度</b>（满额 ${pct(tgt.rawWQ)}/${pct(tgt.rawWG)}）· ` : ''}死区 ±${(tgt.deadbandUsed * 100).toFixed(1)}% · ${fam} a=${(a * 100).toFixed(0)}%</span>
         </div>
       </div>
 
-      ${sc.staleBizDays > 0 ? `<div class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-900 font-semibold">⚠️ 数据可能滞后 ${sc.staleBizDays} 个交易日（当前 EOD 至 ${dec.asOf}，预期至 ${sc.expectedEodDate}），请点击右上角「刷新实时行情」同步最新美股收盘。</div>` : ''}
-      ${dec.accountRisk.exDivAlert ? `<div class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-900"><b>GDE 近期除息提醒（${dec.accountRisk.exDivAlert.date} 派息 $${dec.accountRisk.exDivAlert.amount.toFixed(3)}/股）：</b>策略按总回报复权价计算信号；若现金分红尚在途（未到 Pay Date），切勿误判除息跌价触发止损或重复补买。</div>` : ''}
+      ${sc.staleBizDays > 0 ? `<div class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-900 font-semibold">⚠️ 数据可能滞后 ${sc.staleBizDays} 个交易日（EOD 至 ${dec.asOf}，预期至 ${sc.expectedEodDate}），可点右上角「刷新实时行情」同步。</div>` : ''}
+      ${dec.accountRisk.exDivAlert ? `<div class="mt-3 rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2 text-xs text-amber-900"><b>GDE 近期除息（${dec.accountRisk.exDivAlert.date} 派 $${dec.accountRisk.exDivAlert.amount.toFixed(3)}/股）：</b>策略按复权净值算信号；未到 Pay Date 前切勿重复计入购买力。</div>` : ''}
 
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 mt-3">
-        ${tile('QQQ 收盘 & 门控', `$${fx(sig.qqqClose)}`, gateTxt(sig.gQ, sig.trigQ), sig.gQ ? 'text-emerald-700' : 'text-rose-700')}
-        ${tile('GDE 收盘 & 门控', `$${fx(sig.gdeClose)}`, gateTxt(sig.gG, sig.trigG), sig.gG ? 'text-emerald-700' : 'text-rose-700')}
-        ${tile('保守波动率包络 σ', `QLD ${pct(sig.sigQ)} · GDE ${pct(sig.sigG)}`, `目标 v_p=${pct(vp, 0)} · max(RV20,RV60)`)}
-        ${tile('60 日相关性 ρ_used', sig.rhoUsed.toFixed(2), `原始 ρ_60=${sig.rho60.toFixed(2)}（危机下限 0.30）`)}
-        ${tile('EFFR & IBKR 现金利率', `${pct(sig.effr, 2)} · 基准 ${pct(sig.benchmarkCash, 2)}`, `预估 IBKR 实得 ${pct(sig.estIbkrCashRate, 2)} · ${sig.sgovEligible ? '满足 SGOV 切换' : `持现 ${sig.cashStreak}/5 日`}`)}
-        ${tile('双币种回撤 (USD / SGD)', `${signedPct(cur.ddUsd)} / ${signedPct(cur.ddSgd)}`, cur.sgdRedFlag ? '⚠️ SGD 回撤突破 −22% 红线，强制复核！' : `监控线 USD −12%/−8% · SGD −22%`, cur.sgdRedFlag || cur.ddUsd <= -0.12 ? 'text-rose-700' : 'text-slate-900')}
-        ${tile('动态滑点估计 (单边)', `QLD ${dec.slippage.sQ_bp}bp · GDE ${dec.slippage.sG_bp}bp`, `GDE RV20=${pct(sig.rv20G || 0)} · 禁裸挂 MOC`)}
-        ${tile('当前持仓净值 (USD / SGD)', `<span data-sensitive="true">${usd(cur.totalUsd)}</span> / <span data-sensitive="true">${sgd(cur.totalSgdSpot)}</span>`, `当前 QLD ${pct(cur.curQ)} · GDE ${pct(cur.curG)} · 储备 ${pct(cur.curC)}`)}
+        ${tile('波动率包络 σ & 相关性', `QLD ${pct(sig.sigQ)} · GDE ${pct(sig.sigG)}`, `v_p=${pct(vp, 0)} · ρ=${sig.rhoUsed.toFixed(2)} · ${gateShort}`)}
+        ${tile('EFFR & IBKR 现金利率', `${pct(sig.effr, 2)} · 基准 ${pct(sig.benchmarkCash, 2)}`, `IBKR 实得 ${pct(sig.estIbkrCashRate, 2)} · ${sig.sgovEligible ? '满足 SGOV 切换' : `持现 ${sig.cashStreak}/5 日`}`)}
+        ${tile('双币种回撤 (USD / SGD)', `${signedPct(cur.ddUsd)} / ${signedPct(cur.ddSgd)}`, cur.sgdRedFlag ? '⚠️ SGD 回撤破 −22% 红线，强制复核！' : '监控线 USD −12%/−8% · SGD −22%', cur.sgdRedFlag || cur.ddUsd <= -0.12 ? 'text-rose-700' : 'text-slate-900')}
+        ${tile('当前持仓净值 & 单边滑点', `<span data-sensitive="true">${usd(cur.totalUsd)}</span> / <span data-sensitive="true">${sgd(cur.totalSgdSpot)}</span>`, `占比 ${pct(cur.curQ)}/${pct(cur.curG)}/${pct(cur.curC)} · 滑点 ${dec.slippage.sQ_bp}/${dec.slippage.sG_bp}bp`)}
       </div>`;
   }
 
@@ -645,10 +695,10 @@
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 mb-4">
         <div class="rounded-xl border ${ar.saTriggered ? 'border-rose-300 bg-rose-50/50' : 'border-slate-200 bg-slate-50/60'} p-3">
           <div class="flex justify-between items-center text-xs font-semibold">
-            <span>总账户占比 S / A（5 日平滑汇率 ${fx(cur.fx5d, 4)}）</span>
-            <span class="num ${ar.saTriggered ? 'text-rose-700' : 'text-slate-800'}" data-sensitive="true">${ar.totalLiquidSgd > 0 ? `${pct(ar.saRatio)} (${sgd(cur.totalSgd5d)} / ${sgd(ar.totalLiquidSgd)})` : '请先填入总流动资产 A'}</span>
+            <span>总账户占比 S / A（5 日平滑 FX ${fx(cur.fx5d, 4)}）</span>
+            <span class="num ${ar.saTriggered ? 'text-rose-700' : 'text-slate-800'}" data-sensitive="true">${ar.totalLiquidSgd > 0 ? `${pct(ar.saRatio)} (${sgd(cur.totalSgd5d)} / ${sgd(ar.totalLiquidSgd)})` : '请填入总流动资产 A'}</span>
           </div>
-          <div class="h-2 rounded-full bg-slate-200 overflow-hidden mt-1.5 relative">
+          <div class="h-2 rounded-full bg-slate-200 overflow-hidden mt-1.5">
             <div class="${saColor} h-full" style="width:${saPct}%"></div>
           </div>
           <div class="text-[11px] mt-1.5 ${ar.saTriggered ? 'text-rose-800 font-semibold' : 'text-slate-600'}">
@@ -667,7 +717,7 @@
             <div class="${usColor} h-full" style="width:${ar.estatePct}%"></div>
           </div>
           <div class="text-[11px] mt-1.5 ${ar.usSitusUsd >= 60000 ? 'text-rose-700 font-semibold' : 'text-slate-600'}">
-            ${ar.usSitusUsd >= 60000 ? '⚠️ 已超 $60k 美国资产免税线（QLD/GDE/SGOV 均为美国注册 ETF），超额部分面临美国遗产税，请评估个人仓位规模与对冲。' : (ar.usSitusUsd >= 55000 ? '接近 $60k 红线，注意总美股资产规模。' : '低于 $60k 红线；前 $10k 闲置美元 IBKR 不计息，NAV < $100k 按比例打折。')}
+            ${ar.usSitusUsd >= 60000 ? '⚠️ 已超 $60k 美国资产免税线（QLD/GDE/SGOV 均为美国注册 ETF），请评估仓位规模与对冲。' : (ar.usSitusUsd >= 55000 ? '接近 $60k 红线，注意总美股资产规模。' : '低于 $60k 红线；前 $10k 闲置美元 IBKR 不计息，NAV < $100k 按比例打折。')}
           </div>
         </div>
       </div>
@@ -685,7 +735,7 @@
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mt-3 text-xs">
         <div class="text-slate-600">
           预估成交滑点 <b class="num" data-sensitive="true">${usd(ord.estCostUsd)}</b> ·
-          成交后现金安全垫 <b class="num text-emerald-700" data-sensitive="true">${usd(ord.postCashUsd)} (${pct(ord.postCashPct, 2)})</b>（保证 ≥ 0 无透支）
+          成交后现金垫 <b class="num text-emerald-700" data-sensitive="true">${usd(ord.postCashUsd)} (${pct(ord.postCashPct, 2)})</b>（保证 ≥ 0）
         </div>
         <div class="flex flex-wrap gap-2">
           <button type="button" id="satCopyTicketBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-semibold hover:bg-slate-800">一键复制 IBKR 挂单清单</button>
@@ -712,7 +762,7 @@
       if (cur.totalSgdSpot > saved.peakSgd) saved.peakSgd = Math.round(cur.totalSgdSpot * 100) / 100;
       if (dec.triggers.mode === 'CARRYOVER_LOCK') saved.carryoverLock = false;
       persistSaved(true);
-      renderHoldingsForm(buildUserStateForEngine());
+      syncHoldingsInputsInPlace();
       updateCockpitDynamic(getActiveSpecAndId().spec);
       toast('已按预估成交更新持仓股数与现金安全垫');
     });
@@ -771,15 +821,19 @@
     });
   }
 
-  // ==================== SUB-TAB 2: 交互回测 & 三条新增压力路径 ====================
+  // ==================== SUB-TAB 2: 回测与审计 ====================
   function renderBacktestView() {
     const view = $('satSubView');
     if (!view || !DATA) return;
     const E = window.SatV2Engine;
     if (!ui.btCandId) ui.btCandId = DATA.audit.gate3.active_id;
 
+    const a = DATA.audit, g1 = a.gate1, g2 = a.gate2, g3 = a.gate3, g4 = a.gate4;
+    const ch = g2.champion;
+    const sp = a.stress_paths;
+
     const quickPicks = [
-      [DATA.audit.gate3.active_id, `${DATA.audit.gate3.active_id} (冠军)`],
+      [g3.active_id, `${g3.active_id} (冠军)`],
       ['F2_35_v14_G0', 'F2 协方差控波'],
       ['F3_v18_G2', 'F3 零参预算'],
       ['F0S_FALLBACK', '结构保底 35/40/25'],
@@ -802,54 +856,183 @@
       ['sgov', 'SGOV 5日验证轨'],
       ['zero', '0% 现金下界']
     ];
+    const fams = ['ALL', 'F0-Static', 'F0-Trend', 'F1', 'F2', 'F3'];
+    let rows = a.candidates.slice();
+    if (ui.auditFam !== 'ALL') rows = rows.filter(r => r.family === ui.auditFam);
+    if (ui.auditPassOnly) rows = rows.filter(r => r.stage1_pass);
+    const sortMap = {
+      s_final: (x, y) => y.s_final - x.s_final,
+      q25: (x, y) => y.q25 - x.q25,
+      rob_sharpe: (x, y) => y.rob_sharpe - x.rob_sharpe,
+      cagr: (x, y) => y.cagr - x.cagr,
+      mdd_usd: (x, y) => x.mdd_usd - y.mdd_usd,
+      cdar95: (x, y) => x.cdar95 - y.cdar95,
+      track2a_mdd: (x, y) => x.track2a_mdd - y.track2a_mdd,
+      track2b_mdd: (x, y) => x.track2b_mdd - y.track2b_mdd
+    };
+    rows.sort(sortMap[ui.auditSort] || sortMap.s_final);
 
     view.innerHTML = `
-      <div class="card-surface p-4 sm:p-6 space-y-3">
+      <div id="satBtCard" class="card-surface p-4 sm:p-6 space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <h3 class="font-bold text-slate-900 text-base">双轨交互回测（真实 T+1 次日 10:00 ET 开盘 · 严禁未来函数）</h3>
+          <h3 class="font-bold text-slate-900 text-base">双轨交互回测（真实 T+1 10:00 ET 开盘 · 严禁未来函数）</h3>
           <select id="satBtSelect" class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold bg-white max-w-full">
-            ${DATA.audit.candidates.map(r => `<option value="${esc(r.id)}" ${ui.btCandId === r.id ? 'selected' : ''}>${esc(r.id)} (${r.family} · S=${r.s_final.toFixed(3)})</option>`).join('')}
+            ${a.candidates.map(r => `<option value="${esc(r.id)}" ${ui.btCandId === r.id ? 'selected' : ''}>${esc(r.id)} (${r.family} · S=${r.s_final.toFixed(3)})</option>`).join('')}
             <option value="F0S_FALLBACK" ${ui.btCandId === 'F0S_FALLBACK' ? 'selected' : ''}>F0S_FALLBACK (结构性低杠杆 35/40/25)</option>
           </select>
         </div>
+
         <div class="flex gap-1.5 overflow-x-auto pb-1">
           ${quickPicks.map(([id, lbl]) => `<button type="button" data-bt-id="${id}" class="satBtPick shrink-0 px-2.5 py-1 rounded-lg border text-xs font-semibold ${ui.btCandId === id ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700'}">${lbl}</button>`).join('')}
         </div>
+
         <div class="flex flex-wrap gap-1.5">
           ${tracks.map(([k, lbl]) => `<button type="button" data-bt-trk="${k}" class="satBtTrk px-2.5 py-1 rounded-lg border text-xs ${ui.btTrack === k ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700'}">${lbl}</button>`).join('')}
-          <span class="w-px bg-slate-200 mx-0.5 hidden sm:inline"></span>
-          ${costs.map(([k, lbl]) => `<button type="button" data-bt-cst="${k}" class="satBtCst px-2.5 py-1 rounded-lg border text-xs ${ui.btCost === k ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700'}">${lbl}</button>`).join('')}
-        </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          ${cashTracks.map(([k, lbl]) => `<button type="button" data-bt-csh="${k}" class="satBtCsh px-2.5 py-1 rounded-lg border text-xs ${ui.btCash === k ? 'bg-sky-700 text-white border-sky-700' : 'border-slate-200 text-slate-700'}">${lbl}</button>`).join('')}
-          <button type="button" id="satBtAsymBtn" class="px-2.5 py-1 rounded-lg border text-xs ${ui.btAsym ? 'bg-amber-600 text-white border-amber-600' : 'border-slate-200 text-slate-700'}">${ui.btAsym ? '波动率: 快升慢降平滑(6/30d)消融' : '波动率: max(RV20,RV60)主网格'}</button>
         </div>
 
-        <div id="satBtKpis" class="grid grid-cols-2 lg:grid-cols-6 gap-2.5 pt-2"></div>
+        <details id="satBtAdvDetails" ${ui.btAdvOpen ? 'open' : ''} class="rounded-xl border border-slate-200 bg-slate-50/60 px-3 py-2">
+          <summary class="text-xs font-semibold text-slate-700 cursor-pointer select-none">回测成本 / 现金口径 / 波动率消融设置（当前：${esc(costs.find(c => c[0] === ui.btCost)[1])} · ${esc(cashTracks.find(c => c[0] === ui.btCash)[1])}）</summary>
+          <div class="mt-2.5 space-y-2">
+            <div class="flex flex-wrap gap-1.5">
+              ${costs.map(([k, lbl]) => `<button type="button" data-bt-cst="${k}" class="satBtCst px-2.5 py-1 rounded-lg border text-xs ${ui.btCost === k ? 'bg-slate-900 text-white border-slate-900' : 'bg-white border-slate-200 text-slate-700'}">${lbl}</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${cashTracks.map(([k, lbl]) => `<button type="button" data-bt-csh="${k}" class="satBtCsh px-2.5 py-1 rounded-lg border text-xs ${ui.btCash === k ? 'bg-sky-700 text-white border-sky-700' : 'bg-white border-slate-200 text-slate-700'}">${lbl}</button>`).join('')}
+              <button type="button" id="satBtAsymBtn" class="px-2.5 py-1 rounded-lg border text-xs ${ui.btAsym ? 'bg-amber-600 text-white border-amber-600' : 'bg-white border-slate-200 text-slate-700'}">${ui.btAsym ? '波动率: 快升慢降平滑(6/30d)消融' : '波动率: max(RV20,RV60)主网格'}</button>
+            </div>
+          </div>
+        </details>
 
-        <div class="pt-2">
+        <div id="satBtKpis" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5 pt-1"></div>
+
+        <div class="pt-1">
           <div class="flex items-center justify-between mb-1">
             <span class="text-xs font-semibold text-slate-600">净值曲线（USD vs SGD vs 50/50 静态基准，起点 = 1）</span>
             <button type="button" id="satLogBtn" class="text-[11px] px-2 py-1 rounded-md border border-slate-200 text-slate-600">${ui.btLog ? '对数坐标' : '线性坐标'}</button>
           </div>
           <div class="relative h-60 sm:h-72"><canvas id="satEqChart"></canvas></div>
         </div>
-        <div class="pt-2">
+        <div class="pt-1">
           <span class="text-xs font-semibold text-slate-600">双币种回撤曲线（USD −20% 底线 · SGD −22% 红线）</span>
           <div class="relative h-40 sm:h-48"><canvas id="satDdChart"></canvas></div>
         </div>
       </div>
 
-      <div class="card-surface p-4 sm:p-6">
-        <h3 class="font-bold text-slate-900 text-base">v2.0 新增三条实战压力测试路径</h3>
-        <p class="text-xs text-slate-500 mt-1">覆盖非进攻仓阴跌引发 S/A 膨胀、股债金同步暴跌 + 80bp 流动性冲击 + CARRYOVER_LOCK、USD/SGD 贬值叠加策略回撤。</p>
-        <div id="satStressGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3 mt-3"></div>
+      <div class="card-surface p-4 sm:p-5">
+        <div class="text-xs font-bold text-slate-900 mb-2.5">四闸门晋级决策树摘要（Go / Revise / Fallback）</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+            <div class="flex justify-between items-center font-bold text-emerald-900"><span>Gate 1 · 数学与数据验真</span><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">PASS</span></div>
+            <p class="mt-1 text-[11px] text-emerald-900/90">${g1.checks.map(c => esc(c.name)).join(' · ')}</p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+            <div class="flex justify-between items-center font-bold text-emerald-900"><span>Gate 2 · 轨道 1 高原优胜</span><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">${esc(g2.status)}</span></div>
+            <p class="mt-1 text-[11px] text-emerald-900/90">冠军 <b>${esc(g2.champion_id)}</b> (S=${ch.s_final.toFixed(3)}, Q25=${ch.q25.toFixed(3)}) · 领先最优 F0 +${g2.lead_over_f0.toFixed(3)} · 通过 ${g2.stage1_passed}/${g2.total_candidates}</p>
+          </div>
+          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
+            <div class="flex justify-between items-center font-bold text-emerald-900"><span>Gate 3 · 轨道 2 熊市压力</span><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">${esc(g3.verdict)}</span></div>
+            <p class="mt-1 text-[11px] text-emerald-900/90">2022 MDD <b>${pct(g3.champ_t2a_mdd)}</b>（−${pct(g3.champ_t2a_red, 0)}）· 18–22 代理 <b>${pct(g3.champ_t2b_mdd)}</b>（−${pct(g3.champ_t2b_red, 0)}）</p>
+          </div>
+          <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
+            <div class="flex justify-between items-center font-bold text-sky-900"><span>Gate 4 · 90 天实盘灰度</span><span class="px-1.5 py-0.5 rounded bg-sky-700 text-white text-[10px]">ACTIVE</span></div>
+            <p class="mt-1 text-[11px] text-sky-900/90">前 ${g4.stage1_weeks} 周 <b>${pct(g4.stage1_scale, 0)}</b> 试跑；GDE 滑点 ≤${g4.gde_slip_threshold_bp}bp → 100%，否则死区扩至 7.5%</p>
+          </div>
+        </div>
       </div>
 
-      <div class="card-surface p-4 sm:p-6">
-        <h3 class="font-bold text-slate-900 text-base">逐年自然年收益对比（USD / SGD vs 50/50 静态）</h3>
-        <div id="satHeat" class="mt-2 overflow-x-auto"></div>
-      </div>`;
+      <details id="satAuditDetails" ${ui.auditOpen ? 'open' : ''} class="card-surface p-4 sm:p-6">
+        <summary class="cursor-pointer font-bold text-slate-900 text-sm select-none">完整审计细节：3 条实战压力路径 · DSR/PBO · 现金消融 · 逐年收益 · 48 候选全表（点行切换回测）</summary>
+        <div class="mt-4 space-y-5">
+          <div>
+            <h4 class="font-bold text-slate-900 text-sm mb-2">v2.0 新增三条实战压力测试路径</h4>
+            <div id="satStressGrid" class="grid grid-cols-1 lg:grid-cols-3 gap-3">
+              <div class="rounded-xl border border-slate-200 p-3 text-xs space-y-1">
+                <div class="font-bold text-slate-900">${esc(sp.path1.title)}</div>
+                <p class="text-slate-600">旧版留池内：<b class="text-rose-700">S/A 升至 ${pct(sp.path1.old_bug_final_sa)}</b>；v2.0 物理划出 <b>${sp.path1.v2_transfer_count} 次</b>（${sgd(sp.path1.v2_total_transferred_sgd)}），年末稳在 <b class="text-emerald-700">${pct(sp.path1.v2_final_sa)}</b>。</p>
+              </div>
+              <div class="rounded-xl border border-slate-200 p-3 text-xs space-y-1">
+                <div class="font-bold text-slate-900">${esc(sp.path2.title)}</div>
+                <p class="text-slate-600">Day 1 触发熔断减仓至 ${pct(sp.path2.day1_post_lock.wQ)} 并进入 <b>CARRYOVER_LOCK</b>；Day 2 80bp 出清零负现金；全历史 80bp Track 1 MDD <b class="text-emerald-700">${pct(sp.path2.hist_80bp_gde.track1_mdd)}</b>。</p>
+              </div>
+              <div class="rounded-xl border border-slate-200 p-3 text-xs space-y-1">
+                <div class="font-bold text-slate-900">${esc(sp.path3.title)}</div>
+                <p class="text-slate-600">FX −10% 叠加策略 −15% 合成 SGD 回撤 <b class="text-rose-700">−${pct(sp.path3.combined_sgd_mdd)}</b>（破 −22% 红线）；冠军 2022 实盘 USD ${pct(sp.path3.historical_dual_ccy.champion_track2a.usd)} / SGD ${pct(sp.path3.historical_dual_ccy.champion_track2a.sgd)}。</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="rounded-xl border border-slate-200 p-3.5 text-xs space-y-2">
+              <div class="font-bold text-slate-900">多重检验（DSR N_eff=${a.dsr.n_eff} &amp; CSCV PBO）</div>
+              <div class="grid grid-cols-2 gap-2">
+                <div class="rounded-lg bg-slate-50 p-2"><div class="text-slate-500">冠军 DSR</div><div class="font-extrabold num text-sm text-emerald-700">${(a.dsr.dsr * 100).toFixed(1)}%</div><div class="text-[10px] text-slate-400">SR ${a.dsr.sr_annual.toFixed(3)} vs SR₀ ${a.dsr.sr0_annual.toFixed(3)}</div></div>
+                <div class="rounded-lg bg-slate-50 p-2"><div class="text-slate-500">冠军 CSCV 样本外分位</div><div class="font-extrabold num text-sm text-slate-900">${pct(a.pbo.champ_avg_oos_pct, 1)}</div><div class="text-[10px] text-slate-400">924 切分 · 全网格 PBO ${pct(a.pbo.pbo, 1)}</div></div>
+              </div>
+            </div>
+            <div class="rounded-xl border border-slate-200 p-3.5 text-xs space-y-2">
+              <div class="font-bold text-slate-900">现金同源校验 &amp; 波动率消融（${esc(a.ablation.champion_id)}）</div>
+              <div class="overflow-x-auto">
+                <table class="w-full text-[11px] num">
+                  <thead><tr class="text-slate-500 text-left border-b border-slate-100"><th class="py-1">策略</th><th>EFFR-50bp</th><th>SGOV 5日</th><th>0% 同源</th><th>旧错配惩罚</th></tr></thead>
+                  <tbody>
+                    ${Object.values(a.cash_tracks).map(ct => `<tr class="border-b border-slate-50"><td class="py-1 font-semibold">${esc(ct.id)}</td><td>${ct.effr_same.sharpe.toFixed(3)}</td><td>${ct.sgov_5d.sharpe.toFixed(3)}</td><td>${ct.zero_same.sharpe.toFixed(3)}</td><td class="text-rose-700 font-bold">${ct.legacy_flaw_zero_vs_effr.penalty.toFixed(3)}</td></tr>`).join('')}
+                  </tbody>
+                </table>
+              </div>
+              <div class="text-[11px] text-slate-600">主包络 max(RV20,RV60) Sharpe <b>${a.ablation.main_max_rv20_rv60.t1_sharpe.toFixed(3)}</b>（暴露 ${pct(a.ablation.main_max_rv20_rv60.t1_exp, 0)}）；快升慢降平滑 Sharpe ${a.ablation.asym_ewma_6u_30d.t1_sharpe.toFixed(3)}（暴露 ${pct(a.ablation.asym_ewma_6u_30d.t1_exp, 0)}）。</div>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="font-bold text-slate-900 text-sm mb-2">逐自然年收益对比（USD / SGD vs 50/50 静态）</h4>
+            <div id="satHeat" class="overflow-x-auto"></div>
+          </div>
+
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2">
+              <h4 class="font-bold text-slate-900 text-sm">48 正交候选全景审计表（点击任意行切换回测曲线）</h4>
+              <div class="flex flex-wrap items-center gap-1.5">
+                ${fams.map(f => `<button type="button" data-afam="${f}" class="satAFam px-2 py-1 rounded border text-[11px] font-semibold ${ui.auditFam === f ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700'}">${f}</button>`).join('')}
+                <button type="button" id="satAPassBtn" class="px-2 py-1 rounded border text-[11px] font-semibold ${ui.auditPassOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700'}">仅看通过</button>
+                <select id="satASort" class="rounded border border-slate-200 px-2 py-1 text-[11px] bg-white">
+                  ${[['s_final', '按 S_final 降序'], ['q25', '按 Q25 降序'], ['rob_sharpe', '按稳健 Sharpe'], ['cagr', '按 CAGR'], ['mdd_usd', '按 MDD 升序'], ['cdar95', '按 CDaR95 升序'], ['track2a_mdd', '按 2022 MDD'], ['track2b_mdd', '按 18-22 MDD']].map(([k, l]) => `<option value="${k}" ${ui.auditSort === k ? 'selected' : ''}>${l}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs num">
+                <thead><tr class="text-[11px] text-slate-500 text-left border-b border-slate-200">
+                  <th class="py-2 pr-2">候选 ID</th><th class="pr-2">家族</th><th class="pr-2">阶段1</th>
+                  <th class="pr-2">CAGR</th><th class="pr-2">MDD(Max)</th><th class="pr-2">CDaR95</th>
+                  <th class="pr-2">RobSh</th><th class="pr-2">Q25</th><th class="pr-2">SD</th><th class="pr-2">τ</th><th class="pr-2">S_final</th>
+                  <th class="pr-2">2022 MDD</th><th class="pr-2">18-22 MDD</th><th>暴露</th>
+                </tr></thead>
+                <tbody>
+                  ${rows.map(r => {
+                    const isChamp = r.id === g2.champion_id;
+                    return `<tr data-jump-id="${esc(r.id)}" class="satARow cursor-pointer border-b border-slate-100 hover:bg-emerald-50/50 ${isChamp ? 'bg-emerald-50/70 font-semibold' : ''}">
+                      <td class="py-1.5 pr-2 font-bold text-slate-900">${esc(r.id)}${isChamp ? ' ★' : ''}</td>
+                      <td class="pr-2 text-slate-600">${esc(r.family)}</td>
+                      <td class="pr-2">${r.stage1_pass ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">通过</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]">淘汰</span>'}</td>
+                      <td class="pr-2">${pct(r.cagr)}</td>
+                      <td class="pr-2 ${r.mdd_usd > 0.20 ? 'text-rose-700' : ''}">${pct(r.mdd_usd)}</td>
+                      <td class="pr-2 ${r.cdar95 > 0.18 ? 'text-rose-700' : ''}">${pct(r.cdar95)}</td>
+                      <td class="pr-2">${r.rob_sharpe.toFixed(3)}</td>
+                      <td class="pr-2">${r.q25.toFixed(3)}</td>
+                      <td class="pr-2 ${r.nb_sd > 0.25 ? 'text-rose-700' : ''}">${r.nb_sd.toFixed(3)}</td>
+                      <td class="pr-2">${r.tau.toFixed(2)}</td>
+                      <td class="pr-2 font-bold">${r.s_final.toFixed(3)}</td>
+                      <td class="pr-2">${pct(r.track2a_mdd)}</td>
+                      <td class="pr-2">${pct(r.track2b_mdd)}</td>
+                      <td>${pct(r.avg_exp, 0)}</td>
+                    </tr>`;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </details>`;
 
     const meta = DATA.meta, dates = DATA.series.d;
     const row = getCandidateRow(ui.btCandId) || DATA.audit.gate2.champion;
@@ -884,13 +1067,10 @@
     $('satBtKpis').innerHTML = [
       kpi('年化 CAGR (USD / SGD)', `${pct(res.cagr)} / ${pct(res.cagrSgd)}`, 'text-emerald-700', `50/50 静态 ${pct(bench.cagr)}`),
       kpi('最大回撤 (USD / SGD)', `${pct(res.mdd)} / ${pct(res.mddSgd)}`, sgdRed || res.mdd > 0.20 ? 'text-rose-700' : 'text-slate-900', `50/50 静态 ${pct(bench.mdd)}${sgdRed ? ' · 超 SGD -22%!' : ''}`),
-      kpi('条件尾部 CDaR 95%', pct(res.cdar95), res.cdar95 <= 0.18 ? 'text-emerald-700' : 'text-rose-700', `50/50 静态 ${pct(bench.cdar95)}`),
-      kpi('同源夏普 Sharpe', res.sharpe.toFixed(3), '', `50/50 静态 ${bench.sharpe.toFixed(3)}`),
-      kpi('平均风险暴露 / 储备', `${pct(res.avgExp, 0)} / ${pct(1 - res.avgExp, 0)}`, '', `50/50 静态 100%`),
-      kpi('年均换手 / 负现金', `${res.tradesYr.toFixed(1)} 次 / ${res.negCash} 日`, res.negCash === 0 ? 'text-emerald-700' : 'text-rose-700', `CARRYOVER 事件 ${res.carryoverEvents} 次`)
+      kpi('同源 Sharpe / CDaR 95%', `${res.sharpe.toFixed(3)} / ${pct(res.cdar95)}`, res.cdar95 <= 0.18 ? 'text-emerald-700' : 'text-rose-700', `50/50 静态 ${bench.sharpe.toFixed(3)} / ${pct(bench.cdar95)}`),
+      kpi('平均暴露 / 换手与负现金', `${pct(res.avgExp, 0)} · ${res.tradesYr.toFixed(1)}次/年`, res.negCash === 0 ? 'text-emerald-700' : 'text-rose-700', `负现金 ${res.negCash} 日 · CARRYOVER ${res.carryoverEvents} 次`)
     ].join('');
 
-    // Charts
     const len = res.eqUsd.length;
     const step = Math.max(1, Math.ceil(len / 900));
     const idxs = [];
@@ -933,26 +1113,7 @@
       options: Object.assign({}, baseOpt, { scales: { x: baseOpt.scales.x, y: { ticks: { font: { size: 10 }, callback: v => v + '%' } } } })
     });
 
-    // 3 New Stress Paths
-    const sp = DATA.audit.stress_paths;
-    $('satStressGrid').innerHTML = `
-      <div class="rounded-xl border border-slate-200 p-3.5 text-xs space-y-1.5">
-        <div class="font-bold text-slate-900">${esc(sp.path1.title)}</div>
-        <p class="text-slate-600">旧版在 S 池内转现金储备：<b class="text-rose-700">S/A 升至 ${pct(sp.path1.old_bug_final_sa)}</b>（最高 ${pct(sp.path1.old_bug_max_sa)}，占比失控）。</p>
-        <p class="text-slate-600">v2.0 物理划出至非进攻仓 A−S（T+2 结算 + 20 日冷却）：执行 <b>${sp.path1.v2_transfer_count} 次划出</b>（合计 ${sgd(sp.path1.v2_total_transferred_sgd)}），年末 S/A 稳在 <b class="text-emerald-700">${pct(sp.path1.v2_final_sa)}</b>。</p>
-      </div>
-      <div class="rounded-xl border border-slate-200 p-3.5 text-xs space-y-1.5">
-        <div class="font-bold text-slate-900">${esc(sp.path2.title)}</div>
-        <p class="text-slate-600">Day 1 双杀日（QLD −12%, GDE −7%, GDE 零成交）触发熔断：立即卖出 QLD 降至 ${pct(sp.path2.day1_post_lock.wQ)}，进入 <b>CARRYOVER_LOCK 冻结买单</b>。</p>
-        <p class="text-slate-600">Day 2 按 80bp 极端滑点出清 GDE 至 ${pct(sp.path2.day2_clear_80bp.wG)}，<b>零负现金</b>；全历史 80bp 压测 Track 1 MDD <b class="text-emerald-700">${pct(sp.path2.hist_80bp_gde.track1_mdd)}</b> / 2022 ${pct(sp.path2.hist_80bp_gde.track2a_mdd)}。</p>
-      </div>
-      <div class="rounded-xl border border-slate-200 p-3.5 text-xs space-y-1.5">
-        <div class="font-bold text-slate-900">${esc(sp.path3.title)}</div>
-        <p class="text-slate-600">USD/SGD −10% 叠加 USD −15% 策略回撤：合成 SGD 回撤 <b class="text-rose-700">−${pct(sp.path3.combined_sgd_mdd)}</b>（触发 −22% 红标复核线）。</p>
-        <p class="text-slate-600">历史真实双币种 MDD（冠军）：Track 1 ${pct(sp.path3.historical_dual_ccy.champion_track1.usd)} / <b>SGD ${pct(sp.path3.historical_dual_ccy.champion_track1.sgd)}</b> · 2022 ${pct(sp.path3.historical_dual_ccy.champion_track2a.usd)} / <b>SGD ${pct(sp.path3.historical_dual_ccy.champion_track2a.sgd)}</b>。</p>
-      </div>`;
-
-    // Natural-year heatmap (USD & SGD vs 50/50)
+    // Natural-year heatmap
     const yrsU = {}, yrsS = {}, yrsB = {};
     for (let i = 1; i < res.dates.length; i++) {
       const y = res.dates[i].slice(0, 4);
@@ -972,6 +1133,9 @@
           return `<td class="text-center rounded px-2 py-1.5" style="background:${bg(v)}">${(v * 100).toFixed(1)}%</td>`;
         }).join('')}</tr>`).join('')}</tbody></table>`;
 
+    $('satBtAdvDetails').addEventListener('toggle', e => { ui.btAdvOpen = e.target.open; });
+    $('satAuditDetails').addEventListener('toggle', e => { ui.auditOpen = e.target.open; });
+
     $('satBtSelect').addEventListener('change', e => { ui.btCandId = e.target.value; renderBacktestView(); });
     $('satLogBtn').addEventListener('click', () => { ui.btLog = !ui.btLog; renderBacktestView(); });
     $('satBtAsymBtn').addEventListener('click', () => { ui.btAsym = !ui.btAsym; renderBacktestView(); });
@@ -979,198 +1143,20 @@
     view.querySelectorAll('.satBtTrk').forEach(b => b.addEventListener('click', () => { ui.btTrack = b.dataset.btTrk; renderBacktestView(); }));
     view.querySelectorAll('.satBtCst').forEach(b => b.addEventListener('click', () => { ui.btCost = b.dataset.btCst; renderBacktestView(); }));
     view.querySelectorAll('.satBtCsh').forEach(b => b.addEventListener('click', () => { ui.btCash = b.dataset.btCsh; renderBacktestView(); }));
-  }
 
-  // ==================== SUB-TAB 3: 48 候选审计 & 四闸门 ====================
-  function renderAuditView() {
-    const view = $('satSubView');
-    if (!view || !DATA) return;
-    const a = DATA.audit, g1 = a.gate1, g2 = a.gate2, g3 = a.gate3, g4 = a.gate4;
-    const ch = g2.champion;
-
-    const fams = ['ALL', 'F0-Static', 'F0-Trend', 'F1', 'F2', 'F3'];
-    let rows = a.candidates.slice();
-    if (ui.auditFam !== 'ALL') rows = rows.filter(r => r.family === ui.auditFam);
-    if (ui.auditPassOnly) rows = rows.filter(r => r.stage1_pass);
-    const sortMap = {
-      s_final: (x, y) => y.s_final - x.s_final,
-      q25: (x, y) => y.q25 - x.q25,
-      rob_sharpe: (x, y) => y.rob_sharpe - x.rob_sharpe,
-      cagr: (x, y) => y.cagr - x.cagr,
-      mdd_usd: (x, y) => x.mdd_usd - y.mdd_usd,
-      cdar95: (x, y) => x.cdar95 - y.cdar95,
-      track2a_mdd: (x, y) => x.track2a_mdd - y.track2a_mdd,
-      track2b_mdd: (x, y) => x.track2b_mdd - y.track2b_mdd
-    };
-    rows.sort(sortMap[ui.auditSort] || sortMap.s_final);
-
-    view.innerHTML = `
-      <div class="card-surface p-4 sm:p-6">
-        <h3 class="font-bold text-slate-900 text-base">四闸门晋级决策树（Go / Revise / Fallback）</h3>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-3 text-xs">
-          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-            <div class="flex justify-between items-center font-bold text-emerald-900"><span>Gate 1 · 数学与数据验真</span><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">PASS</span></div>
-            <ul class="mt-2 space-y-1 text-emerald-900/90">${g1.checks.map(c => `<li>✓ ${esc(c.name)}</li>`).join('')}</ul>
-          </div>
-          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-            <div class="flex justify-between items-center font-bold text-emerald-900"><span>Gate 2 · 轨道 1 高原优胜</span><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">${esc(g2.status)}</span></div>
-            <div class="mt-2 space-y-1 text-emerald-900/90">
-              <div>阶段一通过：<b>${g2.stage1_passed} / ${g2.total_candidates}</b>（零 λ 硬约束）</div>
-              <div>冠军：<b>${esc(g2.champion_id)}</b> (S=${ch.s_final.toFixed(3)}, Q25=${ch.q25.toFixed(3)}, SD=${ch.nb_sd.toFixed(3)})</div>
-              <div>领先最优 F0 趋势基线 (${esc(g2.best_f0_id)})：<b>+${g2.lead_over_f0.toFixed(3)}</b> (≥ 0.08)</div>
-              <div>预注册备选：<b>${esc(g2.sibling.id)}</b></div>
-            </div>
-          </div>
-          <div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3">
-            <div class="flex justify-between items-center font-bold text-emerald-900"><span>Gate 3 · 轨道 2 熊市压力门</span><span class="px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px]">${esc(g3.verdict)}</span></div>
-            <div class="mt-2 space-y-1 text-emerald-900/90">
-              <div>2022 实盘 MDD：<b>${pct(g3.champ_t2a_mdd)}</b> ≤ 26%（较 50/50 ${pct(g3.f0s_50_t2a_mdd)} 削减 <b>${pct(g3.champ_t2a_red, 0)}</b>）</div>
-              <div>2018–22 代理 MDD：<b>${pct(g3.champ_t2b_mdd)}</b> ≤ 30%（较 50/50 ${pct(g3.f0s_50_t2b_mdd)} 削减 <b>${pct(g3.champ_t2b_red, 0)}</b>）</div>
-              <div>GDE 代理追踪：年偏 ${signedPct(DATA.meta.proxy_diag.ann_bias, 2)} · TE ${pct(DATA.meta.proxy_diag.tracking_error)}</div>
-            </div>
-          </div>
-          <div class="rounded-xl border border-sky-200 bg-sky-50/60 p-3">
-            <div class="flex justify-between items-center font-bold text-sky-900"><span>Gate 4 · 90 天实盘灰度</span><span class="px-1.5 py-0.5 rounded bg-sky-700 text-white text-[10px]">ACTIVE</span></div>
-            <div class="mt-2 space-y-1 text-sky-900/90">
-              <div>前 ${g4.stage1_weeks} 周按 <b>${pct(g4.stage1_scale, 0)}</b> 规模试运行</div>
-              <div>监控新加坡晨间挂单依从性与 GDE 滑点</div>
-              <div>4 周均值 ≤ ${g4.gde_slip_threshold_bp}bp → 升至 100%；> ${g4.gde_slip_threshold_bp}bp → 死区扩至 7.5%</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <div class="card-surface p-4 sm:p-5 text-xs space-y-2">
-          <h3 class="font-bold text-slate-900 text-sm">多重检验与统计校验（DSR 保守分母 N_eff = ${a.dsr.n_eff} & CSCV PBO）</h3>
-          <div class="grid grid-cols-2 gap-2">
-            <div class="rounded-lg bg-slate-50 p-2.5"><div class="text-slate-500">冠军 DSR (N_eff=174)</div><div class="font-extrabold num text-base text-emerald-700">${(a.dsr.dsr * 100).toFixed(1)}%</div><div class="text-[10px] text-slate-400">SR ${a.dsr.sr_annual.toFixed(3)} vs SR₀ ${a.dsr.sr0_annual.toFixed(3)} (SE ${a.dsr.se_annual.toFixed(3)})</div></div>
-            <div class="rounded-lg bg-slate-50 p-2.5"><div class="text-slate-500">冠军 CSCV 样本外分位</div><div class="font-extrabold num text-base text-slate-900">${pct(a.pbo.champ_avg_oos_pct, 1)}</div><div class="text-[10px] text-slate-400">924 次切分 · 全 48 原始 Sharpe PBO ${pct(a.pbo.pbo, 1)}</div></div>
-          </div>
-          <p class="text-[11px] text-slate-600 leading-relaxed">注：全 48 候选中包含高风险静态杠杆（F0S_GDE/F0S_QLD，MDD 35%–42%），按纯样本内高 Sharpe 选参会在样本外回撤集中段溃败（PBO 87.9%）；经 Stage 1 尾部过滤 + 邻域下四分位 Q25 + Occam 简约筛选的冠军在 924 次样本外切分均居前 25%（74.7%）。</p>
-        </div>
-
-        <div class="card-surface p-4 sm:p-5 text-xs space-y-2">
-          <h3 class="font-bold text-slate-900 text-sm">现金口径同源验证 & 单变量波动率消融</h3>
-          <div class="overflow-x-auto">
-            <table class="w-full text-[11px] num">
-              <thead><tr class="text-slate-500 text-left border-b border-slate-100"><th class="py-1">策略</th><th>EFFR-50bp</th><th>SGOV 5日</th><th>0% 同源</th><th>旧错配惩罚</th></tr></thead>
-              <tbody>
-                ${Object.values(a.cash_tracks).map(ct => `<tr class="border-b border-slate-50"><td class="py-1 font-semibold">${esc(ct.id)}</td><td>${ct.effr_same.sharpe.toFixed(3)}</td><td>${ct.sgov_5d.sharpe.toFixed(3)}</td><td>${ct.zero_same.sharpe.toFixed(3)}</td><td class="text-rose-700 font-bold">${ct.legacy_flaw_zero_vs_effr.penalty.toFixed(3)}</td></tr>`).join('')}
-              </tbody>
-            </table>
-          </div>
-          <div class="text-[11px] text-slate-600">
-            单变量消融（${esc(a.ablation.champion_id)}）：主包络 max(RV20,RV60) CAGR <b>${pct(a.ablation.main_max_rv20_rv60.t1_cagr)}</b> / Sharpe <b>${a.ablation.main_max_rv20_rv60.t1_sharpe.toFixed(3)}</b> / 暴露 ${pct(a.ablation.main_max_rv20_rv60.t1_exp, 0)}；快升慢降平滑(6/30d) CAGR ${pct(a.ablation.asym_ewma_6u_30d.t1_cagr)} / Sharpe ${a.ablation.asym_ewma_6u_30d.t1_sharpe.toFixed(3)} / 暴露 ${pct(a.ablation.asym_ewma_6u_30d.t1_exp, 0)}（&lt; 40% 门槛）。
-          </div>
-        </div>
-      </div>
-
-      <div class="card-surface p-4 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
-          <div>
-            <h3 class="font-bold text-slate-900 text-base">48 正交候选全景审计表（点击任意行在回测中展开）</h3>
-            <p class="text-[11px] text-slate-500">阶段 1：三实验同时满足 CDaR95 ≤ 18%、MDD ≤ 20%（含 252 日滚动）、平均暴露 ≥ 40%。阶段 2：幽灵边界补齐邻域 Q25 − τ(θ)。</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-1.5">
-            ${fams.map(f => `<button type="button" data-afam="${f}" class="satAFam px-2 py-1 rounded border text-[11px] font-semibold ${ui.auditFam === f ? 'bg-slate-900 text-white border-slate-900' : 'border-slate-200 text-slate-700'}">${f}</button>`).join('')}
-            <button type="button" id="satAPassBtn" class="px-2 py-1 rounded border text-[11px] font-semibold ${ui.auditPassOnly ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700'}">仅看通过</button>
-            <select id="satASort" class="rounded border border-slate-200 px-2 py-1 text-[11px] bg-white">
-              ${[['s_final', '按 S_final 降序'], ['q25', '按 Q25 降序'], ['rob_sharpe', '按稳健 Sharpe'], ['cagr', '按 CAGR'], ['mdd_usd', '按 MDD 升序'], ['cdar95', '按 CDaR95 升序'], ['track2a_mdd', '按 2022 MDD'], ['track2b_mdd', '按 18-22 MDD']].map(([k, l]) => `<option value="${k}" ${ui.auditSort === k ? 'selected' : ''}>${l}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs num">
-            <thead><tr class="text-[11px] text-slate-500 text-left border-b border-slate-200">
-              <th class="py-2 pr-2">候选 ID</th><th class="pr-2">家族</th><th class="pr-2">阶段1</th>
-              <th class="pr-2">CAGR</th><th class="pr-2">MDD(Max)</th><th class="pr-2">CDaR95</th>
-              <th class="pr-2">RobSh</th><th class="pr-2">Q25</th><th class="pr-2">SD</th><th class="pr-2">τ</th><th class="pr-2">S_final</th>
-              <th class="pr-2">2022 MDD</th><th class="pr-2">18-22 MDD</th><th>暴露</th>
-            </tr></thead>
-            <tbody>
-              ${rows.map(r => {
-                const isChamp = r.id === g2.champion_id;
-                return `<tr data-jump-id="${esc(r.id)}" class="satARow cursor-pointer border-b border-slate-100 hover:bg-emerald-50/50 ${isChamp ? 'bg-emerald-50/70 font-semibold' : ''}">
-                  <td class="py-1.5 pr-2 font-bold text-slate-900">${esc(r.id)}${isChamp ? ' ★' : ''}</td>
-                  <td class="pr-2 text-slate-600">${esc(r.family)}</td>
-                  <td class="pr-2">${r.stage1_pass ? '<span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 text-[10px]">通过</span>' : '<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 text-[10px]">淘汰</span>'}</td>
-                  <td class="pr-2">${pct(r.cagr)}</td>
-                  <td class="pr-2 ${r.mdd_usd > 0.20 ? 'text-rose-700' : ''}">${pct(r.mdd_usd)}</td>
-                  <td class="pr-2 ${r.cdar95 > 0.18 ? 'text-rose-700' : ''}">${pct(r.cdar95)}</td>
-                  <td class="pr-2">${r.rob_sharpe.toFixed(3)}</td>
-                  <td class="pr-2">${r.q25.toFixed(3)}</td>
-                  <td class="pr-2 ${r.nb_sd > 0.25 ? 'text-rose-700' : ''}">${r.nb_sd.toFixed(3)}</td>
-                  <td class="pr-2">${r.tau.toFixed(2)}</td>
-                  <td class="pr-2 font-bold">${r.s_final.toFixed(3)}</td>
-                  <td class="pr-2">${pct(r.track2a_mdd)}</td>
-                  <td class="pr-2">${pct(r.track2b_mdd)}</td>
-                  <td>${pct(r.avg_exp, 0)}</td>
-                </tr>`;
-              }).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>`;
-
-    view.querySelectorAll('.satAFam').forEach(b => b.addEventListener('click', () => { ui.auditFam = b.dataset.afam; renderAuditView(); }));
-    $('satAPassBtn').addEventListener('click', () => { ui.auditPassOnly = !ui.auditPassOnly; renderAuditView(); });
-    $('satASort').addEventListener('change', e => { ui.auditSort = e.target.value; renderAuditView(); });
+    view.querySelectorAll('.satAFam').forEach(b => b.addEventListener('click', () => { ui.auditFam = b.dataset.afam; ui.auditOpen = true; renderBacktestView(); }));
+    $('satAPassBtn').addEventListener('click', () => { ui.auditPassOnly = !ui.auditPassOnly; ui.auditOpen = true; renderBacktestView(); });
+    $('satASort').addEventListener('change', e => { ui.auditSort = e.target.value; ui.auditOpen = true; renderBacktestView(); });
     view.querySelectorAll('.satARow').forEach(tr => tr.addEventListener('click', () => {
       ui.btCandId = tr.dataset.jumpId;
-      ui.subTab = 'backtest';
-      $('satSubNav').querySelectorAll('.satSubBtn').forEach(b => {
-        const on = b.dataset.satTab === ui.subTab;
-        b.className = `satSubBtn shrink-0 px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${on ? 'bg-emerald-600 text-white border-emerald-600' : 'border-slate-200 text-slate-700 hover:bg-slate-50'}`;
-      });
-      renderSubTab();
+      renderBacktestView();
+      const card = $('satBtCard');
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      toast(`已切换回测标的为 ${ui.btCandId}`);
     }));
   }
 
-  // ==================== SUB-TAB 4: 新加坡实盘执行手册 ====================
-  function renderPlaybookView() {
-    const view = $('satSubView');
-    if (!view) return;
-    const sec = (t, body, open) => `<details ${open ? 'open' : ''} class="rounded-xl border border-slate-200 px-3.5 py-3"><summary class="cursor-pointer text-sm font-bold text-slate-800">${t}</summary><div class="text-[13px] leading-relaxed text-slate-700 mt-2 space-y-1.5">${body}</div></details>`;
-    view.innerHTML = `
-      <div class="card-surface p-4 sm:p-6 space-y-2.5">
-        <h3 class="font-bold text-slate-900 text-base">新加坡 IBKR v2.0 实战执行手册（告别熬夜与开盘 15 分钟逆向选择）</h3>
-        <p class="text-xs text-slate-500">严格遵循《QLD＋GDE 均衡型多轮优化设计 v2.0（终审最优稿）》所有执行、风控与账户隔离边界。</p>
-        ${sec('① 新加坡早晨例行（08:00–12:00 SGT 零熬夜工作流）', `
-          <ol class="list-decimal pl-5 space-y-1">
-            <li>美股收盘（16:00 ET）对应新加坡次日凌晨 04:00（夏令）/ 05:00（冬令）。早晨 <b>08:00–12:00 SGT</b> 打开本页，系统自动拉取已定格的 T 日收盘数据。</li>
-            <li><b>周三常规再平衡</b>：仅在绝对权重偏离 ≥ 5%（若实盘 GDE 滑点 > 35bp 则自动放宽至 7.5%）或跨零状态切换时才交易。</li>
-            <li><b>非周三日频「只减不加」熔断</b>：只要任意交易日收盘触发以下任一条件，次日早晨立即挂减仓单：① 任一腿趋势门控翻空；② QLD 单日跌 ≤ −6% 或组合 3 日累跌 ≤ −6%；③ 组合距高点回撤 ≤ −12%（进入日频减仓监控直至收窄至 −8% 以内）。</li>
-            <li><b>IBKR 挂单设置</b>：在 TWS / 手机端选 <b>Adaptive Algo (Patient) Limit</b> + <b>GAT（Good After Time）10:00:00 US/Eastern</b>，避开开盘前 30 分钟最宽点差与大跌接飞刀/急弹踏空，<b>严禁 GDE 裸挂 MOC</b>（尾盘集合竞价薄且 15:50 截止存在前视偏差）。</li>
-          </ol>`, true)}
-        ${sec('② 先卖后买、含费防透支与 CARRYOVER_LOCK 状态机', `
-          <ul class="list-disc pl-5 space-y-1">
-            <li><b>开盘前重检</b>：按实时净值重检单腿上限（QLD ≤ a、GDE ≤ 1−a，F3 硬锁 ≤ 50%），超限优先于死区触发削减。</li>
-            <li><b>先卖后买 + 0.50% 安全垫</b>：卖单先于买单执行；买单按含动态滑点上限等比缩放，永远保留 0.50% 美元安全垫，杜绝含费负现金或意外借入保证金。</li>
-            <li><b>CARRYOVER_LOCK</b>：若 GDE 遭遇零成交日导致卖单未能成交，账户立即锁定并冻结一切买单，次日优先出清 GDE 才恢复正常调仓。</li>
-            <li><b>GDE 分红在途提醒</b>：GDE 每年 10 月/12 月可能大额除息（如 2026-10-27 派息 $8.585）。策略按总回报复权价计算信号；派息未到账前切勿把未到账分红重复计入购买力。</li>
-          </ul>`)}
-        ${sec('③ 总账户 S/A 物理划出（20% → 18%）与双币种监控', `
-          <ul class="list-disc pl-5 space-y-1">
-            <li><b>物理划出原则</b>：以 5 日平滑 USD/SGD 汇率计算卫星占比 S/A。一旦触发 S/A > 20%，必须在 <b>2 个交易日内</b>将超额资金物理划出 S 池转入非进攻仓（A−S，如 VWRA/CBU0/SSB），将占比压回 18%。<b>严禁仅在 S 池内卖出换现金/SGOV 充数</b>（否则占比根本不会下降）。</li>
-            <li><b>20 日只出不进冷却期</b>：每次触发物理划出后启动 20 个交易日冷却期，期间禁止向 S 池追加资金，防止边界反复锯齿。</li>
-            <li><b>USD/SGD 双币种监控</b>：同时监测 USD 与 SGD 计价最大回撤；一旦 SGD 计价回撤突破 −22%，系统强制标红复核。</li>
-          </ul>`)}
-        ${sec('④ 现金生息映射、SGOV 切换与美国遗产税红线', `
-          <ul class="list-disc pl-5 space-y-1">
-            <li><b>IBKR 分层计息</b>：闲置美元现金前 $10,000 不计息；当总 NAV < $100,000 时利率按 NAV/100k 线性打折；回测统一以 <code>max(0, EFFR - 50bp)</code> 与无风险利率 r_f 严格同源。</li>
-            <li><b>SGOV 切换纪律</b>：仅当 EFFR ≥ 1% 且预期连续持现 ≥ 5 个交易日时才申购 SGOV（计单边 3bp 摩擦），避免短停泊利息不够付点差。</li>
-            <li><b>美国遗产税（NRA $60k）</b>：QLD、GDE、SGOV 均为美国注册 ETF；计算器实时追踪所有美股资产合计，提醒非美国税务居民的 $60k 遗产税免税额边界。</li>
-          </ul>`)}
-        ${sec('⑤ Gate 4 90 天实盘灰度检查清单', `
-          <ul class="list-disc pl-5 space-y-1">
-            <li>第 1–4 周仅以目标卫星规模的 <b>50%</b> 试运行，在下方「Gate 4 滑点记录器」登记每笔实际成交滑点与下单时间。</li>
-            <li>满 4 周后若 GDE 实盘平均滑点 ≤ 35bp 且执行顺畅，晋级至 100% 目标规模；若 > 35bp，常规再平衡死区自动放宽至 7.5% 降换手。</li>
-          </ul>`)}
-      </div>`;
-  }
-
-  // ---------- 入口 ----------
+  // ---------- Entry ----------
   window.onSatelliteShown = function () {
     ensureSkeleton();
     if (DATA) {
@@ -1189,7 +1175,7 @@
         rebuildDerived();
         if (lastSnapshot) applySnapshotFallback(lastSnapshot);
         renderAll();
-        refreshLiveMarket(false); // 静默尝试拉取 /api/satellite-live 获取最新盘后/实时数据
+        refreshLiveMarket(false);
       })
       .catch(err => {
         loading = false;

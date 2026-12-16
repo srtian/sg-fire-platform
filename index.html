@@ -41,11 +41,9 @@
 
         <nav class="hidden md:flex items-center gap-0.5 bg-slate-100 p-1 rounded-xl shrink-0" aria-label="主导航">
           <button type="button" data-tab="monthly" class="tab-btn active px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">本月</button>
-          <button type="button" data-tab="plan" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">我的计划</button>
-          <button type="button" data-tab="stress" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">压力测试</button>
+          <button type="button" data-tab="plan" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">计划调仓</button>
           <button type="button" data-tab="etfs" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">市场</button>
           <button type="button" data-tab="satellite" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">进攻卫星</button>
-          <button type="button" data-tab="archive" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-700 transition whitespace-nowrap">研究档案</button>
         </nav>
 
         <div class="flex items-center gap-1.5 shrink-0">
@@ -79,25 +77,6 @@
 
     <!-- ==================== 本月 ==================== -->
     <section id="view-monthly" class="view-section active space-y-6">
-      <!-- Urgent 2026-12-31 / 2027-01-01 Action Banner -->
-      <div class="rounded-2xl bg-amber-50 border border-amber-200 p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="flex items-start gap-3">
-          <div class="w-9 h-9 rounded-xl bg-amber-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-            <i data-lucide="alarm-clock" class="w-5 h-5"></i>
-          </div>
-          <div class="text-xs leading-relaxed text-amber-950">
-            <div class="font-bold text-sm text-amber-900">2026 年底前最后 3 周紧急窗口（截止 2026-12-31 / 2027-01-01）</div>
-            <p class="mt-0.5">
-              ① 本周联系 SRS 银行更新 PR (NRIC) 按天数重算 2026 上限（~S$2.0–2.1 万）并存入；
-              ② <strong>12-31 前评估完成首笔 RSTU S$8,000 入 SA</strong>（减税 ~S$1,440，锁定终身年金高复利起点）；
-              ③ <strong>2027-01-01 新加坡 CRS 2.0 生效前</strong>先请跨境税务律师确认在中国是否构成“住所”，再按结论<strong>如实申报所有税务居民地</strong>（CRS 自证不能按协定加比规则只填一个；香港修订版 CRS 2028-01-01 生效）；
-              ④ 留存 2026-04 PR 获批日前境内对账单，并从 37 万新币刚性锁出 <strong>S$7.5–8 万本地应急金</strong>。
-            </p>
-          </div>
-        </div>
-        <button type="button" id="jumpToRoadmapBtn" class="px-3.5 py-2 rounded-xl bg-amber-700 text-white text-xs font-bold hover:bg-amber-800 transition shrink-0 self-start md:self-center">查看执行清单 →</button>
-      </div>
-
       <!-- Next steps (from roadmap) -->
       <div class="card-surface p-4 sm:p-5" id="nextStepsCard">
         <div class="flex items-center justify-between gap-2">
@@ -285,136 +264,34 @@
     
     </section>
 
-    <!-- ==================== 我的计划 ==================== -->
+    <!-- ==================== 计划调仓 ==================== -->
     <section id="view-plan" class="view-section space-y-6">
-      <!-- My plan (current executed parameters; synced) -->
+      <!-- Compact Plan Summary -->
       <div class="card-surface p-5 sm:p-6 space-y-4 border-emerald-200" id="planCard">
-        <div class="flex flex-col md:flex-row md:items-start justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg font-extrabold text-slate-900">我的计划</h2>
-              <span id="planLabelBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v7.2 弹性版</span>
-              <span id="planSavedAt" class="text-[11px] text-slate-400"></span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">当前执行的配置和支出规则。下面的滑行路径、季度调仓和 ARVA 预算都按这里计算；在「压力测试」点「保存为我的计划」即可更新，并随云同步到其他设备。</p>
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h2 class="text-lg font-extrabold text-slate-900">我的计划</h2>
+            <span id="planLabelBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v7.2 弹性版</span>
+            <span id="planSavedAt" class="text-[11px] text-slate-400"></span>
           </div>
-          <div class="flex flex-wrap gap-2 shrink-0">
-            <button type="button" id="planOpenStressBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">在压力测试中打开</button>
-            <button type="button" id="planResetBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">恢复 v7.2 推荐</button>
-          </div>
+          <p class="text-xs text-slate-500">下方季度调仓与 ARVA 预算均按此配置计算；硬闸门：先入籍再辞职 · 两层支出平滑。</p>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="planKpis"></div>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-          <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1">
-            <div class="font-bold text-rose-900">硬闸门：先入籍，再辞职</div>
-            <p class="text-rose-900/90 leading-relaxed">PR 40 岁失效时，滞胀世界耗尽率约 21%，需多工作约 2 年才能补回。入籍获批前不递辞呈；临近 FIRE 仍未获批时，按压力测试里的入籍矩阵决定多工作 1–2 年，或每年在新加坡住满 183 天。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1">
-            <div class="font-bold text-emerald-900">两层支出</div>
-            <p class="text-emerald-900/90 leading-relaxed" id="planSpendText">必要支出地板（便宜地方躺平也要花的钱，含医疗险与父母支持）不随市场削减；ARVA 预算减去地板是弹性部分，用于旅行等可选开支。地板每年按 CPI 加 3–5% 医疗通胀复核。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
-            <div class="font-bold text-slate-900">执行要点</div>
-            <ul class="text-slate-600 leading-relaxed list-disc list-inside space-y-0.5">
-              <li>WEBN 只用于新增资金，不卖 VWRA 换仓</li>
-              <li>AVGS 先配到占股 30–35%，每年最多 +5pp</li>
-              <li>A 股卖出所得留境内作人民币储备</li>
-              <li>CRS 自证如实列出所有税务居民地</li>
-            </ul>
-          </div>
-        </div>
+        <p id="planSpendText" class="text-xs text-slate-600 leading-relaxed bg-slate-50 rounded-xl border border-slate-200 px-3.5 py-2.5">—</p>
       </div>
 
-      <!-- Part B: 30 -> 85 Glidepath -->
+      <!-- Quarterly Rebalance + ARVA Calculator -->
       <div class="card-surface p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">生命周期 U 型滑行路径（30 → 85 岁）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">拖动年龄滑块，直观对比 v7.0 终极 U 型、v7.0 稳健版、v6.0 原版与 v5.1 目标权重</p>
-          </div>
-          <div class="flex flex-wrap gap-1.5" id="glidepathPathGroup">
-            <button type="button" data-path="myplan" class="pill-btn active px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">我的计划</button>
-            <button type="button" data-path="v70_rec" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v7.0 推荐 (70→50→65%)</button>
-            <button type="button" data-path="v70_safe" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v7.0 稳健 (70→50% 固定)</button>
-            <button type="button" data-path="v60_orig" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v6.0 原版 (60→40%, 34%债)</button>
-            <button type="button" data-path="v51_rec" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700 transition">v5.1 推荐 (60→45→55%)</button>
-          </div>
+        <div>
+          <h2 class="text-lg font-bold text-slate-900">季度调仓 × ARVA 年度预算</h2>
+          <p class="text-xs text-slate-500 mt-0.5">分离非 SRS 流动池与 63 岁锁仓 SRS，内置 ±5pp 懒人触发纪律、≥15% 停卖股熔断与 USD/SGD 换汇拐点</p>
         </div>
 
-        <div class="bg-slate-50 rounded-xl p-4 border border-slate-200">
-          <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-            <div class="flex items-center gap-2">
-              <span class="text-xs font-semibold text-slate-600">推演年龄：</span>
-              <span id="sliderAgeLabel" class="text-xl font-extrabold text-emerald-700 num">30 岁</span>
-              <span id="sliderStageBadge" class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">阶段 1</span>
-            </div>
-            <div class="text-xs text-slate-600 num">
-              年份：<strong id="sliderYearLabel" class="text-slate-900">2026 年</strong> ｜ 流动池股票：<strong id="sliderOffshoreEq" class="text-emerald-700">70.0%</strong> ｜ 含 CPF 终身年金总财富权益：<strong id="sliderWholeEq" class="text-slate-900">~61.0%</strong>
-            </div>
-          </div>
-          <input type="range" id="ageSlider" min="30" max="85" value="30" step="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-          <div class="flex justify-between text-[11px] text-slate-400 mt-1.5 font-medium">
-            <span>30 岁 (起步)</span>
-            <span>33 岁 (筑巢)</span>
-            <span>35 岁 (FIRE/OA→SA)</span>
-            <span>50 岁 (稳态 65%)</span>
-            <span>55 岁 (ERS)</span>
-            <span>65–70 岁 (CPF LIFE)</span>
-            <span>85 岁</span>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div class="lg:col-span-2 bg-white rounded-xl p-4 border border-slate-200">
-            <div class="flex items-center justify-between mb-2">
-              <h3 class="text-sm font-bold text-slate-900">30 → 85 岁 5 块核心积木动态权重轨</h3>
-              <span class="text-[11px] text-slate-500">v7.0：重安全垫 + 低美债 + U 型增股</span>
-            </div>
-            <div class="relative h-72">
-              <canvas id="glidepathAreaChart"></canvas>
-            </div>
-          </div>
-          <div class="bg-white rounded-xl p-4 border border-slate-200 flex flex-col justify-between">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900 mb-2"><span id="donutAgeTitle">30 岁</span> 目标配置拆解</h3>
-              <div class="relative h-52">
-                <canvas id="glidepathDonutChart"></canvas>
-              </div>
-            </div>
-            <div id="stageMemoBox" class="mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100 text-xs text-emerald-900 leading-relaxed"></div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3" id="glidepathWeightsStrip"></div>
-      </div>
-          <div class="card-surface p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-lg font-bold text-slate-900">季度调仓 × ARVA 年度预算（默认按「我的计划」）</h2>
-            <p class="text-xs text-slate-500 mt-0.5">分离非 SRS 流动池与 63 岁锁仓 SRS，内嵌 ±8% 平滑带、±5pp 懒人触发纪律、≥15% 停卖股熔断与实时 USD/SGD 换汇拐点</p>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            <button type="button" id="presetAge30Btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">30 岁建仓现状 (97万)</button>
-            <button type="button" id="presetAge35Btn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">35 岁 FIRE 常态 (190万)</button>
-            <button type="button" id="presetCrashBtn" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">35 岁股灾熔断 (-22%)</button>
-          </div>
-        </div>
-
-        <!-- Controls Grid -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
+        <!-- Core Controls -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-slate-50 p-4 rounded-xl border border-slate-200 text-xs">
           <div>
             <label for="rbAge" class="block font-semibold text-slate-700 mb-1">当前年龄</label>
             <input type="number" id="rbAge" min="30" max="85" value="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
-          </div>
-          <div>
-            <label for="rbStrategy" class="block font-semibold text-slate-700 mb-1">配置模式</label>
-            <select id="rbStrategy" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white">
-              <option value="myplan" selected>我的计划（v7.2）</option>
-              <option value="v70_rec">v7.0 推荐 U 型</option>
-              <option value="v70_safe">v7.0 稳健封顶</option>
-              <option value="v60_orig">v6.0 原版 (34%债)</option>
-              <option value="v51_rec">v5.1 推荐</option>
-            </select>
           </div>
           <div>
             <label for="rbFlowType" class="block font-semibold text-slate-700 mb-1">现金流方向</label>
@@ -424,46 +301,89 @@
             </select>
           </div>
           <div>
-            <label for="rbFlowAmount" class="block font-semibold text-slate-700 mb-1">现金流 (SGD)</label>
-            <input type="number" id="rbFlowAmount" min="0" step="1000" value="34000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
-          </div>
-          <div>
-            <label for="rbPrevSpend" class="block font-semibold text-slate-700 mb-1">上年支出 (平滑)</label>
-            <input type="number" id="rbPrevSpend" min="0" step="1000" value="46000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
-          </div>
-          <div>
-            <label for="rbDrawdown" class="block font-semibold text-slate-700 mb-1">股指回撤 (%)</label>
-            <input type="number" id="rbDrawdown" min="0" max="60" step="1" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
-          </div>
-          <div>
-            <label for="rbSrsLocked" class="block font-semibold text-slate-700 mb-1">SRS 锁仓 (63前)</label>
-            <input type="number" id="rbSrsLocked" min="0" step="5000" value="80000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
-          </div>
-          <div>
-            <label for="rbCpfN" class="block font-semibold text-slate-700 mb-1">CPF 年金 N (70岁)</label>
-            <input type="number" id="rbCpfN" min="0" step="1000" value="47487" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
+            <label for="rbFlowAmount" class="block font-semibold text-slate-700 mb-1">现金流金额 (SGD)</label>
+            <input type="number" id="rbFlowAmount" min="0" step="1000" value="34000" data-sensitive="true" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
           </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-between gap-3 px-1 text-xs">
-          <div class="flex flex-wrap items-center gap-4">
-            <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
-              <input type="checkbox" id="rbLazyMode" checked class="rounded border-slate-300 text-emerald-600" />
-              <span>启用 ±5pp 懒人纪律（未触发阈值仅用现金流定向微调，不主动跨类卖仓）</span>
-            </label>
-            <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
-              <input type="checkbox" id="rbCpfStarted" class="rounded border-slate-300 text-emerald-600" />
-              <span>已开始领取 CPF LIFE（≥65 岁切换为实际年领 × e）</span>
-            </label>
+        <!-- Collapsible FIRE / Advanced Parameters & Presets -->
+        <details class="rounded-xl border border-slate-200 bg-slate-50/70 px-4 py-2.5 text-xs">
+          <summary class="cursor-pointer font-bold text-slate-700 select-none">高级与 FIRE 提款参数（SRS / CPF / 回撤测试 / 示例预设）</summary>
+          <div class="mt-3 space-y-3">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div>
+                <label for="rbPrevSpend" class="block font-semibold text-slate-700 mb-1">上年支出 (平滑)</label>
+                <input type="number" id="rbPrevSpend" min="0" step="1000" value="46000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
+              </div>
+              <div>
+                <label for="rbDrawdown" class="block font-semibold text-slate-700 mb-1">股指回撤 (%)</label>
+                <input type="number" id="rbDrawdown" min="0" max="60" step="1" value="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
+              </div>
+              <div>
+                <label for="rbSrsLocked" class="block font-semibold text-slate-700 mb-1">SRS 锁仓 (63前)</label>
+                <input type="number" id="rbSrsLocked" min="0" step="5000" value="80000" data-sensitive="true" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
+              </div>
+              <div>
+                <label for="rbCpfN" class="block font-semibold text-slate-700 mb-1">CPF 年金 N (70岁)</label>
+                <input type="number" id="rbCpfN" min="0" step="1000" value="47487" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 font-semibold bg-white num" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-4">
+                <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                  <input type="checkbox" id="rbLazyMode" checked class="rounded border-slate-300 text-emerald-600" />
+                  <span>启用 ±5pp 懒人纪律（未触发阈值仅定向微调）</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer font-semibold text-slate-700">
+                  <input type="checkbox" id="rbCpfStarted" class="rounded border-slate-300 text-emerald-600" />
+                  <span>已开始领取 CPF LIFE（≥65 岁）</span>
+                </label>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="presetAge30Btn" class="px-2.5 py-1 rounded-lg font-semibold bg-slate-900 text-white hover:bg-slate-800">演示: 30岁(97万)</button>
+                <button type="button" id="presetAge35Btn" class="px-2.5 py-1 rounded-lg font-semibold bg-emerald-600 text-white hover:bg-emerald-700">演示: 35岁(190万)</button>
+                <button type="button" id="presetCrashBtn" class="px-2.5 py-1 rounded-lg font-semibold bg-rose-600 text-white hover:bg-rose-700">演示: 股灾(-22%)</button>
+              </div>
+            </div>
+          </div>
+        </details>
+
+        <!-- 5 Bucket Inputs -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valCore" class="block text-xs font-bold text-slate-800">1. 全球大盘 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">VWRA / WEBN + SRS:XWR</div>
+            <input type="number" id="valCore" min="0" step="1000" value="400000" data-sensitive="true" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valScv" class="block text-xs font-bold text-slate-800">2. 小盘价值 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">LSE: AVGS</div>
+            <input type="number" id="valScv" min="0" step="1000" value="170000" data-sensitive="true" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valBond" class="block text-xs font-bold text-slate-800">3. 美元中债 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">LSE: CBU0 (目标 8–12%)</div>
+            <input type="number" id="valBond" min="0" step="1000" value="100000" data-sensitive="true" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valCash" class="block text-xs font-bold text-slate-800">4. 新币安全垫 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">T-bill + SSB + 必要 RMB</div>
+            <input type="number" id="valCash" min="0" step="1000" value="180000" data-sensitive="true" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
+          </div>
+          <div class="p-3 rounded-xl border border-slate-200 bg-white">
+            <label for="valGold" class="block text-xs font-bold text-slate-800">5. 海外黄金 (SGD)</label>
+            <div class="text-[11px] text-slate-400 mb-1.5">100% LSE: IGLN</div>
+            <input type="number" id="valGold" min="0" step="1000" value="120000" data-sensitive="true" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
           </div>
         </div>
+        <p id="holdingsSavedNote" class="text-[11px] text-slate-500 -mt-1"></p>
 
         <!-- ARVA v7.0 Live Breakdown -->
         <div class="rounded-xl bg-emerald-50/70 border border-emerald-200 p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div class="text-xs text-emerald-950 space-y-1">
             <div class="font-bold text-emerald-900 flex items-center gap-1.5">
               <i data-lucide="calculator" class="w-4 h-4 text-emerald-700"></i>
-              <span>ARVA v7.0 试算（L×0.85 + 63 岁 SRS 流动桥接 + ±8% 平滑带）</span>
+              <span>ARVA 预算试算（L×0.85 + 63 岁 SRS 桥接 + ±8% 平滑带）</span>
             </div>
             <p id="arvaFormulaDetail" class="text-emerald-900 num">—</p>
             <p id="arvaCushionDetail" class="text-slate-700 num">—</p>
@@ -471,7 +391,7 @@
           <div class="flex items-center gap-3 shrink-0">
             <div class="text-right">
               <div class="text-[11px] text-emerald-700 font-semibold">建议当年总支出 / 需抽非 SRS</div>
-              <div id="arvaSuggestedVal" class="text-xl font-extrabold text-slate-900 num">S$30,000</div>
+              <div id="arvaSuggestedVal" class="text-xl font-extrabold text-slate-900 num" data-sensitive="true">S$30,000</div>
             </div>
             <button type="button" id="applyArvaBtn" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-800 transition">填入提款额</button>
           </div>
@@ -485,36 +405,6 @@
             <span id="guardrailDesc">—</span>
           </div>
         </div>
-
-        <!-- 5 Bucket Inputs -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-          <div class="p-3 rounded-xl border border-slate-200 bg-white">
-            <label for="valCore" class="block text-xs font-bold text-slate-800">1. 全球大盘 (SGD)</label>
-            <div class="text-[11px] text-slate-400 mb-1.5">VWRA / WEBN + SRS:XWR</div>
-            <input type="number" id="valCore" min="0" step="1000" value="400000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
-          </div>
-          <div class="p-3 rounded-xl border border-slate-200 bg-white">
-            <label for="valScv" class="block text-xs font-bold text-slate-800">2. 小盘价值 (SGD)</label>
-            <div class="text-[11px] text-slate-400 mb-1.5">LSE: AVGS (30% 股)</div>
-            <input type="number" id="valScv" min="0" step="1000" value="170000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
-          </div>
-          <div class="p-3 rounded-xl border border-slate-200 bg-white">
-            <label for="valBond" class="block text-xs font-bold text-slate-800">3. 美元中债 (SGD)</label>
-            <div class="text-[11px] text-slate-400 mb-1.5">LSE: CBU0 (目标 8–12%)</div>
-            <input type="number" id="valBond" min="0" step="1000" value="100000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
-          </div>
-          <div class="p-3 rounded-xl border border-slate-200 bg-white">
-            <label for="valCash" class="block text-xs font-bold text-slate-800">4. 新币安全垫 (SGD)</label>
-            <div class="text-[11px] text-slate-400 mb-1.5">Tier-1 现金/T-bill + SSB + 必要 RMB</div>
-            <input type="number" id="valCash" min="0" step="1000" value="180000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
-          </div>
-          <div class="p-3 rounded-xl border border-slate-200 bg-white">
-            <label for="valGold" class="block text-xs font-bold text-slate-800">5. 海外黄金 (SGD)</label>
-            <div class="text-[11px] text-slate-400 mb-1.5">100% LSE: IGLN</div>
-            <input type="number" id="valGold" min="0" step="1000" value="120000" class="rb-asset-input w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-sm font-semibold num" />
-          </div>
-        </div>
-        <p id="holdingsSavedNote" class="text-[11px] text-slate-500 -mt-1"></p>
 
         <!-- Output Table -->
         <div class="overflow-x-auto rounded-xl border border-slate-200">
@@ -530,16 +420,16 @@
                 <th class="px-4 py-3 text-right">本季建议操作 (SGD)</th>
               </tr>
             </thead>
-            <tbody id="rebalanceTableBody" class="divide-y divide-slate-100 bg-white"></tbody>
+            <tbody id="rebalanceTableBody" data-sensitive="true" class="divide-y divide-slate-100 bg-white"></tbody>
             <tfoot class="bg-slate-50 font-bold text-slate-900 text-xs">
               <tr>
                 <td class="px-4 py-3">合计（调仓后总规模）</td>
-                <td id="rbTotalCurrent" class="px-4 py-3 text-right num">S$970,000</td>
+                <td id="rbTotalCurrent" data-sensitive="true" class="px-4 py-3 text-right num">S$970,000</td>
                 <td class="px-4 py-3 text-right">100.0%</td>
                 <td class="px-4 py-3 text-right">100.0%</td>
                 <td class="px-4 py-3 text-right">—</td>
                 <td class="px-4 py-3 text-center" id="rbSummaryBadge">权重健康</td>
-                <td id="rbTotalPost" class="px-4 py-3 text-right text-emerald-700 num">S$1,004,000</td>
+                <td id="rbTotalPost" data-sensitive="true" class="px-4 py-3 text-right text-emerald-700 num">S$1,004,000</td>
               </tr>
             </tfoot>
           </table>
@@ -557,141 +447,37 @@
           <span id="rbFxRateBadge" class="px-3 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-emerald-300 shrink-0 num">USD/SGD = 1.2931</span>
         </div>
       </div>
-    
-      <!-- Copyable IPS v7.0 Clause -->
-      <div class="card-surface p-5 sm:p-6 border-emerald-200 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">当前生效 · 2026-12-08</span>
-            <h2 class="text-base font-bold text-slate-900 mt-1">IPS v7.2 核心条款（一键复制）</h2>
+
+      <!-- Collapsible IPS v7.2 Clause -->
+      <details class="card-surface p-5 sm:p-6 border-emerald-200">
+        <summary class="cursor-pointer flex items-center justify-between gap-2 select-none">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v7.2</span>
+            <span class="text-sm font-bold text-slate-900">IPS 核心投资政策说明书（点击展开或一键复制）</span>
           </div>
-          <button type="button" id="copyIpsBtn" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition self-start sm:self-auto flex items-center gap-1.5">
+          <button type="button" id="copyIpsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition flex items-center gap-1.5">
             <i data-lucide="copy" class="w-3.5 h-3.5"></i>
             <span>复制 IPS 条款</span>
           </button>
-        </div>
-        <pre id="ipsV70Text" class="p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v7.2 核心条款】（在 v7.0 基础上更新：两层支出、AVGS 40%、入籍闸门、CRS 如实申报、宏观规则）
+        </summary>
+        <pre id="ipsV70Text" class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v7.2 核心条款】（两层支出、AVGS 40%、入籍闸门、CRS 如实申报、宏观规则）
 1. 资产配置升级（降未对冲美债至 8–12%、提股票至 50→65% U 型、留足 23% 新币安全垫）：
-   - 30–32 岁（冲刺建仓）：70% 股（49% VWRA/WEBN + 21% AVGS）+ 10% CBU0（用现有 10 万美元直配、零换汇）+ 8% 本地新币应急金（刚性锁 S$7.5–8 万）+ 12% 海外黄金 IGLN
-   - 33–34 岁（薪资无摩擦筑巢）：60% → 55% 股 + 11% → 12% CBU0 + 16% → 19% 新币安全垫 + 13% → 14% 黄金
-   - 35 岁起（FIRE 启动）：50% 股（35% + 15%）+ 12% CBU0 + 23% 新币安全垫（含 2.5–3 年一级现金缓冲 S$12–14 万 + 20 万满额 SSB + 过渡 RMB）+ 15% 海外 IGLN
-   - 35→50 岁（提款自然滑行）：靠日常提款消耗安全垫与美债，50 岁平滑升至 65% 股 + 8% CBU0 + 15% 新币安全垫 + 12% 黄金
-   - 股票内部：AVGS 占股票目标 40%（2027 年先到 30–35%，之后每年最多 +5pp）；核心全球股新增资金用 WEBN，存量 VWRA 不换仓
+   - 30–32 岁：70% 股 + 10% CBU0 + 8% 本地新币应急金（刚性锁 S$7.5–8 万）+ 12% 海外黄金 IGLN
+   - 33–34 岁：靠薪资填高新币安全垫至 16%→19%
+   - 35 岁起（FIRE 启动）：50% 股 + 12% CBU0 + 23% 新币安全垫 + 15% 海外 IGLN；50 岁平滑升至 65% 股
+   - 股票内部：AVGS 占股票目标 40%；核心新增用 WEBN（0.07%），存量 VWRA 不换仓
+2. CPF LIFE 全杠杆年金化 + 35 岁 OA→SA：RSTU S$8,000/年；35 岁不买 HDB 即 OA→SA 至 FRS；55 岁补足 ERS；65 岁选递增延后至 70 岁。
+3. ARVA 提款与熔断：地板 2.5 万 × CPI，软上限 7.0 万 × CPI，±8% 平滑带；VWRA 回撤 ≥15% 严禁卖股。
+4. 身份与合规：入籍获批前不递辞呈；CRS 2.0 如实申报所有税务居民地；境内港股通 2027-12-31 前退出，留存 ¥35–55 万 RMB 支出储备。
+5. 宏观规则（每季度检查，倾斜 ≤ ±5pp）：ECY &lt; 0.5% 或 CAPE &gt; 35 时进攻仓 ≤ 5% 且 34.5 岁门槛提至 190 万；HYG/IEI ≤ −6% 严禁加杠杆。</pre>
+      </details>
 
-2. CPF LIFE 全杠杆年金化 + 35 岁条件触发 OA→SA：
-   - 30–34 岁每年 12 月 RSTU S$8,000 入 SA（减税 ~1,440）；35 岁前 OA 保留买组屋选择权；
-   - 35 岁 G4 闸门确认不买 HDB 即执行 OA→SA 至 FRS（赚 20 年 4% 复利，+~7 万名义 / +4.1 万真实）；
-   - 55 岁将 RA 补足当年 ERS（OA 优先，现金 ≤25 万真实且 ≤50% W_liq）；65 岁主动选递增计划（+2%/年）并延后至 70 岁（若 65–69 岁 W_liq &lt;30 万立即开领）。
-
-3. ARVA v7.0 提款与熔断规则（每年 1 月第 1 周）：
-   - S_raw = (W_total + 0.85 × L_real) ÷ ä(1%, 100 - 年龄)，并受 63 岁前非 SRS 流动桥接约束 S ≤ 1.05 × W_nonSRS ÷ ä(1%, 63 - 年龄)；
-   - 年度消费变动在 ±8% 平滑带内；两层支出：必要支出地板 2.5 万 × CPI（含医疗险与父母支持，每年按 CPI + 3–5% 医疗通胀复核），软上限 7.0 万 × CPI；
-   - 不按“上年被动收入”直接定支出（顺周期，34–40% 年份只能花地板）；ARVA 即按上年末资产定下一年预算的平滑版；
-   - 若 VWRA 距 52 周高点回撤 ≥15%，当年严禁卖股，100% 从 Tier-1 新币现金桶与超配固收抽取。
-
-4. 建仓与境内资产纠偏：彻底取消境内 15 万黄金 ETF（防入籍被迫清仓），港股 20 万第 1 月换仓，剩余 ~29 万新币分 4–6 个月定投完（单笔 ≥US$6,667 IBKR 手动换汇），境内 A 股/港股通 2027-12-31 前退集中，卖出所得留境内作 ¥35–55 万 RMB 支出储备（个人购汇额度不得用于境外证券投资）。
-
-5. 身份与合规闸门：
-   - 入籍获批前不递辞呈；临近 FIRE 仍未获批，则多工作 1–2 年或保留每年在新加坡 ≥183 天（PR 40 岁失效情景：滞胀耗尽率约 21%）；
-   - CRS 自证如实列出所有税务居民地（新加坡 CRS 2.0 于 2027-01-01、香港于 2028-01-01 生效），先请跨境税务律师确认中国“住所”认定；
-   - 熔断按实际值历史高点回撤计算比按 52 周高点更保守，模型采用前者；死亡率改用队列表后耗尽率约高 2–4pp，作为安全冗余。
-
-6. 宏观规则（每季度检查一次，记入决策日志；所有宏观倾斜合计不超过 ±5pp，不做择时）：
-   - 美股 ECY（1/CAPE − 10Y TIPS）&lt; 0.5% 或 CAPE &gt; 35：不择时减股，进攻仓 ≤5%，2027 建仓分 4–6 期不梭哈，34.5 岁弹性 FIRE 门槛从 171 万提到 190 万；
-   - 10 年 TIPS 实际利率 &gt; 2% 且 5Y5Y 远期通胀 ≤ 2.75%：债券可从新币安全垫多挪 ≤3pp（CBU0 或 SGS 阶梯，合计 ≤15%）；若 5Y5Y &gt; 2.75% 冻结加长久期；实际利率 &lt; 0.5% 时安全垫只用 T-bill；
-   - 3 年股债相关性 &gt; 0.3：黄金保持 12–15%，T-bill 安全垫不减；黄金偏离目标 ±3pp 按纪律再平衡；
-   - 人民币兑美元强于 6.8：境内只保持 1.5–2 年人民币支出，弱于 7.2 时再分批补；中国 PPI 同比 &gt; 3%：分批减持 A 股金属矿业至该账户 ≤20%；
-   - 信用与曲线：HYG/IEI 52 周回撤 ≤ −6% 触发信用高压（严禁加杠杆、核查 2.5–3 年现金桶、临近 34.5 岁暂缓辞职）；10Y−3M 倒挂或刚解除倒挂保持观察；
-   - 全球股回撤 ≥15%：熔断（第 3 条），并结合 HYG/IEI 区分事件回调与信用/衰退型熊市。</pre>
-      </div>
-
-      <!-- Deployment Correction Table -->
-      <div class="card-surface p-5 sm:p-6 space-y-3">
-        <h2 class="text-base font-bold text-slate-900">2026.12 – 2027.06 建仓纠偏执行路由表（修复 v6.0 两大执行矛盾）</h2>
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="min-w-full divide-y divide-slate-200 text-xs">
-            <thead class="bg-slate-50 font-semibold text-slate-600">
-              <tr>
-                <th class="px-4 py-2.5 text-left">现有资金池</th>
-                <th class="px-4 py-2.5 text-right">约金额 (SGD)</th>
-                <th class="px-4 py-2.5 text-left">v6.0 原盲区 / 矛盾</th>
-                <th class="px-4 py-2.5 text-left text-emerald-800 bg-emerald-50/70">v7.0 纠偏去向与执行节奏</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100 bg-white">
-              <tr>
-                <td class="px-4 py-3 font-bold text-slate-900">新加坡元现金</td>
-                <td class="px-4 py-3 text-right font-semibold num">37.0 万</td>
-                <td class="px-4 py-3 text-rose-700">仅留 2 万应急金（危险缩水）；余 35 万拖满 12 个月入市</td>
-                <td class="px-4 py-3 text-slate-700">本周刚性锁 <strong>S$7.5–8 万本地安全垫</strong>（2 万货基 + 5.5–6 万 SSB/T-bill）；余 ~29 万分 4–6 期同步买入 VWRA/WEBN + AVGS + IGLN（单笔 ≥US$6,667 手动换汇）</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-bold text-slate-900">香港账户港股</td>
-                <td class="px-4 py-3 text-right font-semibold num">20.0 万</td>
-                <td class="px-4 py-3 text-amber-700">CRS 自证需与税务律师意见一致</td>
-                <td class="px-4 py-3 text-slate-700">取得中国住所认定意见后，如实更新香港账户 CRS 自证（香港 CRS 2.0 于 2028-01-01 生效）；2027-01 第 1 月一次清集中换入 VWRA/WEBN + AVGS</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-bold text-slate-900">现有美元资金</td>
-                <td class="px-4 py-3 text-right font-semibold num">10.0 万</td>
-                <td class="px-4 py-3 text-amber-700">先全买 10 万 CBU0 后续还要再加到 34%</td>
-                <td class="px-4 py-3 text-slate-700">第 1 月直接用现有美元买 <strong>10% CBU0</strong>（约 9.7 万 SGD，YTM ~5.0%），一步到位零换汇</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-bold text-slate-900">境内 A 股/港股通</td>
-                <td class="px-4 py-3 text-right font-semibold num">30.0 万</td>
-                <td class="px-4 py-3 text-rose-700">建议买入 15 万境内黄金 ETF（与入籍销户冲突）</td>
-                <td class="px-4 py-3 text-slate-700"><strong>彻底取消境内黄金 ETF</strong>！分 3 批退出集中持仓（港股通 2027-12-31 前卖完），精准留存 ¥35–55 万 RMB 应付 4 个月云南慢游与父母垫</td>
-              </tr>
-              <tr>
-                <td class="px-4 py-3 font-bold text-slate-900">DBS SRS 账户</td>
-                <td class="px-4 py-3 text-right font-semibold num">已有 + 补满</td>
-                <td class="px-4 py-3 text-slate-500">标注 FSM Global 费率与支持情况待确认</td>
-                <td class="px-4 py-3 text-slate-700">已核实 <strong>FSM Global</strong> 支持 SRS 买 SGX: XWR/XUS，固定仅 S$3.80/笔，亚洲时段对照 iNAV 限价单买入</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 4 Compliance & Actuarial Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="card-surface p-4">
-          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
-            <i data-lucide="shield-alert" class="w-4 h-4 text-rose-600"></i>
-            <span>CRS 2.0（2027-01-01）</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">新加坡与香港 CRS 2.0 均于 2027-01-01 生效。立即将香港直接账户与新加坡银行自证更新为单一「新加坡税务居民（NRIC）」，并申领 IRAS COR 作中新 DTA 第四条加比规则铁证。</p>
-        </div>
-        <div class="card-surface p-4">
-          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
-            <i data-lucide="scale" class="w-4 h-4 text-emerald-600"></i>
-            <span>宪法 Art 123(1) 登记公民</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">PR 入籍走宪法 <strong>Art 123(1) 登记公民</strong>，不适用仅限归化公民（Art 127）的 <strong>129(5)</strong> 每年登记条文；只需遵守 Art 135(1)(c) 每 10 年凭新加坡护照入境一次即可。</p>
-        </div>
-        <div class="card-surface p-4">
-          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
-            <i data-lucide="landmark" class="w-4 h-4 text-emerald-600"></i>
-            <span>2051 ERS 队列与 63 岁 SRS</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">2026 ERS 为 S$44.08 万（2027 年 45.64 万），按 3.5% 推算 2051 年 55 岁时达 ~104 万名义（~61 万真实）。35 岁执行 OA→SA 可先赚 +4.1 万真实复利；63 岁起 SRS 每年提 ≤4 万全免税。</p>
-        </div>
-        <div class="card-surface p-4">
-          <div class="text-xs font-bold text-slate-900 mb-1.5 flex items-center gap-1.5">
-            <i data-lucide="heart-pulse" class="w-4 h-4 text-amber-600"></i>
-            <span>32 岁失业垫与医疗可保性</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">32 岁前失业是最大黑天鹅（−8,600 至 −10,300/年 CE）。在职健康期尽早投保个人 ISP 与含中国大陆三甲特需的海外高免赔额医疗险，离职前确认团体险可否转个人险。</p>
-        </div>
-      </div>
-
-      <!-- Interactive 16-Item Checklist -->
+      <!-- Interactive Roadmap Checklist -->
       <div class="card-surface p-5 sm:p-6 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 class="text-lg font-bold text-slate-900">2026.12 – 2066 全周期纠偏路线图（可勾选追踪）</h2>
-            <p class="text-xs text-slate-500">覆盖年底 3 周窗口、2027 建仓与免税退集中、2028–2031 入籍与 G4/G5 着陆、55–70 岁 CPF 年金化节点</p>
+            <h2 class="text-lg font-bold text-slate-900">2026.12 – 2066 执行路线图（可勾选追踪）</h2>
+            <p class="text-xs text-slate-500">最靠前未完成的 3 项会自动置顶到「本月」首页</p>
           </div>
           <div class="flex items-center gap-3">
             <div class="text-xs font-bold text-emerald-700 num" id="checklistProgressText">已完成 0 / 17 项 (0%)</div>
@@ -703,396 +489,15 @@
         </div>
         <div id="checklistContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4"></div>
       </div>
-    
-    </section>
-
-    <!-- ==================== 压力测试 ==================== -->
-    <section id="view-stress" class="view-section space-y-6">
-      <div class="rounded-2xl bg-white border border-slate-200 p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-        <span class="text-slate-600">沙盘打开时载入「我的计划」。调完参数后可以直接保存为新的计划，其他设备会通过云同步拿到。</span>
-        <button type="button" id="sbSaveAsPlanBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition shrink-0">保存为我的计划</button>
-      </div>
-
-      <!-- Part A: Browser-Side Live 400-Path MC Sandbox -->
-      <div class="card-surface p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2">
-              <h2 class="text-lg font-extrabold text-slate-900">浏览器端实时蒙特卡洛与全杠杆沙盘</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">400 路径即时重算 (&lt;25ms)</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">拖动股票/美债/安全垫比例、支出上限，并切换 CPF LIFE、OA→SA、HDB、延迟退休与<strong>入籍状态</strong>，实时看一生消费分位扇形图</p>
-          </div>
-          <div class="flex flex-wrap gap-1.5">
-            <button type="button" id="sbPresetV7Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">v7.0 推荐版</button>
-            <button type="button" id="sbPresetV71Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">v7.1 增强版</button>
-            <button type="button" id="sbPresetV72Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 transition">v7.2 弹性版</button>
-            <button type="button" id="sbPresetV6Btn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">对比 v6.0 原版</button>
-            <button type="button" id="sbPresetZeroBondBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">0 美债极简版</button>
-            <button type="button" id="sbPresetUnempBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition">模拟 32 岁失业</button>
-          </div>
-        </div>
-
-        <!-- Sandbox Controls Grid -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
-          <div class="lg:col-span-5 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
-            <div class="text-xs font-bold text-slate-800">1. 资产配比与支出控制（35 岁新币安全垫自动补齐 100%）</div>
-            <div class="space-y-2.5 text-xs">
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>35 岁起步股票占比 (VWRA+AVGS)</span>
-                  <span id="sbEq35Lbl" class="text-emerald-700 font-bold num">50%</span>
-                </div>
-                <input type="range" id="sbEq35" min="35" max="70" step="5" value="50" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>50 岁稳态股票占比 (U 型终点)</span>
-                  <span id="sbEq50Lbl" class="text-emerald-700 font-bold num">65%</span>
-                </div>
-                <input type="range" id="sbEq50" min="40" max="75" step="5" value="65" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>35 岁美元中债 CBU0 占比（50 岁降至 2/3）</span>
-                  <span id="sbBond35Lbl" class="text-slate-900 font-bold num">12%</span>
-                </div>
-                <input type="range" id="sbBond35" min="0" max="35" step="2" value="12" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>海外黄金 IGLN 占比（新币安全垫：<strong id="sbSgdAutoLbl" class="text-sky-700">23%</strong>）</span>
-                  <span id="sbGoldLbl" class="text-amber-700 font-bold num">15%</span>
-                </div>
-                <input type="range" id="sbGold" min="8" max="18" step="1" value="15" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>小盘价值 AVGS 占股票比例</span>
-                  <span id="sbScvLbl" class="text-emerald-700 font-bold num">30%</span>
-                </div>
-                <input type="range" id="sbScv" min="20" max="50" step="5" value="30" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>ARVA 年度消费软上限</span>
-                  <span id="sbCapLbl" class="text-emerald-700 font-bold num">S$5.5万</span>
-                </div>
-                <input type="range" id="sbCap" min="45000" max="80000" step="2500" value="55000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-              <div>
-                <div class="flex justify-between font-semibold text-slate-700 mb-1">
-                  <span>必要支出地板（便宜地方躺平也要花的钱）</span>
-                  <span id="sbFloorLbl" class="text-rose-700 font-bold num">S$3万</span>
-                </div>
-                <input type="range" id="sbFloor" min="20000" max="35000" step="2500" value="30000" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer" />
-              </div>
-            </div>
-          </div>
-
-          <div class="lg:col-span-7 bg-slate-50 rounded-xl p-4 border border-slate-200 space-y-3">
-            <div class="text-xs font-bold text-slate-800">2. 宏观情景与核心杠杆开关</div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
-              <div>
-                <label for="sbWorld" class="block font-semibold text-slate-600 mb-1">宏观世界</label>
-                <select id="sbWorld" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="UIP_Base">真实均衡 UIP</option>
-                  <option value="Stagfl_Dual">滞胀 + 债汇双杀</option>
-                  <option value="v6_Stress">v6 压力（低股+高CPI）</option>
-                  <option value="Param_Unc">参数不确定世界</option>
-                </select>
-              </div>
-              <div>
-                <label for="sbHdb" class="block font-semibold text-slate-600 mb-1">35 岁 HDB 组屋</label>
-                <select id="sbHdb" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="none">不买组屋（轻资产）</option>
-                  <option value="use">买50万自住/租(省1.2万)</option>
-                  <option value="vacant">买50万但空置无租金</option>
-                </select>
-              </div>
-              <div>
-                <label for="sbExtraWork" class="block font-semibold text-slate-600 mb-1">延迟退休年数</label>
-                <select id="sbExtraWork" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="0">35 岁准点 FIRE</option>
-                  <option value="1">多工作 1 年 (36 岁)</option>
-                  <option value="2">多工作 2 年 (37 岁)</option>
-                </select>
-              </div>
-              <div>
-                <label for="sbPartTime" class="block font-semibold text-slate-600 mb-1">35–44 岁兼职</label>
-                <select id="sbPartTime" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="0">0（完全退休）</option>
-                  <option value="10000">1 万/年（Coast）</option>
-                  <option value="20000">2 万/年（Barista）</option>
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div class="sm:col-span-1">
-                <label for="sbCitizen" class="block font-semibold text-slate-600 mb-1">入籍状态</label>
-                <select id="sbCitizen" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="sc">已入籍（基准）</option>
-                  <option value="pr_sg">未入籍 · 每年住新加坡 ≥183 天</option>
-                  <option value="pr_cntax">未入籍 · 旅居，被征中国税</option>
-                  <option value="pr_lost">未入籍 · REP 未续签，PR 失效</option>
-                </select>
-              </div>
-              <div>
-                <label for="sbPrLostAge" class="block font-semibold text-slate-600 mb-1">PR 失效年龄</label>
-                <select id="sbPrLostAge" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="38">38 岁</option>
-                  <option value="40" selected>40 岁</option>
-                  <option value="45">45 岁</option>
-                  <option value="50">50 岁</option>
-                </select>
-              </div>
-              <div>
-                <label for="sbArvaR" class="block font-semibold text-slate-600 mb-1">ARVA 实际折现率</label>
-                <select id="sbArvaR" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="0.01" selected>1.0%（v7.0 保守）</option>
-                  <option value="0.015">1.5%</option>
-                  <option value="0.02">2.0%（激进，耗尽率翻倍）</option>
-                </select>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div class="sm:col-span-1">
-                <label for="sbRule" class="block font-semibold text-slate-600 mb-1">支出规则</label>
-                <select id="sbRule" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                  <option value="arva" selected>ARVA（推荐）</option>
-                  <option value="arva_asym">ARVA · 坏年快降 −15%</option>
-                  <option value="arva_gate">ARVA · 亏损年减旅行 10%</option>
-                  <option value="ret1">上年总收益法</option>
-                  <option value="ret3">近 3 年平均收益法</option>
-                  <option value="yield">只花股息利息</option>
-                </select>
-              </div>
-              <div id="sbRuleNote" class="sm:col-span-2 text-[11px] leading-relaxed text-slate-600 bg-white rounded-lg border border-slate-200 px-3 py-2">—</div>
-            </div>
-            <div id="sbCitizenNote" class="text-[11px] leading-relaxed rounded-lg px-3 py-2 border bg-slate-50 border-slate-200 text-slate-600">—</div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 pt-1 text-xs">
-              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="sbCpfToggle" checked class="rounded border-slate-300 text-emerald-600" />
-                <span class="font-semibold text-slate-700">CPF LIFE 全杠杆年金化</span>
-              </label>
-              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="sbOaSaToggle" checked class="rounded border-slate-300 text-emerald-600" />
-                <span class="font-semibold text-slate-700">35 岁不买房 OA→SA</span>
-              </label>
-              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="sbSmoothToggle" checked class="rounded border-slate-300 text-emerald-600" />
-                <span class="font-semibold text-slate-700">±8% 年度平滑带</span>
-              </label>
-              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="sbBreakerToggle" checked class="rounded border-slate-300 text-emerald-600" />
-                <span class="font-semibold text-slate-700">≥15% 回撤停卖股熔断</span>
-              </label>
-              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="sbUnempToggle" class="rounded border-slate-300 text-rose-600" />
-                <span class="font-semibold text-slate-700">32 岁失业中断 (起步138万)</span>
-              </label>
-              <label class="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer">
-                <input type="checkbox" id="sbWebnToggle" class="rounded border-slate-300 text-emerald-600" />
-                <span class="font-semibold text-slate-700">核心股用 WEBN (TER 0.07%)</span>
-              </label>
-              <label class="flex items-start gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer" title="按当前 CAPE 与 10 年实际利率调整预期回报，规则见市场页宏观仪表盘">
-                <input type="checkbox" id="sbMacroToggle" class="mt-0.5 rounded border-slate-300 text-emerald-600" />
-                <span><span class="font-semibold text-slate-700 block">按当前宏观校准回报</span><span id="sbMacroLbl" class="text-[10px] text-slate-500 num">—</span></span>
-              </label>
-              <div class="p-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 font-semibold flex items-center justify-between">
-                <span>安全垫独立抗熊</span>
-                <span id="sbCushionYears" class="font-extrabold num">9.5 年</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Sandbox Live Outputs -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] text-slate-500 font-medium">确定性等价消费 CE</div>
-            <div class="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-              <strong id="sbOutCe" class="text-lg font-extrabold text-slate-900 num whitespace-nowrap">—</strong>
-              <span id="sbOutCeDelta" class="text-[11px] font-bold text-emerald-700 num">—</span>
-            </div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] text-slate-500 font-medium">活着时流动池耗尽率</div>
-            <strong id="sbOutDepl" class="text-lg font-extrabold text-slate-900 mt-1 block num">—</strong>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] text-slate-500 font-medium">85 岁流动财富中位</div>
-            <strong id="sbOutW85" class="text-lg font-extrabold text-slate-900 mt-1 block num">—</strong>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] text-slate-500 font-medium">85 岁较差 10% 年支出</div>
-            <strong id="sbOutC85" class="text-lg font-extrabold text-slate-900 mt-1 block num">—</strong>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-[11px] text-slate-500 font-medium">最差 10% 单年跌幅</div>
-            <strong id="sbOutYoy" class="text-lg font-extrabold text-slate-900 mt-1 block num">—</strong>
-          </div>
-          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-            <div class="text-[11px] text-amber-800 font-medium">年均中国个税（未入籍）</div>
-            <strong id="sbOutTax" class="text-lg font-extrabold text-amber-900 mt-1 block num">—</strong>
-          </div>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 -mt-2">
-          <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-            <div class="text-[11px] text-slate-500 font-medium">平均年支出（退休期）</div>
-            <strong id="sbOutAvgC" class="text-base font-extrabold text-slate-900 num">—</strong>
-          </div>
-          <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-            <div class="text-[11px] text-slate-500 font-medium">落在地板的年份占比</div>
-            <strong id="sbOutFloorPct" class="text-base font-extrabold text-slate-900 num">—</strong>
-          </div>
-          <div class="p-3 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
-            <div class="text-[11px] text-slate-500 font-medium" title="把所有路径、所有年份的效用合在一起算的 CE，同时计入路径之间的风险，比逐路径平均更严格">合并 CE（跨路径风险）</div>
-            <strong id="sbOutCePooled" class="text-base font-extrabold text-slate-900 num">—</strong>
-          </div>
-        </div>
-
-        <div class="bg-white rounded-xl p-4 border border-slate-200">
-          <div class="flex items-center justify-between mb-2">
-            <h3 class="text-xs font-bold text-slate-900">35 → 95 岁实际年度消费扇形带（P10 / 中位 P50 / P90，万 SGD）与流动资产中位</h3>
-            <span class="text-[11px] text-slate-500">400 路径同源随机数实时推演</span>
-          </div>
-          <div class="relative h-64">
-            <canvas id="sandboxFanChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- Part A2: Citizenship scenarios x return enhancement (added 2026-12-08) -->
-      <div class="card-surface p-5 sm:p-6 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg font-extrabold text-slate-900">未入籍情景 × v7.0 / v7.1 / v7.2 对照矩阵</h2>
-              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">入籍失败压力测试</span>
-            </div>
-            <p class="text-xs text-slate-500 mt-0.5">与上方沙盘同一引擎、同一随机数（每格 400 路径，结果约有 ±0.02 万的抽样误差）。CE 为 CRRA γ=3 确定性等价消费（万 SGD/年，2026 购买力）；斜杠后为活着时流动池耗尽率。</p>
-          </div>
-          <button type="button" id="sbMatrixBtn" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition shrink-0">重新计算</button>
-        </div>
-
-        <div class="overflow-x-auto">
-          <table class="w-full text-xs">
-            <thead>
-              <tr class="text-[11px] text-slate-500">
-                <th class="text-left font-semibold pb-2 pr-2">入籍情景</th>
-                <th class="text-left font-semibold pb-2 pr-2">配置</th>
-                <th class="text-right font-semibold pb-2 pr-2">均衡 UIP CE<br><span class="font-normal">（vs 第一行）</span></th>
-                <th class="text-right font-semibold pb-2 pr-2">滞胀+债汇双杀<br><span class="font-normal">CE / 耗尽率</span></th>
-                <th class="text-right font-semibold pb-2 pr-2">参数不确定<br><span class="font-normal">CE / 耗尽率</span></th>
-                <th class="text-right font-semibold pb-2 pr-2">85 岁中位<br><span class="font-normal">流动财富（万）</span></th>
-                <th class="text-right font-semibold pb-2">年均中国税<br><span class="font-normal">（S$，UIP）</span></th>
-              </tr>
-            </thead>
-            <tbody id="sbMatrixBody">
-              <tr><td colspan="7" class="py-6 text-center text-slate-400">打开本页后自动计算，或点击右上角「重新计算」</td></tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 text-xs">
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <div class="font-bold text-slate-900">未入籍但住新加坡 ≥183 天</div>
-            <p class="text-slate-600 leading-relaxed">财务结果与「已入籍」行相同（税收协定判新加坡居民，CPF LIFE 保留），所以没有单列。代价在生活方式：不能真正旅居，单身 PR 也买不了组屋。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200 space-y-1.5">
-            <div class="font-bold text-amber-900">旅居、被征中国税</div>
-            <p class="text-amber-900/90 leading-relaxed">因为有 5.5 万软上限，均衡世界的 CE 只少约 0.05 万，损失主要落在 85 岁财富（约 −70 万）上。但双杀世界耗尽率从约 12% 升到约 17.5%。多工作 1 年基本能抵消。</p>
-          </div>
-          <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 space-y-1.5">
-            <div class="font-bold text-rose-900">PR 40 岁失效</div>
-            <p class="text-rose-900/90 leading-relaxed">失去 CPF LIFE 递增年金这个长寿对冲，再加上医疗险自付和中国税，CE 约少 0.45 万/年，双杀耗尽率约 21%。要多工作约 2 年才能把耗尽率压回 14% 以下，所以「先入籍再辞职」应当作为硬闸门。</p>
-          </div>
-        </div>
-
-        <div class="border-t border-slate-200 pt-4 space-y-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-sm font-bold text-slate-900">如何提高预期收益而基本不加风险：逐项拆解</h3>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">3,000 路径离线测算 · 2026-12-08 · 已入籍</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">关键发现：v7.0 的 85 岁中位财富约 300 万，说明 5.5 万软上限在多数好路径上都被触顶，多出来的收益只会继续堆积，消费不了。单独调配置，CE 最多变化约 0.03 万。真正能把收益转成消费的是软上限；而且因为 ARVA 按财富自动调整，上调上限只影响好路径，几乎不改变坏路径。</p>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="text-[11px] text-slate-500">
-                  <th class="text-left font-semibold pb-2 pr-2">方案（逐项叠加）</th>
-                  <th class="text-right font-semibold pb-2 pr-2">UIP CE</th>
-                  <th class="text-right font-semibold pb-2 pr-2">双杀 CE / 耗尽</th>
-                  <th class="text-right font-semibold pb-2 pr-2">v6 压力 CE / 耗尽</th>
-                  <th class="text-right font-semibold pb-2 pr-2">参数不确定 CE / 耗尽</th>
-                  <th class="text-right font-semibold pb-2">85 岁中位（万）</th>
-                </tr>
-              </thead>
-              <tbody class="num">
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">v7.0 基线</td><td class="text-right pr-2">5.08</td><td class="text-right pr-2">4.31 / 11.9%</td><td class="text-right pr-2">4.34 / 11.2%</td><td class="text-right pr-2">5.04 / 1.2%</td><td class="text-right">299</td></tr>
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">① 软上限 5.5 → 6.0 万</td><td class="text-right pr-2 text-emerald-700 font-bold">5.33</td><td class="text-right pr-2">4.40 / 12.1%</td><td class="text-right pr-2">4.44 / 11.4%</td><td class="text-right pr-2">5.28 / 1.4%</td><td class="text-right">267</td></tr>
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">② + 核心股 VWRA → WEBN（−7bp 费率）</td><td class="text-right pr-2">5.34</td><td class="text-right pr-2">4.41 / 11.8%</td><td class="text-right pr-2">4.45 / 11.1%</td><td class="text-right pr-2">5.29 / 1.3%</td><td class="text-right">275</td></tr>
-                <tr class="border-t border-slate-100 bg-indigo-50/60"><td class="py-1.5 pr-2 font-bold text-indigo-900">③ + AVGS 占股 30% → 40% ＝ v7.1</td><td class="text-right pr-2 text-emerald-700 font-bold">5.34</td><td class="text-right pr-2">4.43 / 11.8%</td><td class="text-right pr-2">4.47 / 10.9%</td><td class="text-right pr-2">5.29 / 1.4%</td><td class="text-right">282</td></tr>
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">可选：35 岁股 55% / CBU0 8%</td><td class="text-right pr-2">5.35</td><td class="text-right pr-2">4.45 / 11.8%</td><td class="text-right pr-2 text-amber-700">4.45 / 12.0%</td><td class="text-right pr-2">5.30 / 1.5%</td><td class="text-right">292</td></tr>
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 text-slate-700">可选：v7.1 软上限再升到 6.5 万</td><td class="text-right pr-2 text-emerald-700 font-bold">5.55</td><td class="text-right pr-2">4.50 / 11.9%</td><td class="text-right pr-2">4.54 / 11.1%</td><td class="text-right pr-2">5.50 / 1.4%</td><td class="text-right">254</td></tr>
-                <tr class="border-t border-slate-100 bg-emerald-50/70"><td class="py-1.5 pr-2 font-bold text-emerald-900">④ 再加：地板 3.0 → 2.5 万 + 上限 7.0 万 ＝ v7.2</td><td class="text-right pr-2 text-emerald-700 font-bold">5.73</td><td class="text-right pr-2 text-emerald-700 font-bold">4.54 / 6.0%</td><td class="text-right pr-2 text-emerald-700 font-bold">4.58 / 5.0%</td><td class="text-right pr-2">5.67 / 1.0%</td><td class="text-right">232</td></tr>
-                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ ARVA 折现率 1% → 2%</td><td class="text-right pr-2">5.63</td><td class="text-right pr-2 text-rose-600 font-bold">4.56 / 21.0%</td><td class="text-right pr-2 text-rose-600 font-bold">4.62 / 19.3%</td><td class="text-right pr-2">5.57 / 3.2%</td><td class="text-right">231</td></tr>
-                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 50 岁股票 65% → 70%（在「可选 55%」基础上）</td><td class="text-right pr-2">5.34</td><td class="text-right pr-2 text-amber-700">4.45 / 12.4%</td><td class="text-right pr-2 text-amber-700">4.45 / 12.5%</td><td class="text-right pr-2">5.30 / 1.8%</td><td class="text-right">325</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">注：① 是核心杠杆。②③ 提高了预期收益，耗尽率反而略降，但 AVGS 的因子溢价并不保证，可能连续落后全市场 10 年以上，需要能接受跟踪误差。「ARVA 折现率 2%」看起来 CE 最高，实际上是把晚年的钱提前花掉，双杀耗尽率几乎翻倍，不建议采用。点上方「v7.1 增强版」载入 ①②③，「v7.2 弹性版」载入 ①–④。④ 的关键是地板：3 万地板在坏行情里强迫卖资产，降到 2.5 万让 ARVA 能顺势减支，双杀耗尽率减半，正常世界几乎不受影响。</p>
-        </div>
-
-        <div class="border-t border-slate-200 pt-4 space-y-3">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-sm font-bold text-slate-900">支出规则对比：按“上年被动收入”定支出 vs ARVA</h3>
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v7.2 配置 · 地板 2.5 万 · 上限 7 万 · 3,000 路径</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">直接按上一年的收益来定支出是顺周期的：组合一年的实际收益在 ±20 万之间跳动，正常世界里也有 34–40% 的年份只能花地板，单年支出最多掉 64%，平均反而花得更少。ARVA 已经是“按上年末资产定下年预算”，是同一个想法的平滑版。弹性更好的用法是：把地板定在真正的躺平开销，让 ARVA 在坏年份自然下探。</p>
-          <div class="overflow-x-auto">
-            <table class="w-full text-xs">
-              <thead>
-                <tr class="text-[11px] text-slate-500">
-                  <th class="text-left font-semibold pb-2 pr-2">支出规则</th>
-                  <th class="text-right font-semibold pb-2 pr-2">UIP CE</th>
-                  <th class="text-right font-semibold pb-2 pr-2">平均年支出</th>
-                  <th class="text-right font-semibold pb-2 pr-2">落在地板的年份</th>
-                  <th class="text-right font-semibold pb-2 pr-2">双杀耗尽率</th>
-                  <th class="text-right font-semibold pb-2 pr-2">最差 10% 单年跌幅</th>
-                  <th class="text-right font-semibold pb-2">85 岁中位（万）</th>
-                </tr>
-              </thead>
-              <tbody class="num">
-                <tr class="border-t border-slate-100 bg-emerald-50/70"><td class="py-1.5 pr-2 font-bold text-emerald-900">ARVA（v7.2 推荐）</td><td class="text-right pr-2 font-bold">5.73</td><td class="text-right pr-2">5.99</td><td class="text-right pr-2">0%</td><td class="text-right pr-2">6.0%</td><td class="text-right pr-2">−8%</td><td class="text-right">232</td></tr>
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">ARVA · 坏年快降 −15%</td><td class="text-right pr-2">5.71</td><td class="text-right pr-2">5.99</td><td class="text-right pr-2">0%</td><td class="text-right pr-2">5.5%</td><td class="text-right pr-2">−15%</td><td class="text-right">234</td></tr>
-                <tr class="border-t border-slate-100"><td class="py-1.5 pr-2 font-semibold text-slate-800">ARVA · 亏损年减旅行 10%</td><td class="text-right pr-2">5.62</td><td class="text-right pr-2">5.94</td><td class="text-right pr-2">0%</td><td class="text-right pr-2">5.0%</td><td class="text-right pr-2">−17%</td><td class="text-right">244</td></tr>
-                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 近 3 年平均收益法</td><td class="text-right pr-2">3.76</td><td class="text-right pr-2">5.09</td><td class="text-right pr-2 text-rose-600 font-bold">34%</td><td class="text-right pr-2">3.4%</td><td class="text-right pr-2 text-rose-600 font-bold">−64%</td><td class="text-right">331</td></tr>
-                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 上年总收益法</td><td class="text-right pr-2">3.56</td><td class="text-right pr-2">4.93</td><td class="text-right pr-2 text-rose-600 font-bold">40%</td><td class="text-right pr-2">8.3%</td><td class="text-right pr-2 text-rose-600 font-bold">−64%</td><td class="text-right">339</td></tr>
-                <tr class="border-t border-slate-100 bg-rose-50/60"><td class="py-1.5 pr-2 text-rose-800 font-semibold">✗ 只花股息利息</td><td class="text-right pr-2">4.13</td><td class="text-right pr-2">4.88</td><td class="text-right pr-2">12%</td><td class="text-right pr-2">1.8%</td><td class="text-right pr-2">−47%</td><td class="text-right">434</td></tr>
-              </tbody>
-            </table>
-          </div>
-          <p class="text-[11px] text-slate-500 leading-relaxed">注：收益类规则一律按扣通胀后的实际收益计算；若按名义收益花钱，每年会多吃掉约 2% 本金。持仓是累积型 ETF，不派息，“只花股息利息”需改持派息型 ETF，旅居被征中国税时还会每年产生 20% 的股息税。2026-12-08 起 CE 另显示“合并 CE”（把所有路径、所有年份放在一起算，计入路径之间的风险），比逐路径平均更严格：v7.0 双杀世界 4.31 → 3.96 万，PR 40 岁失效 3.65 → 2.92 万。</p>
-        </div>
-      </div>
-
     </section>
 
     <!-- ==================== 市场 ==================== -->
     <section id="view-etfs" class="view-section space-y-6">
       <div class="card-surface p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-        <div class="text-xs text-slate-600 space-y-1">
-          <div>
-            <strong class="text-slate-900">行情与汇率源：</strong>Yahoo Finance 日线自动快照
-            <span class="mx-1.5 text-slate-300">·</span>
-            <strong class="text-slate-900">最新交易日：</strong><span id="etfLatestDate" class="font-semibold text-slate-900 num">2026-12-08</span>
-          </div>
-          <div class="text-[11px] text-slate-500">
-            <strong>数据边界：</strong>价格、MA50/MA200、20 日波动、RSI(14)、VIX 期限结构与 USD/SGD 均由 <code>snapshot.json</code> 每日自动同步；点击任意 ETF 行展开近一年归一化走势与通道详情。
-          </div>
+        <div class="text-xs text-slate-600">
+          <strong class="text-slate-900">行情与汇率源：</strong>Yahoo Finance 日线自动快照
+          <span class="mx-1.5 text-slate-300">·</span>
+          <strong class="text-slate-900">最新交易日：</strong><span id="etfLatestDate" class="font-semibold text-slate-900 num">2026-12-08</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <span id="etfStatusPill" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">● 正在同步快照…</span>
@@ -1100,80 +505,11 @@
         </div>
       </div>
 
-      <!-- Macro decision dashboard -->
-      <div id="macroDashCard" class="card-surface p-5 sm:p-6 space-y-4 scroll-mt-20">
-        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
-          <div>
-            <span class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-700">决策仪表盘</span>
-            <h2 class="text-base font-bold text-slate-900">宏观规则：事先写好，每季度检查一次</h2>
-            <p class="text-xs text-slate-500 mt-0.5 max-w-3xl">宏观只用来调整执行方式和幅度有限的倾斜（合计不超过 ±5pp），不做择时。自动指标随每日快照更新；中国 PPI 等手动指标超过 60 天会标「待更新」。</p>
-          </div>
-          <div id="macroSummaryPills" class="flex flex-wrap gap-1.5 lg:justify-end lg:max-w-sm"></div>
-        </div>
-        <div id="macroRegimeBar"></div>
-        <div id="macroTodo"></div>
-        <div id="macroRuleGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
-        <div id="macroContextRow" class="flex flex-wrap gap-1.5 text-[11px]"></div>
-        <div class="border-t border-slate-100 pt-4">
-          <h3 class="text-sm font-bold text-slate-900 mb-2">这些宏观条件对你的计划意味着什么</h3>
-          <div id="macroImpact"></div>
-        </div>
-      </div>
-
-      <!-- Decision journal -->
-      <div id="journalCard" class="card-surface p-5 sm:p-6 space-y-3 scroll-mt-20">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">决策日志 <span id="journalCount" class="text-xs font-semibold text-slate-400">0 条</span></h2>
-            <p class="text-xs text-slate-500">记下每次操作（包括「不操作」）的理由和判断标准，到复盘日回来对照结果。会加密同步到其他设备。<span id="journalStats" class="font-semibold text-slate-700"></span></p>
-          </div>
-          <div class="flex flex-wrap gap-2 shrink-0">
-            <button type="button" id="journalQuarterBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700">完成本季度检查</button>
-            <button type="button" id="journalNewBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">＋ 记录决策</button>
-          </div>
-        </div>
-        <div id="journalFormWrap" class="hidden rounded-xl border border-slate-200 bg-slate-50 p-4">
-          <form id="journalForm" class="grid grid-cols-1 sm:grid-cols-4 gap-3 text-xs">
-            <div>
-              <label for="jType" class="block font-semibold text-slate-700 mb-1">类型</label>
-              <select id="jType" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
-                <option>季度检查</option><option>再平衡</option><option>加仓</option><option>减仓</option><option>不操作</option><option>规则修订</option><option selected>其他</option>
-              </select>
-            </div>
-            <div class="sm:col-span-2">
-              <label for="jTitle" class="block font-semibold text-slate-700 mb-1">决策（做了什么 / 决定不做什么）</label>
-              <input id="jTitle" type="text" maxlength="200" required placeholder="例如：IGLN 补回到 12%，从本月新增资金买入 S$8,000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white" />
-            </div>
-            <div>
-              <label for="jReviewOn" class="block font-semibold text-slate-700 mb-1">复盘日</label>
-              <input id="jReviewOn" type="date" class="w-full px-2 py-1.5 rounded-lg border border-slate-300 bg-white num" />
-            </div>
-            <div class="sm:col-span-2">
-              <label for="jReason" class="block font-semibold text-slate-700 mb-1">理由（依据哪条规则 / 什么信息）</label>
-              <textarea id="jReason" rows="3" maxlength="2000" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
-            </div>
-            <div class="sm:col-span-2">
-              <label for="jExpect" class="block font-semibold text-slate-700 mb-1">判断标准（到复盘日看什么算对）</label>
-              <textarea id="jExpect" rows="3" maxlength="1000" placeholder="例如：半年后黄金权重在 11–13%，且没有因为价格再跌而停止执行" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white"></textarea>
-            </div>
-            <div class="sm:col-span-4 flex flex-wrap items-center justify-between gap-2">
-              <label class="flex items-center gap-2 text-slate-600"><input id="jAttachMacro" type="checkbox" checked class="rounded border-slate-300 text-emerald-600" /> 附上当前宏观快照（触发的规则和指标值）</label>
-              <div class="flex gap-2">
-                <button type="button" id="journalCancelBtn" class="px-3 py-1.5 rounded-lg font-semibold bg-white border border-slate-300 text-slate-700">取消</button>
-                <button type="submit" class="px-3 py-1.5 rounded-lg font-bold bg-slate-900 text-white">保存</button>
-              </div>
-            </div>
-          </form>
-        </div>
-        <div id="journalList" class="space-y-2.5"></div>
-      </div>
-
       <!-- 4 Live Market State Tiles -->
       <div class="card-surface p-5 space-y-4">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
             <h2 class="text-base font-bold text-slate-900">市场状态 <span class="text-slate-400 font-medium text-xs">· 波动期限、15% 熔断阀、防御底座与 USD/SGD</span></h2>
-            <p class="text-xs text-slate-500">全卡片由每日快照动态驱动：关注 VWRA 是否触发 ≥15% 熊市熔断、IGLN 黄金回撤及 IBKR 换汇拐点</p>
           </div>
           <span id="marketStateAsOf" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 self-start sm:self-auto num">Yahoo Finance · 2026-12-08</span>
         </div>
@@ -1194,7 +530,7 @@
 
           <article class="p-4 rounded-xl border border-slate-200 bg-slate-50/70 flex flex-col justify-between gap-2">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-slate-700">v7.0 熊市熔断阀 <em class="not-italic text-slate-400 font-normal">VWRA</em></span>
+              <span class="font-bold text-slate-700">熊市熔断阀 <em class="not-italic text-slate-400 font-normal">VWRA</em></span>
               <span id="breakerStateBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">未触发</span>
             </div>
             <div class="flex items-baseline gap-2">
@@ -1240,46 +576,39 @@
         </div>
       </div>
 
-      <!-- Unified 8-ETF Table + Detail Drawer -->
-      <div class="card-surface p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <!-- Macro decision dashboard -->
+      <div id="macroDashCard" class="card-surface p-5 sm:p-6 space-y-4 scroll-mt-20">
+        <div class="flex flex-col lg:flex-row lg:items-start justify-between gap-3">
           <div>
-            <h2 class="text-base font-bold text-slate-900">推荐 ETF 趋势与市场监控表 <span class="text-xs font-normal text-slate-400">（点击任意行展开走势详情）</span></h2>
-            <p class="text-xs text-slate-500">已核实 VWRA TER 降至 0.14%，FSM Global 支持 SRS 买 XWR/XUS 固定 S$3.80/笔</p>
+            <span class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-700">宏观规则信号</span>
+            <h2 class="text-base font-bold text-slate-900">宏观规则：事先写好，每季度检查一次</h2>
+            <p class="text-xs text-slate-500 mt-0.5 max-w-3xl">宏观只用来调整执行方式与 ±5pp 内有限倾斜，不做择时。支持点击卡片内「更新」补充月度 CAPE / 中国 PPI。</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <div class="flex flex-wrap gap-1" id="etfFilterGroup">
-              <button type="button" data-cat="all" class="pill-btn active px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">全部 (8)</button>
-              <button type="button" data-cat="offshore_eq" class="pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">全球权益</button>
-              <button type="button" data-cat="offshore_def" class="pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">固收与黄金</button>
-              <button type="button" data-cat="srs" class="pill-btn px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 text-slate-700">SRS 专户</button>
-            </div>
-            <input id="etfSearchInput" type="search" placeholder="搜索代码 / 名称…" aria-label="搜索 ETF" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500 w-40" />
-          </div>
+          <div id="macroSummaryPills" class="flex flex-wrap gap-1.5 lg:justify-end lg:max-w-sm"></div>
+        </div>
+        <div id="macroRegimeBar"></div>
+        <div id="macroTodo"></div>
+        <div id="macroRuleGrid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+        <div id="macroContextRow" class="flex flex-wrap gap-1.5 text-[11px]"></div>
+      </div>
+
+      <!-- Unified 8-ETF Table (7 Crisp Columns) + Compact Detail Chart -->
+      <div class="card-surface p-5 sm:p-6 space-y-4">
+        <div>
+          <h2 class="text-base font-bold text-slate-900">核心 ETF 监控表 <span class="text-xs font-normal text-slate-400">（点击任意行展开近一年走势）</span></h2>
+          <p class="text-xs text-slate-500">覆盖离岸权益、固收黄金与 SRS 专户标的（共 8 只）。</p>
         </div>
 
         <div class="overflow-x-auto rounded-xl border border-slate-200">
           <table class="min-w-full divide-y divide-slate-200 text-xs">
-            <thead>
-              <tr class="bg-slate-100 text-[11px] font-bold text-slate-600 border-b border-slate-200">
-                <th colspan="3" class="px-3 py-2 text-left border-r border-slate-200">标识 (IDENTITY)</th>
-                <th colspan="6" class="px-3 py-2 text-center border-r border-slate-200">市场表现（收盘价）</th>
-                <th colspan="5" class="px-3 py-2 text-center">移动平均与趋势监控</th>
-              </tr>
-              <tr class="bg-slate-50 text-[11px] font-semibold text-slate-600">
-                <th class="px-3 py-2.5 text-left">名称 / 角色</th>
-                <th class="px-3 py-2.5 text-left">代码</th>
-                <th class="px-3 py-2.5 text-center border-r border-slate-200">TER</th>
+            <thead class="bg-slate-50 text-[11px] font-semibold text-slate-600">
+              <tr>
+                <th class="px-3 py-2.5 text-left">ETF / 角色</th>
                 <th class="px-3 py-2.5 text-right">最新价</th>
                 <th class="px-3 py-2.5 text-right">日涨跌</th>
-                <th class="px-3 py-2.5 text-right">1月%</th>
-                <th class="px-3 py-2.5 text-right">1年%</th>
-                <th class="px-3 py-2.5 text-right">52周高</th>
-                <th class="px-3 py-2.5 text-right border-r border-slate-200">高点回撤</th>
-                <th class="px-3 py-2.5 text-right">MA50</th>
-                <th class="px-3 py-2.5 text-right">MA200</th>
-                <th class="px-3 py-2.5 text-right">20日波动</th>
-                <th class="px-3 py-2.5 text-right">RSI(14)</th>
+                <th class="px-3 py-2.5 text-right">1 年%</th>
+                <th class="px-3 py-2.5 text-right">高点回撤</th>
+                <th class="px-3 py-2.5 text-right">相对 MA200</th>
                 <th class="px-3 py-2.5 text-center">长期趋势</th>
               </tr>
             </thead>
@@ -1287,221 +616,28 @@
           </table>
         </div>
 
-        <!-- ETF Detail Drawer -->
-        <div id="etfDetailCard" class="rounded-2xl border border-slate-200 bg-slate-50/80 p-5 space-y-4">
+        <div id="etfDetailCard" class="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 space-y-3">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
-              <span class="text-[10px] font-extrabold tracking-widest uppercase text-emerald-700">ETF DETAIL · 选中标的深度面板</span>
-              <h3 id="detailTitle" class="text-base font-extrabold text-slate-900 mt-0.5">—</h3>
+              <h3 id="detailTitle" class="text-sm font-extrabold text-slate-900">—</h3>
               <p id="detailDesc" class="text-xs text-slate-600 mt-0.5">—</p>
             </div>
-            <span id="detailTrendBadge" class="px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto">—</span>
-          </div>
-
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div class="p-3 rounded-xl bg-white border border-slate-200">
-              <div class="text-[11px] text-slate-500">12 个月动量 / 上市以来</div>
-              <strong id="detailMom" class="text-sm font-extrabold text-slate-900 mt-0.5 block num">—</strong>
-            </div>
-            <div class="p-3 rounded-xl bg-white border border-slate-200">
-              <div class="text-[11px] text-slate-500">距 200 日均线距离</div>
-              <strong id="detailDist200" class="text-sm font-extrabold text-slate-900 mt-0.5 block num">—</strong>
-            </div>
-            <div class="p-3 rounded-xl bg-white border border-slate-200">
-              <div class="text-[11px] text-slate-500">52 周价格区间</div>
-              <strong id="detailRange" class="text-sm font-extrabold text-slate-900 mt-0.5 block num">—</strong>
-            </div>
-            <div class="p-3 rounded-xl bg-white border border-slate-200">
-              <div class="text-[11px] text-slate-500">通道与税务属性</div>
-              <strong id="detailTax" class="text-xs font-bold text-slate-800 mt-1 block">—</strong>
-            </div>
-          </div>
-
-          <div class="bg-white rounded-xl p-4 border border-slate-200">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-xs font-bold text-slate-800">近一年价格走势 <span class="text-slate-400 font-normal">（归一化起点 = 100）</span></span>
+            <div class="flex items-center gap-2 shrink-0 flex-wrap">
               <span id="detailVolRsi" class="text-[11px] text-slate-500 num">—</span>
+              <span id="detailTrendBadge" class="px-2.5 py-0.5 rounded-full text-xs font-bold">—</span>
             </div>
-            <div class="relative h-48">
+          </div>
+          <div class="bg-white rounded-xl p-3 border border-slate-200">
+            <div class="relative h-44">
               <canvas id="etfDetailChart"></canvas>
             </div>
           </div>
         </div>
       </div>
-
-      <!-- Macro & Policy Coordinates -->
-      <div class="card-surface p-5 sm:p-6">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
-          <div>
-            <h2 class="text-base font-bold text-slate-900">2026 年 12 月核验宏观利率、生命表与制度坐标系</h2>
-            <p class="text-xs text-slate-500">已核验 SingStat 2024–2025、CPF Board、IRAS、FSM Global 与 Yahoo Finance 实盘口径</p>
-          </div>
-          <span class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-50 text-emerald-700 self-start sm:self-auto">已全部联网实证</span>
-        </div>
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="macroCardsGrid"></div>
-      </div>
-    
     </section>
 
-    <!-- ==================== 研究档案 ==================== -->
+    <!-- ==================== 进攻卫星 ==================== -->
     <section id="view-satellite" class="view-section space-y-6"><div id="satelliteRoot" class="space-y-6"></div></section>
-
-    <section id="view-archive" class="view-section space-y-6">
-      <div class="rounded-2xl bg-slate-100 border border-slate-200 p-4 text-xs text-slate-600 leading-relaxed">
-        <strong class="text-slate-900">研究档案</strong>：v5.1 / v6.0 / v7.0 三代方案的对比与审校记录，保留作参考。当前执行的方案在「我的计划」，最新的压力测试结论在「压力测试」。
-      </div>
-      <!-- Executive Hero -->
-      <div class="rounded-2xl bg-slate-900 text-white p-6 sm:p-8 shadow-lg border border-slate-800">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-          <div class="space-y-2.5 max-w-2xl">
-            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">3,000 路径多元 t 蒙特卡洛 × 10,000 路径积累期实证 · SingStat 2024–2025 生命表</div>
-            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">保留 CPF LIFE 年金化核心杠杆，解除 34% 美债与 5 万硬上限枷锁</h2>
-            <p class="text-sm text-slate-300 leading-relaxed">
-              v6.0 因假定未对冲美债稳赚 3.92% 且消费超 5 万效用归零，锁死 40% 股票 + 34% 美债，滞胀债汇双杀下耗尽率飙至 17.7%。v7.0 升级为「50%→65% U 型股票 + 12%→8% 美债 + 23%→15% 新币安全垫 + 15%→12% 海外黄金」并叠加 ±8% 平滑、15% 熔断与 35 岁 OA→SA，全五世界 CE 均创历史新高。
-            </p>
-          </div>
-
-          <div class="bg-slate-800/80 rounded-xl p-3.5 border border-slate-700 shrink-0">
-            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-2">切换对比方案（实时联动下方指标）</div>
-            <div class="grid grid-cols-2 gap-1.5" id="overviewStrategyGroup">
-              <button type="button" data-strategy="v70_rec" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-600 text-white transition text-left">
-                <div>v7.0 终极优化版</div>
-                <div class="text-[10px] opacity-85">50→65% U型 + 23%垫 + ERS</div>
-              </button>
-              <button type="button" data-strategy="v70_safe" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-700/70 text-slate-200 hover:bg-slate-700 transition text-left">
-                <div>v7.0 稳健封顶版</div>
-                <div class="text-[10px] opacity-85">50%固定 + 23%垫 + 5万顶</div>
-              </button>
-              <button type="button" data-strategy="v60_orig" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-700/70 text-slate-200 hover:bg-slate-700 transition text-left">
-                <div>v6.0 原版报告</div>
-                <div class="text-[10px] opacity-85">40%股 + 34%债 + ERS</div>
-              </button>
-              <button type="button" data-strategy="v51_rec" class="strat-btn px-3 py-2 rounded-lg text-xs font-semibold bg-slate-700/70 text-slate-200 hover:bg-slate-700 transition text-left">
-                <div>v5.1 推荐版</div>
-                <div class="text-[10px] opacity-85">45→55% U型（无 ERS）</div>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Dynamic KPI Strip -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="card-surface p-5">
-          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>真实均衡 UIP / 参数不确定 CE</span>
-            <i data-lucide="award" class="w-4 h-4 text-emerald-600"></i>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpiUipCe" class="text-2xl font-extrabold text-slate-900 num">S$5.06万</span>
-            <span id="kpiPuCe" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full num">参数不确定 5.01万</span>
-          </div>
-          <p id="kpiCeSub" class="mt-1.5 text-xs text-slate-500">跨五世界对比 v6.0 全面领先 +2,176 ~ +2,690/年</p>
-        </div>
-
-        <div class="card-surface p-5">
-          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>滞胀 + 债汇双杀 CE &amp; 耗尽率</span>
-            <i data-lucide="shield-check" class="w-4 h-4 text-amber-600"></i>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpiDualCe" class="text-2xl font-extrabold text-slate-900 num">S$4.30万</span>
-            <span id="kpiDualDepl" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full num">耗尽 11.8%</span>
-          </div>
-          <p id="kpiDualSub" class="mt-1.5 text-xs text-slate-500">2022 式股债正相关双杀：CE +2,618 vs v6.0</p>
-        </div>
-
-        <div class="card-surface p-5">
-          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>最差 10% 单年生活费跌幅</span>
-            <i data-lucide="trending-down" class="w-4 h-4 text-slate-700"></i>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpiWorstDrop" class="text-2xl font-extrabold text-slate-900 num">-8.0%</span>
-            <span id="kpiDropBadge" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">±8% 平滑锁底</span>
-          </div>
-          <p id="kpiDropSub" class="mt-1.5 text-xs text-slate-500">v6.0 无平滑带为 -14.3%（双杀 -29.2%）</p>
-        </div>
-
-        <div class="card-surface p-5">
-          <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>85 岁流动资产中位数（真实）</span>
-            <i data-lucide="landmark" class="w-4 h-4 text-emerald-600"></i>
-          </div>
-          <div class="mt-2 flex items-baseline gap-2">
-            <span id="kpiWealth85" class="text-2xl font-extrabold text-slate-900 num">S$310.5万</span>
-            <span id="kpiWealthDelta" class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full num">+80.6万 vs v6.0</span>
-          </div>
-          <p id="kpiWealthSub" class="mt-1.5 text-xs text-slate-500">2026 购买力 · 充裕的医疗与父母照护安全冗余</p>
-        </div>
-      </div>
-
-      <!-- Charts Row -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div class="card-surface p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">五大宏观世界确定性等价消费 CE 对比（万 SGD/年）</h3>
-              <p class="text-xs text-slate-500">相同 3,000 条 t 分布路径 + 随机寿命（算至 109 岁，含 63 岁 SRS 分账）</p>
-            </div>
-            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700">v7.0 五战全胜</span>
-          </div>
-          <div class="relative h-72">
-            <canvas id="worldCeChart"></canvas>
-          </div>
-        </div>
-
-        <div class="card-surface p-5">
-          <div class="flex items-center justify-between mb-3">
-            <div>
-              <h3 class="text-sm font-bold text-slate-900">全杠杆价值排序（参数不确定 vs 滞胀双杀 ΔCE，新元/年）</h3>
-              <p class="text-xs text-slate-500">将组合内配置优化与组合外 CPF / 工作 / HDB / 税务 / 失业放进同一标尺</p>
-            </div>
-            <span class="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-slate-100 text-slate-700">CRRA γ=3</span>
-          </div>
-          <div class="relative h-72">
-            <canvas id="leverRankChart"></canvas>
-          </div>
-        </div>
-      </div>
-
-      <!-- 4 Constructed Extreme Paths to 110yo -->
-      <div class="card-surface p-5 sm:p-6 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">4 条构造极端压力序列测试（35 → 110 岁，跨度 75 年）</h3>
-            <p class="text-xs text-slate-500">逐年检验最坏序列下的最低年生活费、35–64 岁平均支出与流动池耗尽年龄</p>
-          </div>
-          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full self-start sm:self-auto">v7.0 前三条路径零耗尽</span>
-        </div>
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="min-w-full divide-y divide-slate-200 text-xs">
-            <thead class="bg-slate-50 font-semibold text-slate-600">
-              <tr>
-                <th class="px-4 py-2.5 text-left">极端路径设定</th>
-                <th class="px-4 py-2.5 text-center">v5.1 推荐版 (无 ERS)</th>
-                <th class="px-4 py-2.5 text-center">v6.0 原版 (40股+34债)</th>
-                <th class="px-4 py-2.5 text-center text-emerald-800 bg-emerald-50/70">v7.0 终极版 (50→65股+23%垫+ERS)</th>
-              </tr>
-            </thead>
-            <tbody id="extremePathsBody" class="divide-y divide-slate-100 bg-white"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 10-Point v6.0 Audit & Fix Matrix -->
-      <div class="card-surface p-5 sm:p-6 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h3 class="text-base font-bold text-slate-900">对 v6.0 报告的 10 项全面审校与纠偏矩阵</h3>
-            <p class="text-xs text-slate-500">涵盖执行矛盾、金融工程模型、精算折现口径与 2026-12 新加坡官方合规核验</p>
-          </div>
-          <span class="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full self-start sm:self-auto">已同步至 Google Doc Tab 2</span>
-        </div>
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3.5" id="auditCardsContainer"></div>
-      </div>
-    
-    </section>
   </main>
 
   <!-- ==================== E2EE GITHUB GIST SYNC MODAL ==================== -->
@@ -1690,28 +826,25 @@
     </div>
   </div>
 
-    <footer class="border-t border-slate-200 bg-white mt-8">
+  <footer class="border-t border-slate-200 bg-white mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>个人 FIRE 管理平台 v7.2 · 基准日 2026-12-08 · 本地存储 · 可选 GitHub 私有 Gist AES-256 加密同步</span>
-      <span>数据经 3,000/10,000 路径独立仿真与官方核验 · 仅供个人财务规划参考</span>
+      <span>个人 FIRE 管理平台 v7.2 · 本地存储 · 可选 GitHub 私有 Gist AES-256 加密同步</span>
+      <span>仅供个人财务与资产配置参考</span>
     </div>
   </footer>
 
   <!-- Mobile bottom navigation -->
   <nav class="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200" style="padding-bottom: env(safe-area-inset-bottom);" aria-label="底部导航">
-    <div class="grid grid-cols-6">
+    <div class="grid grid-cols-4">
       <button type="button" data-tab="monthly" class="nav-m active flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="calendar-check" class="w-5 h-5"></i><span>本月</span></button>
-      <button type="button" data-tab="plan" class="nav-m flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="target" class="w-5 h-5"></i><span>计划</span></button>
-      <button type="button" data-tab="stress" class="nav-m flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="activity" class="w-5 h-5"></i><span>压力测试</span></button>
+      <button type="button" data-tab="plan" class="nav-m flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="target" class="w-5 h-5"></i><span>计划调仓</span></button>
       <button type="button" data-tab="etfs" class="nav-m flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="line-chart" class="w-5 h-5"></i><span>市场</span></button>
       <button type="button" data-tab="satellite" class="nav-m flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="rocket" class="w-5 h-5"></i><span>卫星</span></button>
-      <button type="button" data-tab="archive" class="nav-m flex flex-col items-center justify-center gap-0.5 py-2 text-[10px] font-semibold text-slate-500"><i data-lucide="archive" class="w-5 h-5"></i><span>研究档案</span></button>
     </div>
   </nav>
 
   <script src="js/data.js"></script>
   <script src="js/core.js"></script>
-  <script src="js/engine.js"></script>
   <script src="js/app.js"></script>
   <script src="js/decide.js"></script>
   <script src="js/satellite_engine.js"></script>

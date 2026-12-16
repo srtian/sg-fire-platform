@@ -293,7 +293,16 @@ function buildVaultPayload() {
     checkedState: Object.assign({}, checkedState),
     myPlan: typeof getMyPlan === 'function' ? Object.assign({}, getMyPlan()) : undefined,
     holdings: typeof getHoldings === 'function' ? (getHoldings() || undefined) : undefined,
-    journal: typeof getJournal === 'function' ? getJournal() : undefined,
+    journal: (() => {
+      if (typeof getJournal === 'function') return getJournal();
+      try {
+        const ls = getSafeStorage('localStorage');
+        const raw = ls ? ls.getItem('sg_fire_journal_v1') : null;
+        if (!raw) return undefined;
+        const parsed = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed : undefined;
+      } catch (e) { return undefined; }
+    })(),
     macroManual: typeof getMacroOverrides === 'function' ? getMacroOverrides() : undefined,
     satellite: typeof getSatelliteState === 'function' ? getSatelliteState() : undefined
   };
@@ -326,8 +335,13 @@ function applyVaultPayload(payload, { markDirty = false } = {}) {
     if (payload && payload.macroManual && typeof setMacroOverrides === 'function') {
       setMacroOverrides(payload.macroManual, { markDirty: false });
     }
-    if (payload && Array.isArray(payload.journal) && typeof setJournal === 'function') {
-      setJournal(payload.journal, { markDirty: false });
+    if (payload && Array.isArray(payload.journal)) {
+      if (typeof setJournal === 'function') {
+        setJournal(payload.journal, { markDirty: false });
+      } else {
+        const ls = getSafeStorage('localStorage');
+        try { if (ls) ls.setItem('sg_fire_journal_v1', JSON.stringify(payload.journal)); } catch (e) {}
+      }
     }
     if (payload && payload.satellite && typeof setSatelliteState === 'function') {
       setSatelliteState(payload.satellite, { markDirty: false });

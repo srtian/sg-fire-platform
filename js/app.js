@@ -237,411 +237,13 @@ function renderTrajectoryChart() {
   }
 }
 
-// ==================== 4. OVERVIEW & 3-GEN CHARTS ====================
-let currentOverviewStrategy = 'v70_rec';
-let worldCeChart = null;
-let leverRankChart = null;
-
-function renderOverviewKPIs() {
-  const s = STRATEGIES[currentOverviewStrategy];
-  document.getElementById('kpiUipCe').textContent = s.uipCe;
-  document.getElementById('kpiPuCe').textContent = s.puCe;
-  document.getElementById('kpiCeSub').textContent = s.ceSub;
-  document.getElementById('kpiDualCe').textContent = s.dualCe;
-  document.getElementById('kpiDualDepl').textContent = s.dualDepl;
-  document.getElementById('kpiDualSub').textContent = s.dualSub;
-  document.getElementById('kpiWorstDrop').textContent = s.worstDrop;
-  document.getElementById('kpiDropBadge').textContent = s.dropBadge;
-  document.getElementById('kpiDropSub').textContent = s.dropSub;
-  document.getElementById('kpiWealth85').textContent = s.w85Med;
-  document.getElementById('kpiWealthDelta').textContent = s.wDelta;
-  document.getElementById('kpiWealthSub').textContent = s.wSub;
-
-  document.querySelectorAll('.strat-btn').forEach(btn => {
-    const isActive = btn.dataset.strategy === currentOverviewStrategy;
-    btn.classList.toggle('bg-emerald-600', isActive);
-    btn.classList.toggle('text-white', isActive);
-    btn.classList.toggle('bg-slate-700/70', !isActive);
-    btn.classList.toggle('text-slate-200', !isActive);
-  });
-}
-
-function initOverviewCharts() {
-  const ctx1 = document.getElementById('worldCeChart').getContext('2d');
-  worldCeChart = new Chart(ctx1, {
-    type: 'bar',
-    data: {
-      labels: WORLD_CE_SERIES.labels,
-      datasets: [
-        { label: 'v5.1 推荐版 (无 ERS)', data: WORLD_CE_SERIES.v51, backgroundColor: '#94a3b8', borderRadius: 5 },
-        { label: 'v6.0 原版 (40股+34债)', data: WORLD_CE_SERIES.v60, backgroundColor: '#f59e0b', borderRadius: 5 },
-        { label: 'v7.0 终极版 (50→65股+垫)', data: WORLD_CE_SERIES.v70, backgroundColor: '#059669', borderRadius: 5 }
-      ]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
-      scales: {
-        y: { beginAtZero: false, min: 3.6, max: 5.3, grid: { color: '#f1f5f9' }, ticks: { callback: v => v.toFixed(1) + '万', font: { size: 11 } } },
-        x: { grid: { display: false }, ticks: { font: { size: 10 } } }
-      }
-    }
-  });
-
-  const ctx2 = document.getElementById('leverRankChart').getContext('2d');
-  leverRankChart = new Chart(ctx2, {
-    type: 'bar',
-    data: {
-      labels: LEVER_RANKING.map(l => l.name),
-      datasets: [
-        {
-          label: '参数不确定世界 ΔCE (新元/年)',
-          data: LEVER_RANKING.map(l => l.pu),
-          backgroundColor: LEVER_RANKING.map(l => l.pu >= 0 ? '#059669' : '#e11d48'),
-          borderRadius: 4
-        },
-        {
-          label: '滞胀+债汇双杀 ΔCE (新元/年)',
-          data: LEVER_RANKING.map(l => l.dual),
-          backgroundColor: LEVER_RANKING.map(l => l.dual >= 0 ? '#34d399' : '#fda4af'),
-          borderRadius: 4
-        }
-      ]
-    },
-    options: {
-      indexAxis: 'y',
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
-      scales: {
-        x: { grid: { color: '#f1f5f9' }, ticks: { callback: v => (v >= 0 ? '+' : '') + (v / 1000).toFixed(1) + 'k', font: { size: 10 } } },
-        y: { grid: { display: false }, ticks: { font: { size: 10 } } }
-      }
-    }
-  });
-
-  document.getElementById('extremePathsBody').innerHTML = EXTREME_PATHS.map(p => `
-    <tr class="hover:bg-slate-50">
-      <td class="px-4 py-2.5 font-bold text-slate-900">${p.label}</td>
-      <td class="px-4 py-2.5 text-center text-slate-600 num">${p.v51}</td>
-      <td class="px-4 py-2.5 text-center text-amber-800 num">${p.v60}</td>
-      <td class="px-4 py-2.5 text-center font-bold text-emerald-800 bg-emerald-50/40 num">${p.v70}</td>
-    </tr>
-  `).join('');
-
-  const colorMap = {
-    emerald: 'bg-emerald-50 text-emerald-800 border-emerald-200',
-    rose: 'bg-rose-50 text-rose-700 border-rose-200',
-    amber: 'bg-amber-50 text-amber-800 border-amber-200',
-    slate: 'bg-slate-100 text-slate-700 border-slate-200'
-  };
-  document.getElementById('auditCardsContainer').innerHTML = AUDIT_ITEMS.map(item => `
-    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
-      <span class="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold border ${colorMap[item.color]} mb-2">${item.tag}</span>
-      <h4 class="text-xs font-bold text-slate-900 mb-1">${item.title}</h4>
-      <p class="text-[11px] text-slate-600 leading-relaxed">${item.desc}</p>
-    </div>
-  `).join('');
-}
-
-let sandboxFanChart = null;
-
-const SB_ALLOC_PRESETS = {
-  v70: { label: 'v7.0', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.30, ter0: 0.0014, cap: 55000, floor: 30000, rule: 'arva' },
-  v71: { label: 'v7.1 增强', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.40, ter0: 0.0007, cap: 60000, floor: 30000, rule: 'arva' },
-  v72: { label: 'v7.2 弹性', eq35: 0.50, eq50: 0.65, b35: 0.12, gold: 0.15, scv: 0.40, ter0: 0.0007, cap: 70000, floor: 25000, rule: 'arva' }
-};
-
-const SB_RULE_NOTE = {
-  arva: 'ARVA：每年 1 月按上年末资产（含 CPF LIFE 现值）定预算，±8% 平滑。',
-  arva_asym: 'ARVA 快降：上调仍限 +8%，下调最多 −15%，坏年份更快压到地板。',
-  arva_gate: 'ARVA + 亏损年减旅行：上年组合亏损时，当年在 ARVA 预算上再减 10%（不累积）。',
-  ret1: '上年总收益法：今年可花 = 上年组合实际（扣通胀）收益 + CPF/兼职收入，夹在地板与上限之间。',
-  ret3: '近 3 年平均收益法：同上，但用最近 3 年实际收益的平均值。',
-  yield: '股息利息法：只花分红与利息（股 ~1.9%、债 ~4%、新币现金利息），本金不动。'
-};
-
-const SB_MATRIX_ROWS = [
-  { cit: 'sc', alloc: 'v70', extra: 0 },
-  { cit: 'sc', alloc: 'v71', extra: 0 },
-  { cit: 'sc', alloc: 'v72', extra: 0 },
-  { cit: 'pr_cntax', alloc: 'v70', extra: 0 },
-  { cit: 'pr_cntax', alloc: 'v72', extra: 0 },
-  { cit: 'pr_cntax', alloc: 'v72', extra: 1 },
-  { cit: 'pr_lost', alloc: 'v70', extra: 0 },
-  { cit: 'pr_lost', alloc: 'v72', extra: 0 },
-  { cit: 'pr_lost', alloc: 'v72', extra: 2 }
-];
-
-function readSandboxParams() {
-  const eq35 = Number(document.getElementById('sbEq35').value) / 100;
-  const eq50 = Number(document.getElementById('sbEq50').value) / 100;
-  let b35 = Number(document.getElementById('sbBond35').value) / 100;
-  const gold = Number(document.getElementById('sbGold').value) / 100;
-  if (eq35 + b35 + gold > 0.96) {
-    b35 = Math.max(0, 0.96 - eq35 - gold);
-    document.getElementById('sbBond35').value = Math.round(b35 * 100);
-  }
-  return {
-    eq35, eq50, b35, gold,
-    cap: Number(document.getElementById('sbCap').value),
-    scv: Number(document.getElementById('sbScv').value) / 100,
-    ter0: document.getElementById('sbWebnToggle').checked ? 0.0007 : 0.0014,
-    wKey: document.getElementById('sbWorld').value,
-    hdbMode: document.getElementById('sbHdb').value,
-    extraWork: Number(document.getElementById('sbExtraWork').value),
-    partTime: Number(document.getElementById('sbPartTime').value),
-    useCpf: document.getElementById('sbCpfToggle').checked,
-    useOaSa: document.getElementById('sbOaSaToggle').checked,
-    useSmooth: document.getElementById('sbSmoothToggle').checked,
-    useBreaker: document.getElementById('sbBreakerToggle').checked,
-    isUnemp: document.getElementById('sbUnempToggle').checked,
-    citizen: document.getElementById('sbCitizen').value,
-    prLostAge: Number(document.getElementById('sbPrLostAge').value),
-    arvaR: Number(document.getElementById('sbArvaR').value),
-    floor: Number(document.getElementById('sbFloor').value),
-    rule: document.getElementById('sbRule').value,
-    muAdj: (document.getElementById('sbMacroToggle') || {}).checked && typeof macroCalibration === 'function' ? macroCalibration().muAdj : null,
-    cutPct: document.getElementById('sbRule').value === 'arva_gate' ? 0.10 : 0.15
-  };
-}
-
-function citizenNoteText(P) {
-  if (P.citizen === 'pr_sg') return '未入籍、但每年在新加坡住满 183 天并以新加坡为主住所：中新税收协定的加比规则通常判你为新加坡居民，财务结果与基准相同。代价是无法真正旅居；单身 PR 不能买组屋（已自动改为不买）；REP 仍需定期续签。';
-  if (P.citizen === 'pr_cntax') return `未入籍且旅居、不再是新加坡税务居民：持中国身份证/户籍会被推定为“在中国境内有住所”，按 ${Math.round(P.cnTax * 100)}% 对新币安全垫利息与每次提款中的已实现收益计税（FIRE 时成本基础假设为市值的 85%）。单身 PR 不能买组屋（已自动改为不买）。`;
-  if (P.citizen === 'pr_lost') return `PR 于 ${Math.max(P.prLostAge, 35 + P.extraWork)} 岁因 REP 未续签失效：假设 CPF 余额一次性提取并入流动池；失去 CPF LIFE 年金与 MediShield Life（每年预算中 S$3,000 改付国际医疗险，可在代码中调整）；同时按中国税务居民计税。偏乐观之处：REP 过期是否等同“放弃 PR”从而可全额提 CPF 尚待确认；SRS 仍按 63 岁解锁，实际可能要等满 10 年非 PR 才能免罚提取。`;
-  return '已入籍（基准）：35 岁后可按单身公民购买转售组屋；注销户籍后，中国税务居民身份按 183 天 / 6 年规则判定。';
-}
-
-function runBrowserSandbox() {
-  const P = readSandboxParams();
-  const sgd35 = Math.max(0.04, 1 - P.eq35 - P.b35 - P.gold);
-
-  document.getElementById('sbEq35Lbl').textContent = Math.round(P.eq35 * 100) + '%';
-  document.getElementById('sbEq50Lbl').textContent = Math.round(P.eq50 * 100) + '%';
-  document.getElementById('sbBond35Lbl').textContent = Math.round(P.b35 * 100) + '%';
-  document.getElementById('sbGoldLbl').textContent = Math.round(P.gold * 100) + '%';
-  document.getElementById('sbScvLbl').textContent = Math.round(P.scv * 100) + '%';
-  document.getElementById('sbSgdAutoLbl').textContent = Math.round(sgd35 * 100) + '%';
-  document.getElementById('sbCapLbl').textContent = `S$${(P.cap / 10000).toFixed(2).replace(/\.?0+$/, '')}万`;
-  document.getElementById('sbCushionYears').textContent = ((sgd35 * 1900000) / 46000).toFixed(1) + ' 年';
-  document.getElementById('sbFloorLbl').textContent = `S$${(P.floor / 10000).toFixed(2).replace(/\.?0+$/, '')}万`;
-  document.getElementById('sbRuleNote').textContent = SB_RULE_NOTE[P.rule] || '';
-
-  const isPR = P.citizen !== 'sc';
-  const hdbSel = document.getElementById('sbHdb');
-  hdbSel.disabled = isPR;
-  hdbSel.classList.toggle('opacity-50', isPR);
-  const lostSel = document.getElementById('sbPrLostAge');
-  lostSel.disabled = P.citizen !== 'pr_lost';
-  lostSel.classList.toggle('opacity-50', P.citizen !== 'pr_lost');
-  const noteEl = document.getElementById('sbCitizenNote');
-  noteEl.textContent = citizenNoteText(P);
-  noteEl.className = `text-[11px] leading-relaxed rounded-lg px-3 py-2 border ${isPR ? 'bg-amber-50 border-amber-200 text-amber-900' : 'bg-slate-50 border-slate-200 text-slate-600'}`;
-
-  const r = simulateSandbox(P);
-  const refV6 = { UIP_Base: 47937, Stagfl_Dual: 40358, v6_Stress: 43274, Param_Unc: 47513 }[P.wKey];
-  const deltaV6 = Math.round(r.ce - refV6);
-
-  document.getElementById('sbOutCe').textContent = `S$${(r.ce / 10000).toFixed(2)}万`;
-  const dEl = document.getElementById('sbOutCeDelta');
-  dEl.textContent = `${deltaV6 >= 0 ? '+' : ''}${deltaV6.toLocaleString()} vs v6.0`;
-  dEl.className = `text-[11px] font-bold num ${deltaV6 >= 0 ? 'text-emerald-700' : 'text-rose-600'}`;
-  document.getElementById('sbOutDepl').textContent = `${r.deplPct.toFixed(1)}%`;
-  document.getElementById('sbOutW85').textContent = `S$${(r.medW85 / 10000).toFixed(1)}万`;
-  document.getElementById('sbOutC85').textContent = `S$${(r.p10C85 / 10000).toFixed(2)}万`;
-  document.getElementById('sbOutYoy').textContent = `${r.p10Yoy.toFixed(1)}%`;
-  document.getElementById('sbOutTax').textContent = r.avgTaxPerYr > 0 ? `S$${Math.round(r.avgTaxPerYr).toLocaleString()}` : '—';
-  document.getElementById('sbOutCePooled').textContent = `S$${(r.cePooled / 10000).toFixed(2)}万`;
-  document.getElementById('sbOutAvgC').textContent = `S$${(r.avgC / 10000).toFixed(2)}万`;
-  document.getElementById('sbOutFloorPct').textContent = `${r.floorPct.toFixed(0)}%`;
-
-  const yMax = Math.max(6.8, Math.ceil((P.cap / 10000 + 0.6) * 2) / 2);
-  const agesPlot = Array.from({ length: 61 }, (_, i) => 35 + i);
-  const labels = agesPlot.map(a => a + '岁');
-  if (!sandboxFanChart) {
-    const ctx = document.getElementById('sandboxFanChart').getContext('2d');
-    sandboxFanChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels,
-        datasets: [
-          { label: 'P90 消费 (万/年)', data: r.p90S, borderColor: '#10b981', borderDash: [4, 3], borderWidth: 1.5, pointRadius: 0, yAxisID: 'y' },
-          { label: 'P50 中位消费 (万/年)', data: r.p50S, borderColor: '#059669', borderWidth: 2.5, pointRadius: 0, yAxisID: 'y' },
-          { label: 'P10 较差消费 (万/年)', data: r.p10S, borderColor: '#e11d48', borderWidth: 2, pointRadius: 0, yAxisID: 'y' },
-          { label: '流动资产中位数 (右轴/万)', data: r.w50S, borderColor: '#0f172a', backgroundColor: 'rgba(15,23,42,0.06)', borderDash: [2, 2], borderWidth: 1.5, fill: true, pointRadius: 0, yAxisID: 'y1' }
-        ]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 10 } } } },
-        scales: {
-          y: { position: 'left', min: 1.5, max: yMax, grid: { color: '#f1f5f9' }, ticks: { callback: v => v + '万', font: { size: 10 } } },
-          y1: { position: 'right', min: 0, grid: { drawOnChartArea: false }, ticks: { callback: v => v + '万', font: { size: 10 } } },
-          x: { grid: { display: false }, ticks: { maxTicksLimit: 12, font: { size: 10 } } }
-        }
-      }
-    });
-  } else {
-    sandboxFanChart.data.datasets[0].data = r.p90S;
-    sandboxFanChart.data.datasets[1].data = r.p50S;
-    sandboxFanChart.data.datasets[2].data = r.p10S;
-    sandboxFanChart.data.datasets[3].data = r.w50S;
-    sandboxFanChart.options.scales.y.max = yMax;
-    sandboxFanChart.update();
-  }
-}
-
-let sbMatrixDone = false;
-function renderCitizenMatrix() {
-  const body = document.getElementById('sbMatrixBody');
-  if (!body) return;
-  const worlds = ['UIP_Base', 'Stagfl_Dual', 'Param_Unc'];
-  const base = {
-    hdbMode: 'none', partTime: 0, useCpf: true, useOaSa: true,
-    useSmooth: true, useBreaker: true, isUnemp: false, prLostAge: 40, arvaR: 0.01
-  };
-  const fmtCe = v => (v / 10000).toFixed(2);
-  const deplCls = d => d >= 15 ? 'text-rose-600 font-bold' : (d >= 12.5 ? 'text-amber-700 font-semibold' : 'text-slate-500');
-  let ref = null;
-  const html = SB_MATRIX_ROWS.map(row => {
-    const a = SB_ALLOC_PRESETS[row.alloc];
-    const P = Object.assign({}, base, a, { citizen: row.cit, extraWork: row.extra });
-    const rs = worlds.map(w => simulateSandbox(Object.assign({}, P, { wKey: w })));
-    if (!ref) ref = rs[0].ce;
-    const d = Math.round(rs[0].ce - ref);
-    const meta = SB_CITIZEN_META[row.cit];
-    const sub = row.cit === 'pr_lost' ? 'PR 40 岁失效' : meta.short;
-    const extra = row.extra ? `<span class="ml-1 px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 text-[10px] font-bold">+多工作 ${row.extra} 年</span>` : '';
-    return `<tr class="border-t border-slate-100">
-      <td class="py-2 pr-2 font-semibold text-slate-800 whitespace-nowrap">${sub}${extra}</td>
-      <td class="py-2 pr-2 whitespace-nowrap"><span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${row.alloc === 'v72' ? 'bg-emerald-50 text-emerald-700' : (row.alloc === 'v71' ? 'bg-indigo-50 text-indigo-700' : 'bg-slate-100 text-slate-700')}">${a.label}</span></td>
-      <td class="py-2 pr-2 text-right num font-bold text-slate-900">${fmtCe(rs[0].ce)}<span class="ml-1 text-[10px] ${d >= 0 ? 'text-emerald-700' : 'text-rose-600'}">${d === 0 ? '' : (d > 0 ? '+' : '') + d.toLocaleString()}</span></td>
-      <td class="py-2 pr-2 text-right num">${fmtCe(rs[1].ce)} <span class="${deplCls(rs[1].deplPct)}">/ ${rs[1].deplPct.toFixed(1)}%</span></td>
-      <td class="py-2 pr-2 text-right num">${fmtCe(rs[2].ce)} <span class="${deplCls(rs[2].deplPct)}">/ ${rs[2].deplPct.toFixed(1)}%</span></td>
-      <td class="py-2 pr-2 text-right num">${(rs[0].medW85 / 10000).toFixed(0)}</td>
-      <td class="py-2 text-right num">${rs[0].avgTaxPerYr > 0 ? Math.round(rs[0].avgTaxPerYr).toLocaleString() : '—'}</td>
-    </tr>`;
-  }).join('');
-  body.innerHTML = html;
-  sbMatrixDone = true;
-}
-
-function applySandboxPreset(p) {
-  document.getElementById('sbEq35').value = Math.round(p.eq35 * 100);
-  document.getElementById('sbEq50').value = Math.round(p.eq50 * 100);
-  document.getElementById('sbBond35').value = Math.round(p.b35 * 100);
-  document.getElementById('sbGold').value = Math.round(p.gold * 100);
-  document.getElementById('sbScv').value = Math.round(p.scv * 100);
-  document.getElementById('sbWebnToggle').checked = p.ter0 < 0.001;
-  document.getElementById('sbCap').value = p.cap;
-  document.getElementById('sbFloor').value = p.floor;
-  document.getElementById('sbRule').value = p.rule;
-  document.getElementById('sbArvaR').value = '0.01';
-}
-
-// ==================== 6. GLIDEPATH VIEW ====================
-let currentGlidepathMode = 'myplan';
-let glideAreaChart = null;
-let glideDonutChart = null;
-
-function updateGlidepathView() {
-  const age = parseInt(document.getElementById('ageSlider').value, 10) || 30;
-  const weights = getWeightsForAge(age, currentGlidepathMode);
-  const info = getStageInfo(age, currentGlidepathMode);
-  const offshoreEq = weights[0] + weights[1];
-  const wholeEq = offshoreEq * info.wholeRatio;
-
-  document.getElementById('sliderAgeLabel').textContent = `${age} 岁`;
-  document.getElementById('sliderYearLabel').textContent = `${2026 + (age - 30)} 年`;
-  document.getElementById('sliderStageBadge').textContent = info.badge;
-  document.getElementById('sliderOffshoreEq').textContent = `${offshoreEq.toFixed(1)}%`;
-  document.getElementById('sliderWholeEq').textContent = `~${wholeEq.toFixed(1)}%`;
-  document.getElementById('donutAgeTitle').textContent = `${age} 岁`;
-  document.getElementById('stageMemoBox').textContent = info.memo;
-
-  document.getElementById('glidepathWeightsStrip').innerHTML = BUCKET_META.map((b, i) => `
-    <div class="p-3 rounded-xl border border-slate-200 bg-slate-50">
-      <div class="flex items-center gap-1.5 text-xs font-bold text-slate-800">
-        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${b.color}"></span>
-        <span class="truncate">${b.name}</span>
-      </div>
-      <div class="text-xl font-extrabold text-slate-900 mt-1 num">${weights[i].toFixed(1)}%</div>
-      <div class="text-[11px] text-slate-500 truncate">${b.sub}</div>
-    </div>
-  `).join('');
-
-  if (glideDonutChart) {
-    glideDonutChart.data.datasets[0].data = weights;
-    glideDonutChart.update();
-  }
-  renderGlidepathAreaChart();
-}
-
-function renderGlidepathAreaChart() {
-  const ages = [];
-  const series = [[], [], [], [], []];
-  for (let a = 30; a <= 85; a++) {
-    ages.push(a + '岁');
-    const w = getWeightsForAge(a, currentGlidepathMode);
-    w.forEach((val, idx) => series[idx].push(val));
-  }
-  if (!glideAreaChart) {
-    const ctx = document.getElementById('glidepathAreaChart').getContext('2d');
-    glideAreaChart = new Chart(ctx, {
-      type: 'line',
-      data: {
-        labels: ages,
-        datasets: BUCKET_META.map((b, idx) => ({
-          label: b.name,
-          data: series[idx],
-          backgroundColor: b.color + 'cc',
-          borderColor: b.color,
-          borderWidth: 1.5,
-          fill: true,
-          pointRadius: 0,
-          tension: 0.15
-        }))
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        interaction: { mode: 'index', intersect: false },
-        plugins: { legend: { position: 'bottom', labels: { boxWidth: 11, font: { size: 11 } } } },
-        scales: {
-          y: { stacked: true, min: 0, max: 100, ticks: { callback: v => v + '%', font: { size: 11 } } },
-          x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: { size: 11 } } }
-        }
-      }
-    });
-  } else {
-    series.forEach((s, idx) => { glideAreaChart.data.datasets[idx].data = s; });
-    glideAreaChart.update();
-  }
-}
-
-function initGlidepathDonut() {
-  const ctx = document.getElementById('glidepathDonutChart').getContext('2d');
-  glideDonutChart = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      labels: BUCKET_META.map(b => b.name),
-      datasets: [{ data: getWeightsForAge(30, currentGlidepathMode), backgroundColor: BUCKET_META.map(b => b.color), borderWidth: 2, borderColor: '#ffffff' }]
-    },
-    options: { responsive: true, maintainAspectRatio: false, cutout: '62%', plugins: { legend: { display: false } } }
-  });
-}
-
-// ==================== 7. REBALANCE + ARVA v7.0 CALCULATOR ====================
+// ==================== 4. REBALANCE + ARVA v7.2 CALCULATOR ====================
 let lastComputedArva = 30000;
 
 function calculateRebalance() {
   const ageRaw = parseInt(document.getElementById('rbAge').value, 10);
   const age = isNaN(ageRaw) ? 30 : Math.max(30, Math.min(85, ageRaw));
-  const mode = document.getElementById('rbStrategy').value;
+  const mode = 'myplan';
   const flowType = document.getElementById('rbFlowType').value;
   const flowAmt = Math.max(0, parseFloat(document.getElementById('rbFlowAmount').value) || 0);
   const prevSpend = Math.max(0, parseFloat(document.getElementById('rbPrevSpend').value) || 46000);
@@ -792,24 +394,9 @@ function calculateRebalance() {
   }
 }
 
-// ==================== 8. ETFS, FX, MACRO & CHECKLIST ====================
-let currentEtfCat = 'all';
+// ==================== 5. ETFS, FX, MACRO & CHECKLIST ====================
 let selectedEtfTicker = 'VWRA.L';
-let etfSearchQuery = '';
 let etfDetailChart = null;
-
-function renderMacroCards() {
-  document.getElementById('macroCardsGrid').innerHTML = MACRO_DATA.map(m => `
-    <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/70">
-      <div class="flex items-center justify-between gap-1 mb-1">
-        <span class="text-[11px] font-semibold text-slate-500 truncate">${m.label}</span>
-        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 shrink-0">${m.badge}</span>
-      </div>
-      <div class="text-lg font-extrabold text-slate-900 num">${m.dynamicFx ? LIVE_USDSGD.toFixed(4) : m.val}</div>
-      <div class="text-[11px] text-slate-500 mt-1 leading-snug">${m.dynamicFx ? `IBKR 手动换汇拐点 US$6,667（约 S$${Math.round(6667 * LIVE_USDSGD).toLocaleString()}）` : m.note}</div>
-    </div>
-  `).join('');
-}
 
 function getTrendStatus(e) {
   if (e.ma200 === null || e.r1y === null) return { label: '新上市观察', cls: 'bg-slate-100 text-slate-600' };
@@ -887,21 +474,12 @@ function renderEtfDetail(ticker) {
   selectedEtfTicker = e.ticker;
   const tr = getTrendStatus(e);
   document.getElementById('detailTitle').textContent = `${e.code} · ${e.name}`;
-  document.getElementById('detailDesc').textContent = e.note;
+  document.getElementById('detailDesc').textContent = `${e.note}（${e.channel} · ${e.tax}）`;
   const badge = document.getElementById('detailTrendBadge');
-  badge.className = `px-3 py-1 rounded-full text-xs font-bold self-start sm:self-auto ${tr.cls}`;
+  badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold self-start sm:self-auto ${tr.cls}`;
   badge.textContent = `长期趋势：${tr.label}`;
-
-  document.getElementById('detailMom').textContent = e.r1y !== null ? `${e.r1y >= 0 ? '+' : ''}${e.r1y.toFixed(2)}% (12M)` : '2026-10-13 新上市';
-  if (e.ma200 !== null) {
-    const dist = ((e.price / e.ma200) - 1) * 100;
-    document.getElementById('detailDist200').textContent = `${dist >= 0 ? '+' : ''}${dist.toFixed(2)}% (MA200: ${e.ccy}${e.ma200.toFixed(2)})`;
-  } else {
-    document.getElementById('detailDist200').textContent = '上市不足 200 交易日';
-  }
-  document.getElementById('detailRange').textContent = `${e.ccy}${e.lo52.toFixed(2)} – ${e.ccy}${e.hi52.toFixed(2)}`;
-  document.getElementById('detailTax').textContent = `${e.channel} · ${e.tax}`;
-  document.getElementById('detailVolRsi').textContent = `20日波动：${e.vol20 !== null ? e.vol20.toFixed(1) + '%' : '新上市'} ｜ RSI(14)：${e.rsi !== null ? e.rsi.toFixed(1) : '—'}`;
+  const maTxt = e.ma200 !== null ? `MA200 ${e.ccy}${e.ma200.toFixed(2)}` : '上市不足 200 日';
+  document.getElementById('detailVolRsi').textContent = `${maTxt} ｜ 20日波动：${e.vol20 !== null ? e.vol20.toFixed(1) + '%' : '新上市'} ｜ RSI(14)：${e.rsi !== null ? e.rsi.toFixed(1) : '—'}`;
 
   const base = e.spark[0] || 1;
   const norm = e.spark.map(v => Number(((v / base) * 100).toFixed(2)));
@@ -944,41 +522,25 @@ function renderEtfDetail(ticker) {
 }
 
 function renderEtfTable() {
-  const q = etfSearchQuery.trim().toLowerCase();
-  const list = ETF_LIST.filter(e => {
-    const catOk = currentEtfCat === 'all' || e.cat === currentEtfCat;
-    const qOk = !q || e.code.toLowerCase().includes(q) || e.name.toLowerCase().includes(q) || e.ticker.toLowerCase().includes(q);
-    return catOk && qOk;
-  });
   const tbody = document.getElementById('etfTableBody');
-  if (list.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="14" class="px-4 py-6 text-center text-slate-400">没有匹配的 ETF 标的</td></tr>';
-    return;
-  }
-  tbody.innerHTML = list.map(e => {
+  if (!tbody) return;
+  tbody.innerHTML = ETF_LIST.map(e => {
     const tr = getTrendStatus(e);
     const isSel = e.ticker === selectedEtfTicker;
+    const dist200 = e.ma200 !== null ? ((e.price / e.ma200) - 1) * 100 : null;
     return `
       <tr data-etf-ticker="${e.ticker}" class="cursor-pointer transition ${isSel ? 'bg-emerald-50/70' : 'hover:bg-slate-50'}">
-        <td class="px-3 py-2.5"><div class="font-bold text-slate-900 whitespace-nowrap">${e.name}</div><div class="text-[10px] text-slate-400">${e.channel}</div></td>
-        <td class="px-3 py-2.5 font-extrabold text-emerald-800 whitespace-nowrap">${e.code}</td>
-        <td class="px-3 py-2.5 text-center border-r border-slate-100"><span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold num">${e.ter}</span></td>
+        <td class="px-3 py-2.5"><div class="flex items-center gap-1.5 flex-wrap"><span class="font-extrabold text-emerald-800 whitespace-nowrap">${e.code}</span><span class="font-bold text-slate-900 whitespace-nowrap">${e.name}</span></div><div class="text-[10px] text-slate-400 whitespace-nowrap">${e.channel} · TER ${e.ter}</div></td>
         <td class="px-3 py-2.5 text-right font-bold text-slate-900 whitespace-nowrap num">${e.ccy}${e.price.toFixed(2)}</td>
         <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtPctCell(e.chg1d)}</td>
-        <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtPctCell(e.r1m)}</td>
         <td class="px-3 py-2.5 text-right whitespace-nowrap">${fmtPctCell(e.r1y)}</td>
-        <td class="px-3 py-2.5 text-right text-slate-500 whitespace-nowrap num">${e.ccy}${e.hi52.toFixed(2)}</td>
-        <td class="px-3 py-2.5 text-right border-r border-slate-100 font-bold num ${e.dd <= -15 ? 'text-rose-600' : 'text-slate-700'} whitespace-nowrap">${e.dd.toFixed(2)}%</td>
-        <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap num">${e.ma50 !== null ? e.ccy + e.ma50.toFixed(2) : '—'}</td>
-        <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap num">${e.ma200 !== null ? e.ccy + e.ma200.toFixed(2) : '—'}</td>
-        <td class="px-3 py-2.5 text-right text-slate-600 whitespace-nowrap num">${e.vol20 !== null ? e.vol20.toFixed(1) + '%' : '—'}</td>
-        <td class="px-3 py-2.5 text-right font-semibold num ${e.rsi >= 70 ? 'text-amber-600' : (e.rsi <= 35 ? 'text-emerald-700' : 'text-slate-700')} whitespace-nowrap">${e.rsi !== null ? e.rsi.toFixed(1) : '—'}</td>
+        <td class="px-3 py-2.5 text-right font-bold num ${e.dd <= -15 ? 'text-rose-600' : 'text-slate-700'} whitespace-nowrap">${e.dd.toFixed(2)}%</td>
+        <td class="px-3 py-2.5 text-right whitespace-nowrap">${dist200 !== null ? fmtPctCell(dist200) : '<span class="text-slate-400">—</span>'}</td>
         <td class="px-3 py-2.5 text-center whitespace-nowrap"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${tr.cls}">${tr.label}</span></td>
       </tr>
     `;
   }).join('');
 
-  // FIXED Bug 1: only update selected ETF detail & row highlight on click!
   tbody.querySelectorAll('tr[data-etf-ticker]').forEach(row => {
     row.addEventListener('click', () => {
       selectedEtfTicker = row.dataset.etfTicker;
@@ -1021,7 +583,6 @@ async function loadLocalSnapshotJson(silent) {
       document.getElementById('marketStateAsOf').textContent = `Yahoo Finance · ${snap.as_of}`;
     }
     renderMarketStateTiles(snap);
-    renderMacroCards();
     if (typeof applyMacroSnapshot === 'function') applyMacroSnapshot(snap);
     if (typeof onSatelliteSnapshot === 'function') onSatelliteSnapshot(snap);
     calculateRebalance();
@@ -1119,10 +680,10 @@ function renderChecklist() {
   renderNextSteps();
 }
 
-// ==================== 9. NAVIGATION & INIT ====================
-const VIEW_IDS = ['monthly', 'plan', 'stress', 'etfs', 'satellite', 'archive'];
-// old tab names (bookmarks / earlier links) → new pages
-const VIEW_ALIASES = { overview: 'archive', sandbox: 'stress', rebalance: 'plan', roadmap: 'plan', market: 'etfs' };
+// ==================== 6. NAVIGATION & INIT ====================
+const VIEW_IDS = ['monthly', 'plan', 'etfs', 'satellite'];
+// old tab names (bookmarks / earlier links) → 4 core views
+const VIEW_ALIASES = { overview: 'monthly', archive: 'monthly', stress: 'plan', sandbox: 'plan', rebalance: 'plan', roadmap: 'plan', market: 'etfs' };
 
 function resolveViewId(id) {
   const v = VIEW_ALIASES[id] || id;
@@ -1139,18 +700,8 @@ function switchTab(tabId, opts = {}) {
   if (!opts.keepScroll) window.scrollTo({ top: 0 });
   setTimeout(() => {
     if (tabId === 'monthly' && trajectoryChart) trajectoryChart.resize();
-    if (tabId === 'archive') { if (worldCeChart) worldCeChart.resize(); if (leverRankChart) leverRankChart.resize(); }
-    if (tabId === 'stress') {
-      if (!sbMatrixDone) setTimeout(renderCitizenMatrix, 80);
-      if (sandboxFanChart) sandboxFanChart.resize();
-    }
-    if (tabId === 'plan') {
-      if (glideAreaChart) glideAreaChart.resize();
-      if (glideDonutChart) glideDonutChart.resize();
-    }
     if (tabId === 'etfs' && etfDetailChart) etfDetailChart.resize();
     if (tabId === 'satellite' && typeof onSatelliteShown === 'function') onSatelliteShown();
-    if (typeof onViewShown === 'function') onViewShown(tabId);
   }, 50);
 }
 
@@ -1199,7 +750,6 @@ function setMyPlan(p, { markDirty = true, rerender = true } = {}) {
   try { localStorage.setItem(MY_PLAN_KEY, JSON.stringify(myPlan)); } catch (e) {}
   if (rerender) {
     renderPlanCard();
-    updateGlidepathView();
     calculateRebalance();
   }
   if (markDirty && typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
@@ -1256,28 +806,10 @@ document.addEventListener('DOMContentLoaded', () => {
   if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
 
   document.querySelectorAll('[data-tab]').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
-  document.getElementById('jumpToRoadmapBtn').addEventListener('click', scrollToRoadmap);
   document.getElementById('nextStepsAllBtn').addEventListener('click', scrollToRoadmap);
   window.addEventListener('hashchange', () => {
     const h = String(location.hash || '').slice(1);
     if (h && !h.startsWith('pair=')) switchTab(h, { keepHash: true });
-  });
-
-  // My plan
-  document.getElementById('planOpenStressBtn').addEventListener('click', () => {
-    applySandboxPreset(getMyPlan());
-    runBrowserSandbox();
-    switchTab('stress');
-  });
-  document.getElementById('planResetBtn').addEventListener('click', () => {
-    setMyPlan(Object.assign({}, DEFAULT_MY_PLAN, { savedAt: new Date().toISOString() }));
-    showToast('已恢复 v7.2 推荐方案');
-  });
-  document.getElementById('sbSaveAsPlanBtn').addEventListener('click', () => {
-    const P = readSandboxParams();
-    const same = ['eq35', 'eq50', 'b35', 'gold', 'scv', 'ter0', 'cap', 'floor', 'rule', 'arvaR'].every(k => P[k] === DEFAULT_MY_PLAN[k]);
-    setMyPlan({ ...P, label: same ? DEFAULT_MY_PLAN.label : `自定义 ${new Date().toISOString().slice(0, 10)}`, savedAt: new Date().toISOString() });
-    showToast('已保存为我的计划：调仓、滑行路径与 ARVA 预算已按新参数更新');
   });
 
   // G5 buttons
@@ -1367,124 +899,8 @@ document.addEventListener('DOMContentLoaded', () => {
     e.target.value = '';
   });
 
-  // Overview strategy switch
-  document.querySelectorAll('.strat-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentOverviewStrategy = btn.dataset.strategy;
-      renderOverviewKPIs();
-    });
-  });
-
-  // Sandbox controls & presets
-  ['sbEq35', 'sbEq50', 'sbBond35', 'sbGold', 'sbScv', 'sbCap', 'sbWorld', 'sbHdb', 'sbExtraWork', 'sbPartTime', 'sbCitizen', 'sbPrLostAge', 'sbArvaR', 'sbFloor', 'sbRule', 'sbCpfToggle', 'sbOaSaToggle', 'sbSmoothToggle', 'sbBreakerToggle', 'sbUnempToggle', 'sbWebnToggle'].forEach(id => {
-    const el = document.getElementById(id);
-    el.addEventListener('input', runBrowserSandbox);
-    el.addEventListener('change', runBrowserSandbox);
-  });
-
-  document.getElementById('sbPresetV72Btn').addEventListener('click', () => {
-    applySandboxPreset(SB_ALLOC_PRESETS.v72);
-    document.getElementById('sbCpfToggle').checked = true;
-    document.getElementById('sbOaSaToggle').checked = true;
-    document.getElementById('sbSmoothToggle').checked = true;
-    document.getElementById('sbBreakerToggle').checked = true;
-    runBrowserSandbox();
-  });
-
-  document.getElementById('sbPresetV71Btn').addEventListener('click', () => {
-    applySandboxPreset(SB_ALLOC_PRESETS.v71);
-    document.getElementById('sbCpfToggle').checked = true;
-    document.getElementById('sbOaSaToggle').checked = true;
-    document.getElementById('sbSmoothToggle').checked = true;
-    document.getElementById('sbBreakerToggle').checked = true;
-    runBrowserSandbox();
-  });
-
-  document.getElementById('sbMatrixBtn').addEventListener('click', () => {
-    const btn = document.getElementById('sbMatrixBtn');
-    btn.textContent = '计算中…';
-    setTimeout(() => { renderCitizenMatrix(); btn.textContent = '重新计算'; }, 30);
-  });
-
-  document.getElementById('sbPresetV7Btn').addEventListener('click', () => {
-    applySandboxPreset(SB_ALLOC_PRESETS.v70);
-    document.getElementById('sbCitizen').value = 'sc';
-    document.getElementById('sbPrLostAge').value = '40';
-    document.getElementById('sbEq35').value = 50;
-    document.getElementById('sbEq50').value = 65;
-    document.getElementById('sbBond35').value = 12;
-    document.getElementById('sbGold').value = 15;
-    document.getElementById('sbCap').value = 55000;
-    document.getElementById('sbHdb').value = 'none';
-    document.getElementById('sbExtraWork').value = '0';
-    document.getElementById('sbPartTime').value = '0';
-    document.getElementById('sbCpfToggle').checked = true;
-    document.getElementById('sbOaSaToggle').checked = true;
-    document.getElementById('sbSmoothToggle').checked = true;
-    document.getElementById('sbBreakerToggle').checked = true;
-    document.getElementById('sbUnempToggle').checked = false;
-    runBrowserSandbox();
-  });
-
-  document.getElementById('sbPresetV6Btn').addEventListener('click', () => {
-    document.getElementById('sbEq35').value = 40;
-    document.getElementById('sbEq50').value = 40;
-    document.getElementById('sbBond35').value = 34;
-    document.getElementById('sbGold').value = 15;
-    document.getElementById('sbScv').value = 30;
-    document.getElementById('sbWebnToggle').checked = false;
-    document.getElementById('sbArvaR').value = '0.01';
-    document.getElementById('sbFloor').value = 30000;
-    document.getElementById('sbRule').value = 'arva';
-    document.getElementById('sbCap').value = 50000;
-    document.getElementById('sbHdb').value = 'none';
-    document.getElementById('sbExtraWork').value = '0';
-    document.getElementById('sbPartTime').value = '0';
-    document.getElementById('sbCpfToggle').checked = true;
-    document.getElementById('sbOaSaToggle').checked = false;
-    document.getElementById('sbSmoothToggle').checked = false;
-    document.getElementById('sbBreakerToggle').checked = false;
-    document.getElementById('sbUnempToggle').checked = false;
-    runBrowserSandbox();
-  });
-
-  document.getElementById('sbPresetZeroBondBtn').addEventListener('click', () => {
-    document.getElementById('sbEq35').value = 60;
-    document.getElementById('sbEq50').value = 70;
-    document.getElementById('sbBond35').value = 0;
-    document.getElementById('sbGold').value = 12;
-    document.getElementById('sbCap').value = 57500;
-    document.getElementById('sbCpfToggle').checked = true;
-    document.getElementById('sbOaSaToggle').checked = true;
-    document.getElementById('sbSmoothToggle').checked = true;
-    document.getElementById('sbBreakerToggle').checked = true;
-    document.getElementById('sbUnempToggle').checked = false;
-    runBrowserSandbox();
-  });
-
-  document.getElementById('sbPresetUnempBtn').addEventListener('click', () => {
-    document.getElementById('sbEq35').value = 50;
-    document.getElementById('sbEq50').value = 65;
-    document.getElementById('sbBond35').value = 12;
-    document.getElementById('sbGold').value = 15;
-    document.getElementById('sbCap').value = 55000;
-    document.getElementById('sbUnempToggle').checked = true;
-    runBrowserSandbox();
-  });
-
-  // Glidepath controls
-  document.querySelectorAll('#glidepathPathGroup .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentGlidepathMode = btn.dataset.path;
-      document.querySelectorAll('#glidepathPathGroup .pill-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      updateGlidepathView();
-    });
-  });
-  document.getElementById('ageSlider').addEventListener('input', updateGlidepathView);
-
   // Rebalance controls & presets
-  ['rbAge', 'rbStrategy', 'rbFlowType', 'rbFlowAmount', 'rbPrevSpend', 'rbDrawdown', 'rbSrsLocked', 'rbCpfN', 'rbCpfStarted', 'rbLazyMode', 'valCore', 'valScv', 'valBond', 'valCash', 'valGold'].forEach(id => {
+  ['rbAge', 'rbFlowType', 'rbFlowAmount', 'rbPrevSpend', 'rbDrawdown', 'rbSrsLocked', 'rbCpfN', 'rbCpfStarted', 'rbLazyMode', 'valCore', 'valScv', 'valBond', 'valCash', 'valGold'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('input', calculateRebalance);
     el.addEventListener('change', calculateRebalance);
@@ -1502,7 +918,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('presetAge30Btn').addEventListener('click', () => {
     document.getElementById('rbAge').value = 30;
-    document.getElementById('rbStrategy').value = 'v70_rec';
     document.getElementById('rbFlowType').value = 'contribute';
     document.getElementById('rbFlowAmount').value = 34000;
     document.getElementById('rbDrawdown').value = 0;
@@ -1518,7 +933,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('presetAge35Btn').addEventListener('click', () => {
     document.getElementById('rbAge').value = 35;
-    document.getElementById('rbStrategy').value = 'v70_rec';
     document.getElementById('rbFlowType').value = 'withdraw';
     document.getElementById('rbFlowAmount').value = 46000;
     document.getElementById('rbPrevSpend').value = 46000;
@@ -1535,7 +949,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('presetCrashBtn').addEventListener('click', () => {
     document.getElementById('rbAge').value = 35;
-    document.getElementById('rbStrategy').value = 'v70_rec';
     document.getElementById('rbFlowType').value = 'withdraw';
     document.getElementById('rbFlowAmount').value = 42300;
     document.getElementById('rbPrevSpend').value = 46000;
@@ -1550,26 +963,13 @@ document.addEventListener('DOMContentLoaded', () => {
     calculateRebalance();
   });
 
-  // FIXED Bug 1 & Bug 2: ETF filters & search NEVER reset selected ETF to VWRA.L or re-trigger loadLocalSnapshotJson!
-  document.querySelectorAll('#etfFilterGroup .pill-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      currentEtfCat = btn.dataset.cat;
-      document.querySelectorAll('#etfFilterGroup .pill-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      renderEtfTable();
-    });
-  });
-  document.getElementById('etfSearchInput').addEventListener('input', e => {
-    etfSearchQuery = e.target.value;
-    renderEtfTable();
-  });
   document.getElementById('refreshEtfBtn').addEventListener('click', () => loadLocalSnapshotJson(false));
 
-  // Copy IPS v7.0
+  // Copy IPS v7.2
   document.getElementById('copyIpsBtn').addEventListener('click', () => {
     const text = document.getElementById('ipsV70Text').textContent;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast('已复制 IPS v7.0 核心条款')).catch(() => fallbackCopy(text));
+      navigator.clipboard.writeText(text).then(() => showToast('已复制 IPS v7.2 核心条款')).catch(() => fallbackCopy(text));
     } else {
       fallbackCopy(text);
     }
@@ -1580,7 +980,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); showToast('已复制 IPS v7.0 核心条款'); } catch (e) { showToast('请手动选中复制'); }
+    try { document.execCommand('copy'); showToast('已复制 IPS v7.2 核心条款'); } catch (e) { showToast('请手动选中复制'); }
     document.body.removeChild(ta);
   }
 
@@ -1606,17 +1006,9 @@ document.addEventListener('DOMContentLoaded', () => {
   loadMonthlyLogs();
   loadPrivacyMask();
   renderMonthlyDashboard();
-  renderOverviewKPIs();
-  initOverviewCharts();
   loadMyPlan();
   renderPlanCard();
-  initSandboxEngine();
-  applySandboxPreset(getMyPlan());
-  runBrowserSandbox();
-  initGlidepathDonut();
-  updateGlidepathView();
   calculateRebalance();
-  renderMacroCards();
   renderMarketStateTiles(null);
   renderEtfTable();
   renderEtfDetail('VWRA.L');

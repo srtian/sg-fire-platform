@@ -1,10 +1,8 @@
-// Decision support: macro dashboard (pre-committed rules), plan impact, decision journal, saved holdings.
-// Classic script loaded after app.js; shares the global scope with data/core/engine/app/sync.
+// Decision support: macro dashboard (pre-committed rules) and saved holdings.
+// Classic script loaded after app.js; shares the global scope with data/core/app/sync.
 
 const HOLDINGS_KEY = 'sg_fire_holdings_v1';
-const JOURNAL_KEY = 'sg_fire_journal_v1';
 const MACRO_OVR_KEY = 'sg_fire_macro_manual_v1';
-const JOURNAL_TYPES = ['季度检查', '再平衡', '加仓', '减仓', '不操作', '规则修订', '其他'];
 const STATUS_STYLE = {
   trigger: { label: '触发', cls: 'bg-rose-100 text-rose-700', ring: 'border-rose-200 bg-rose-50/40' },
   watch: { label: '观察', cls: 'bg-amber-100 text-amber-800', ring: 'border-amber-200 bg-amber-50/30' },
@@ -16,10 +14,6 @@ let macroLive = {};
 let macroVix = null;
 let macroOverrides = {};   // user-entered monthly indicators: { cape: {last, as_of}, cnPpi: {last, period, as_of} }
 let savedHoldings = null;
-let decisionJournal = [];
-let macroImpactCache = null;
-let macroImpactTimer = null;
-let journalDeleteArm = null;
 
 // ---------- helpers ----------
 const escHtml = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -68,10 +62,8 @@ function getMacroOverrides() { return Object.keys(macroOverrides).length ? JSON.
 function setMacroOverrides(o, { markDirty = false } = {}) {
   macroOverrides = sanitizeOverrides(o);
   try { localStorage.setItem(MACRO_OVR_KEY, JSON.stringify(macroOverrides)); } catch (e) {}
-  macroImpactCache = null;
   renderMacroDashboard();
   renderMonthlyMacroStrip();
-  updateSbMacroLabel();
   if (markDirty && typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
 }
 function quarterLabel(iso) {
@@ -277,7 +269,7 @@ function evaluateMacroRules() {
       tilt: 0, src: '你保存的持仓', asOf: h.updatedAt.slice(0, 10), stale: daysSince(h.updatedAt.slice(0, 10)) > 45, needsHoldings: false
     });
   } else {
-    rules.push({ id: 'gold', name: '黄金相对目标', metric: '需要你的持仓', value: '—', status: 'na', threshold: `偏离 ±${C.gold.band}pp 触发`, action: '在「我的计划 → 再平衡」填入真实持仓后自动判断', sub: ddLine, tilt: 0, src: '', asOf: '', needsHoldings: true });
+    rules.push({ id: 'gold', name: '黄金相对目标', metric: '需要你的持仓', value: '—', status: 'na', threshold: `偏离 ±${C.gold.band}pp 触发`, action: '在「计划调仓」填入真实持仓后自动判断', sub: ddLine, tilt: 0, src: '', asOf: '', needsHoldings: true });
   }
 
   // 5. RMB
@@ -424,17 +416,6 @@ function evaluateRegimeMatrix(rules) {
   };
 }
 
-function nextQuarterlyReview() {
-  const last = decisionJournal.filter(e => e.type === '季度检查').map(e => e.date).sort().pop();
-  if (!last) return { due: todayIso(), days: 0, last: null };
-  const due = addDaysIso(last, 91);
-  return { due, days: daysBetween(todayIso(), due), last };
-}
-function pendingReviews() {
-  const t = todayIso();
-  return decisionJournal.filter(e => e.reviewOn && e.reviewOn <= t && !e.outcome);
-}
-
 // ---------- rendering ----------
 function sparkSvg(arr, stroke) {
   if (!Array.isArray(arr) || arr.length < 3) return '';
@@ -450,14 +431,10 @@ function renderMacroDashboard() {
   const C = MACRO_RULE_CFG;
   const trig = rules.filter(r => r.status === 'trigger');
   const tilt = Math.min(C.maxTiltPp, trig.reduce((a, r) => a + (r.tilt || 0), 0));
-  const q = nextQuarterlyReview();
-  const pend = pendingReviews();
 
   document.getElementById('macroSummaryPills').innerHTML = [
     `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${trig.length ? 'bg-rose-100 text-rose-700' : 'bg-emerald-100 text-emerald-800'}">${trig.length} 条规则触发</span>`,
-    `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 num">宏观倾斜 ${tilt} / ±${C.maxTiltPp}pp</span>`,
-    `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold ${q.days <= 0 ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-700'}">${q.last ? (q.days <= 0 ? '季度检查已到期' : `下次季度检查 ${q.due}`) : '还没做过季度检查'}</span>`,
-    pend.length ? `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800">${pend.length} 条决策待复盘</span>` : ''
+    `<span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 num">宏观倾斜 ${tilt} / ±${C.maxTiltPp}pp</span>`
   ].join('');
 
   const regimeBox = document.getElementById('macroRegimeBar');
@@ -485,9 +462,8 @@ function renderMacroDashboard() {
       <div class="text-xs font-bold text-rose-900 mb-2">现在该做的事（规则已触发，按事先写好的动作执行）</div>
       <ol class="space-y-1.5">
         ${trig.map((r, i) => `
-          <li class="flex items-start justify-between gap-3 text-xs text-slate-800">
-            <span class="leading-relaxed"><strong class="text-rose-800">${i + 1}. ${escHtml(r.name)}</strong>（${escHtml(r.value)}）：${escHtml(r.action)}</span>
-            <button type="button" data-journal-rule="${r.id}" class="shrink-0 px-2 py-1 rounded-md text-[11px] font-bold bg-white border border-rose-200 text-rose-700 hover:bg-rose-100">记录决策</button>
+          <li class="text-xs text-slate-800 leading-relaxed">
+            <strong class="text-rose-800">${i + 1}. ${escHtml(r.name)}</strong>（${escHtml(r.value)}）：${escHtml(r.action)}
           </li>`).join('')}
       </ol>
     </div>` : `<div class="rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-xs text-emerald-900 font-semibold">没有规则触发：照常执行计划，不需要因为宏观做任何操作。</div>`;
@@ -535,78 +511,6 @@ function renderMacroDashboard() {
   const cal = macroCalibration();
   ctx.push(`模型校准：${cal.text}（依据 ${cal.basis}）`);
   document.getElementById('macroContextRow').innerHTML = ctx.map(t => `<span class="px-2 py-1 rounded-md bg-slate-100 text-slate-600 num">${escHtml(t)}</span>`).join('');
-
-  renderMacroImpact();
-}
-
-function scheduleMacroImpact() {
-  if (macroImpactCache || macroImpactTimer) return;
-  macroImpactTimer = setTimeout(() => {
-    macroImpactTimer = null;
-    try {
-      const plan = getMyPlan();
-      const cal = macroCalibration();
-      const run = (wKey, muAdj) => simulateSandbox({ ...plan, wKey, muAdj });
-      macroImpactCache = {
-        key: cal.text + '|' + JSON.stringify(plan),
-        cal,
-        base: { uip: run('UIP_Base', null), stag: run('Stagfl_Dual', null) },
-        adj: { uip: run('UIP_Base', cal.muAdj), stag: run('Stagfl_Dual', cal.muAdj) }
-      };
-    } catch (e) { macroImpactCache = { error: String(e && e.message || e) }; }
-    renderMacroImpact();
-  }, 60);
-}
-
-function renderMacroImpact() {
-  const box = document.getElementById('macroImpact');
-  if (!box) return;
-  const cal = macroCalibration();
-  const key = cal.text + '|' + JSON.stringify(getMyPlan());
-  if (macroImpactCache && macroImpactCache.key !== key) macroImpactCache = null;
-  const view = document.getElementById('view-etfs');
-  if (!macroImpactCache) {
-    box.innerHTML = '<div class="text-xs text-slate-500">正在用你的计划估算宏观影响…</div>';
-    if (view && view.classList.contains('active')) scheduleMacroImpact();
-    return;
-  }
-  if (macroImpactCache.error) { box.innerHTML = `<div class="text-xs text-rose-600">估算失败：${escHtml(macroImpactCache.error)}</div>`; return; }
-  const { base, adj } = macroImpactCache;
-  const ce = r => (r.ce / 10000).toFixed(2) + ' 万';
-  const dp = r => r.deplPct.toFixed(1) + '%';
-  const dDepl = adj.stag.deplPct - base.stag.deplPct;
-  const verdict = dDepl >= 2
-    ? `按当前估值和利率，滞胀世界耗尽率多出约 ${dDepl.toFixed(1)}pp。调配置只能挽回一小部分，主要靠规则消化：弹性 FIRE 门槛提高、守住地板、退休初期兼职。`
-    : dDepl <= -1 ? '当前宏观环境对你的计划略有利，按计划执行即可。' : '当前宏观环境对计划影响不大，按计划执行即可。';
-  box.innerHTML = `
-    <div class="flex flex-col lg:flex-row gap-4">
-      <div class="overflow-x-auto rounded-xl border border-slate-200 lg:w-3/5">
-        <table class="min-w-full text-xs">
-          <thead class="bg-slate-50 text-[11px] text-slate-600"><tr>
-            <th class="px-3 py-2 text-left">「${escHtml(getMyPlan().label)}」</th>
-            <th class="px-3 py-2 text-right">均衡世界 CE</th>
-            <th class="px-3 py-2 text-right">滞胀世界 CE</th>
-            <th class="px-3 py-2 text-right">滞胀耗尽率</th>
-          </tr></thead>
-          <tbody class="divide-y divide-slate-100 num">
-            <tr><td class="px-3 py-2">模型基准</td><td class="px-3 py-2 text-right">${ce(base.uip)}</td><td class="px-3 py-2 text-right">${ce(base.stag)}</td><td class="px-3 py-2 text-right">${dp(base.stag)}</td></tr>
-            <tr class="font-bold"><td class="px-3 py-2">按当前宏观校准<div class="font-normal text-[10px] text-slate-500">${escHtml(macroImpactCache.cal.text)}</div></td><td class="px-3 py-2 text-right">${ce(adj.uip)}</td><td class="px-3 py-2 text-right">${ce(adj.stag)}</td><td class="px-3 py-2 text-right ${dDepl >= 2 ? 'text-rose-600' : ''}">${dp(adj.stag)}</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <div class="lg:w-2/5 text-xs text-slate-700 leading-relaxed space-y-2">
-        <p>${escHtml(verdict)}</p>
-        <p class="text-[11px] text-slate-500">校准方法：CAPE 每高于 25 一点，核心股预期回报少 0.1pp（最多 2pp）；10 年实际利率比模型隐含的 ${MACRO_RULE_CFG.real10.modelReal}% 高多少，美债就多多少（−1 到 +1.5pp）。400 条路径快速估算，压力测试页用同样的校准。</p>
-        <button type="button" id="macroOpenStressBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-800">在压力测试里打开（已开宏观校准）→</button>
-      </div>
-    </div>`;
-  document.getElementById('macroOpenStressBtn').addEventListener('click', () => {
-    applySandboxPreset(getMyPlan());
-    const t = document.getElementById('sbMacroToggle');
-    if (t) t.checked = true;
-    runBrowserSandbox();
-    switchTab('stress');
-  });
 }
 
 function renderMonthlyMacroStrip() {
@@ -614,19 +518,15 @@ function renderMonthlyMacroStrip() {
   if (!el) return;
   const rules = evaluateMacroRules();
   const trig = rules.filter(r => r.status === 'trigger');
-  const q = nextQuarterlyReview();
-  const pend = pendingReviews();
-  const parts = [
-    trig.length ? `<strong class="text-rose-700">${trig.length} 条宏观规则触发</strong>：${trig.map(r => escHtml(r.name)).join('、')}` : '<strong class="text-emerald-700">宏观规则均未触发</strong>',
-    q.last ? (q.days <= 0 ? '<strong class="text-amber-700">季度检查已到期</strong>' : `下次季度检查 ${q.due}（${q.days} 天后）`) : '<strong class="text-amber-700">还没做过季度检查</strong>',
-    pend.length ? `<strong class="text-amber-700">${pend.length} 条决策待复盘</strong>` : ''
-  ].filter(Boolean);
+  const msg = trig.length
+    ? `<strong class="text-rose-700">${trig.length} 条宏观规则触发</strong>：${trig.map(r => escHtml(r.name)).join('、')}`
+    : '<strong class="text-emerald-700">宏观规则均未触发</strong><span class="mx-1.5 text-slate-300">·</span>照常按计划执行';
   el.innerHTML = `
     <div class="flex items-start gap-3 min-w-0">
       <div class="w-8 h-8 rounded-lg bg-slate-900 text-white flex items-center justify-center shrink-0"><i data-lucide="gauge" class="w-4 h-4"></i></div>
-      <div class="text-xs text-slate-700 leading-relaxed">${parts.join('<span class="mx-1.5 text-slate-300">·</span>')}</div>
+      <div class="text-xs text-slate-700 leading-relaxed">${msg}</div>
     </div>
-    <button type="button" id="macroStripBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 shrink-0 self-start sm:self-center">查看仪表盘 →</button>`;
+    <button type="button" id="macroStripBtn" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-800 hover:bg-slate-200 shrink-0 self-start sm:self-center">查看市场规则 →</button>`;
   if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons();
   document.getElementById('macroStripBtn').addEventListener('click', () => {
     switchTab('etfs');
@@ -634,144 +534,16 @@ function renderMonthlyMacroStrip() {
   });
 }
 
-function updateSbMacroLabel() {
-  const el = document.getElementById('sbMacroLbl');
-  if (el) el.textContent = macroCalibration().text;
-}
-
 function applyMacroSnapshot(snap) {
   if (snap && snap.macro && typeof snap.macro === 'object') macroLive = snap.macro;
   macroVix = (snap && snap.vix && typeof snap.vix === 'object') ? snap.vix : null;
-  macroImpactCache = null;
   renderMacroDashboard();
   renderMonthlyMacroStrip();
-  updateSbMacroLabel();
-}
-
-function onViewShown(id) {
-  if (id === 'etfs') renderMacroImpact();
-}
-
-// ---------- decision journal ----------
-function sanitizeJournalEntry(e) {
-  if (!e || typeof e !== 'object') return null;
-  const str = (v, n) => typeof v === 'string' ? v.slice(0, n) : '';
-  const dateOk = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : '';
-  const out = {
-    id: str(e.id, 40) || ('j' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)),
-    date: dateOk(e.date) || todayIso(),
-    type: JOURNAL_TYPES.includes(e.type) ? e.type : '其他',
-    title: str(e.title, 200),
-    reason: str(e.reason, 2000),
-    expect: str(e.expect, 1000),
-    reviewOn: dateOk(e.reviewOn),
-    outcome: str(e.outcome, 2000),
-    verdict: ['符合预期', '部分符合', '不符合'].includes(e.verdict) ? e.verdict : '',
-    reviewedAt: dateOk(e.reviewedAt),
-    macro: null
-  };
-  if (e.macro && typeof e.macro === 'object') {
-    out.macro = {
-      triggered: Array.isArray(e.macro.triggered) ? e.macro.triggered.slice(0, 10).map(x => str(x, 60)) : [],
-      values: e.macro.values && typeof e.macro.values === 'object'
-        ? Object.fromEntries(Object.entries(e.macro.values).slice(0, 12).map(([k, v]) => [str(k, 30), str(String(v), 30)])) : {}
-    };
-  }
-  return out.title ? out : null;
-}
-function loadJournal() {
-  try {
-    const raw = localStorage.getItem(JOURNAL_KEY);
-    decisionJournal = raw ? JSON.parse(raw).map(sanitizeJournalEntry).filter(Boolean) : [];
-  } catch (e) { decisionJournal = []; }
-}
-function saveJournal({ markDirty = true } = {}) {
-  try { localStorage.setItem(JOURNAL_KEY, JSON.stringify(decisionJournal)); } catch (e) {}
-  if (markDirty && typeof markLocalVaultDirty === 'function') markLocalVaultDirty();
-}
-function getJournal() { return decisionJournal.map(e => Object.assign({}, e)); }
-function setJournal(list, { markDirty = false } = {}) {
-  decisionJournal = (Array.isArray(list) ? list : []).map(sanitizeJournalEntry).filter(Boolean);
-  saveJournal({ markDirty });
-  renderJournal();
-  renderMacroDashboard();
-  renderMonthlyMacroStrip();
-}
-function macroSnapshotForJournal() {
-  const rules = evaluateMacroRules();
-  const values = {};
-  rules.forEach(r => { if (r.value !== '—') values[r.name] = r.value; });
-  return { triggered: rules.filter(r => r.status === 'trigger').map(r => r.name), values };
-}
-
-function prefillJournal({ type, title, reason, expect, reviewDays }) {
-  const f = document.getElementById('journalForm');
-  if (!f) return;
-  document.getElementById('jType').value = type || '其他';
-  document.getElementById('jTitle').value = title || '';
-  document.getElementById('jReason').value = reason || '';
-  document.getElementById('jExpect').value = expect || '';
-  document.getElementById('jReviewOn').value = addDaysIso(todayIso(), reviewDays || 182);
-  document.getElementById('journalFormWrap').classList.remove('hidden');
-  document.getElementById('journalCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  setTimeout(() => document.getElementById('jTitle').focus(), 300);
-}
-
-function renderJournal() {
-  const list = document.getElementById('journalList');
-  if (!list) return;
-  const t = todayIso();
-  const items = decisionJournal.slice().sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
-  document.getElementById('journalCount').textContent = `${items.length} 条`;
-  if (!items.length) {
-    list.innerHTML = '<div class="text-xs text-slate-500 p-3 rounded-lg border border-dashed border-slate-300">还没有记录。每次再平衡、减仓、或者决定「不操作」时记一笔：写下理由和判断标准，到期回来复盘，时间长了就能看出自己哪类判断靠谱。</div>';
-    return;
-  }
-  list.innerHTML = items.map(e => {
-    const due = e.reviewOn && e.reviewOn <= t && !e.outcome;
-    const verdictCls = e.verdict === '符合预期' ? 'bg-emerald-100 text-emerald-800' : e.verdict === '不符合' ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800';
-    return `
-    <article class="p-3.5 rounded-xl border ${due ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200 bg-white'} space-y-1.5" data-jid="${escHtml(e.id)}">
-      <div class="flex items-start justify-between gap-2">
-        <div class="min-w-0">
-          <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
-            <span class="font-bold text-slate-500 num">${e.date}</span>
-            <span class="px-1.5 py-0.5 rounded bg-slate-900 text-white font-bold">${escHtml(e.type)}</span>
-            ${e.outcome ? `<span class="px-1.5 py-0.5 rounded font-bold ${verdictCls}">已复盘 · ${escHtml(e.verdict || '—')}</span>` : (e.reviewOn ? `<span class="px-1.5 py-0.5 rounded font-bold ${due ? 'bg-amber-200 text-amber-900' : 'bg-slate-100 text-slate-600'}">${due ? '待复盘' : '复盘日 ' + e.reviewOn}</span>` : '')}
-          </div>
-          <h4 class="text-sm font-bold text-slate-900 mt-1">${escHtml(e.title)}</h4>
-        </div>
-        <button type="button" data-jdel="${escHtml(e.id)}" class="text-[10px] font-semibold px-2 py-1 rounded-md ${journalDeleteArm === e.id ? 'bg-rose-600 text-white' : 'text-slate-400 hover:text-rose-600'} shrink-0">${journalDeleteArm === e.id ? '确认删除' : '删除'}</button>
-      </div>
-      ${e.reason ? `<p class="text-xs text-slate-700 leading-relaxed"><span class="font-semibold text-slate-500">理由：</span>${escHtml(e.reason)}</p>` : ''}
-      ${e.expect ? `<p class="text-xs text-slate-700 leading-relaxed"><span class="font-semibold text-slate-500">判断标准：</span>${escHtml(e.expect)}</p>` : ''}
-      ${e.macro ? `<div class="flex flex-wrap gap-1 text-[10px]">${e.macro.triggered.map(n => `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-100">${escHtml(n)}</span>`).join('')}${Object.entries(e.macro.values).map(([k, v]) => `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 num">${escHtml(k)} ${escHtml(v)}</span>`).join('')}</div>` : ''}
-      ${e.outcome ? `<p class="text-xs text-slate-800 leading-relaxed border-t border-slate-100 pt-1.5"><span class="font-semibold text-slate-500">复盘（${e.reviewedAt}）：</span>${escHtml(e.outcome)}</p>` : ''}
-      ${due ? `
-        <div class="border-t border-amber-200 pt-2 space-y-1.5">
-          <textarea data-jout="${escHtml(e.id)}" rows="2" placeholder="结果怎样？当时的理由还成立吗？下次会怎么做？" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white"></textarea>
-          <div class="flex flex-wrap items-center gap-2">
-            <select data-jverdict="${escHtml(e.id)}" class="px-2 py-1 rounded-lg border border-slate-300 text-xs bg-white">
-              <option>符合预期</option><option>部分符合</option><option>不符合</option>
-            </select>
-            <button type="button" data-jreview="${escHtml(e.id)}" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-600 text-white hover:bg-amber-700">保存复盘</button>
-          </div>
-        </div>` : ''}
-    </article>`;
-  }).join('');
-}
-
-function journalStats() {
-  const done = decisionJournal.filter(e => e.outcome && e.verdict);
-  if (!done.length) return '';
-  const hit = done.filter(e => e.verdict === '符合预期').length;
-  return `已复盘 ${done.length} 条，符合预期 ${hit} 条（${Math.round(hit / done.length * 100)}%）`;
 }
 
 function initDecisionSupport() {
   loadOverrides();
   loadHoldings();
-  loadJournal();
   fillHoldingsForm();
   renderHoldingsNote();
 
@@ -782,25 +554,9 @@ function initDecisionSupport() {
     if (el) el.addEventListener('input', () => { clearTimeout(holdTimer); holdTimer = setTimeout(captureHoldingsFromForm, 600); });
   });
 
-  // Stress-test macro toggle
-  const tg = document.getElementById('sbMacroToggle');
-  if (tg) tg.addEventListener('change', () => runBrowserSandbox());
-  updateSbMacroLabel();
-
   // Dashboard actions (delegated)
   const dash = document.getElementById('macroDashCard');
   if (dash) dash.addEventListener('click', ev => {
-    const rb = ev.target.closest('[data-journal-rule]');
-    if (rb) {
-      const r = evaluateMacroRules().find(x => x.id === rb.dataset.journalRule);
-      if (r) prefillJournal({
-        type: r.id === 'gold' ? '再平衡' : (r.id === 'ppi' ? '减仓' : (r.id === 'credit' ? '不操作' : '规则修订')),
-        title: `${r.name}（${r.value}）：`,
-        reason: `规则触发：${r.threshold}。预设动作：${r.action}`,
-        expect: '', reviewDays: 182
-      });
-      return;
-    }
     const ed = ev.target.closest('[data-edit-macro]');
     if (ed) {
       const f = dash.querySelector(`[data-macro-form="${ed.dataset.editMacro}"]`);
@@ -827,85 +583,6 @@ function initDecisionSupport() {
     showToast(key === 'cape' ? `CAPE 已更新为 ${v}` : `中国 PPI 已更新为 ${v}%`);
   });
 
-  // Journal form
-  const form = document.getElementById('journalForm');
-  if (form) {
-    document.getElementById('journalNewBtn').addEventListener('click', () => prefillJournal({ type: '其他', reviewDays: 182 }));
-    document.getElementById('journalCancelBtn').addEventListener('click', () => document.getElementById('journalFormWrap').classList.add('hidden'));
-    document.getElementById('jType').addEventListener('change', e => {
-      document.getElementById('jReviewOn').value = addDaysIso(todayIso(), e.target.value === '季度检查' ? 91 : 182);
-    });
-    document.getElementById('journalQuarterBtn').addEventListener('click', () => {
-      const snap = macroSnapshotForJournal();
-      prefillJournal({
-        type: '季度检查',
-        title: `${quarterLabel(todayIso())} 季度宏观检查：${snap.triggered.length} 条触发`,
-        reason: snap.triggered.length ? `触发：${snap.triggered.join('、')}。逐条执行或写明不执行的理由。` : '没有规则触发，照常执行。',
-        expect: '', reviewDays: 91
-      });
-    });
-    form.addEventListener('submit', ev => {
-      ev.preventDefault();
-      const entry = sanitizeJournalEntry({
-        date: todayIso(),
-        type: document.getElementById('jType').value,
-        title: document.getElementById('jTitle').value.trim(),
-        reason: document.getElementById('jReason').value.trim(),
-        expect: document.getElementById('jExpect').value.trim(),
-        reviewOn: document.getElementById('jReviewOn').value,
-        macro: document.getElementById('jAttachMacro').checked ? macroSnapshotForJournal() : null
-      });
-      if (!entry) { showToast('请先写下决策内容'); return; }
-      decisionJournal.push(entry);
-      saveJournal();
-      form.reset();
-      document.getElementById('jAttachMacro').checked = true;
-      document.getElementById('journalFormWrap').classList.add('hidden');
-      renderJournal();
-      renderMacroDashboard();
-      renderMonthlyMacroStrip();
-      document.getElementById('journalStats').textContent = journalStats();
-      showToast(`已记录：${entry.title.slice(0, 24)}（复盘日 ${entry.reviewOn || '未设'}）`);
-    });
-    document.getElementById('journalList').addEventListener('click', ev => {
-      const del = ev.target.closest('[data-jdel]');
-      if (del) {
-        const id = del.dataset.jdel;
-        if (journalDeleteArm === id) {
-          decisionJournal = decisionJournal.filter(e => e.id !== id);
-          journalDeleteArm = null;
-          saveJournal();
-          renderMacroDashboard();
-          renderMonthlyMacroStrip();
-        } else {
-          journalDeleteArm = id;
-          setTimeout(() => { if (journalDeleteArm === id) { journalDeleteArm = null; renderJournal(); } }, 4000);
-        }
-        renderJournal();
-        return;
-      }
-      const rv = ev.target.closest('[data-jreview]');
-      if (rv) {
-        const id = rv.dataset.jreview;
-        const txt = document.querySelector(`[data-jout="${CSS.escape(id)}"]`).value.trim();
-        if (!txt) { showToast('先写一句复盘结论'); return; }
-        const e = decisionJournal.find(x => x.id === id);
-        if (!e) return;
-        e.outcome = txt.slice(0, 2000);
-        e.verdict = document.querySelector(`[data-jverdict="${CSS.escape(id)}"]`).value;
-        e.reviewedAt = todayIso();
-        saveJournal();
-        renderJournal();
-        renderMacroDashboard();
-        renderMonthlyMacroStrip();
-        document.getElementById('journalStats').textContent = journalStats();
-        showToast('复盘已保存');
-      }
-    });
-    document.getElementById('journalStats').textContent = journalStats();
-  }
-
-  renderJournal();
   renderMacroDashboard();
   renderMonthlyMacroStrip();
 }
