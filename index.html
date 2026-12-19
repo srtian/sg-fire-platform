@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>个人 FIRE 管理平台 v8.0</title>
-  <meta name="description" content="新加坡 PR 个人 FIRE 管理平台：本月记账与进度、我的计划（v8.0 双频正交版 + ARVA 两层支出）、市场行情、进攻卫星 v3.0（Q_3F + G_3Leg + DynBond），GitHub 私有 Gist 端到端加密同步。" />
+  <title>个人 FIRE 管理平台 v8.2</title>
+  <meta name="description" content="新加坡 PR 个人 FIRE 管理平台：v8.2 双引擎正交配置（核心 40% DualMF_SMA_Lin + 卫星 30% Q_3F/G_3Leg + DynBond），ARVA 两层支出，GitHub 私有 Gist 端到端加密同步。" />
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -33,9 +33,9 @@
           <div class="min-w-0">
             <div class="flex items-center gap-1.5">
               <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">个人 FIRE 管理平台</h1>
-              <span id="headerPlanBadge" class="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 shrink-0">v8.0</span>
+              <span id="headerPlanBadge" class="px-1.5 py-0.5 text-[10px] sm:text-[11px] font-bold rounded-full bg-emerald-100 text-emerald-800 shrink-0">v8.2</span>
             </div>
-            <p class="text-[11px] text-slate-500 hidden xl:block truncate">双频正交配置（核心偏离带 + 卫星月末三因子）× ARVA 2w地板/4w均值 × 先入籍后辞职</p>
+            <p class="text-[11px] text-slate-500 hidden xl:block truncate">v8.2 双引擎正交（核心 DualMF_SMA_Lin + 卫星 v3.0 月末三因子）× ARVA 2w地板/4w均值 × 先入籍后辞职</p>
           </div>
         </div>
 
@@ -111,7 +111,7 @@
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div class="card-surface p-5">
           <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>最新流动总池 vs v8.0 预期</span>
+            <span>最新流动总池 vs v8.2 预期</span>
             <i data-lucide="activity" class="w-4 h-4 text-emerald-600"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-2 flex-wrap">
@@ -137,7 +137,7 @@
 
         <div class="card-surface p-5">
           <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-            <span>按当前资产算 ARVA v8.0 年支出</span>
+            <span>按当前资产算 ARVA v8.2 年支出</span>
             <i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i>
           </div>
           <div class="mt-2 flex items-baseline gap-2 flex-wrap">
@@ -251,7 +251,7 @@
                 <tr>
                   <th class="px-3 py-2.5 text-left">月份</th>
                   <th class="px-3 py-2.5 text-right">总流动池 (非SRS/SRS)</th>
-                  <th class="px-3 py-2.5 text-right">v8.0 预期</th>
+                  <th class="px-3 py-2.5 text-right">v8.2 预期</th>
                   <th class="px-3 py-2.5 text-right">预期差距</th>
                   <th class="px-3 py-2.5 text-left">本月操作与备注</th>
                   <th class="px-3 py-2.5 text-center">删除</th>
@@ -272,14 +272,17 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div class="flex items-center gap-2 flex-wrap">
             <h2 class="text-lg font-extrabold text-slate-900">我的计划</h2>
-            <span id="planLabelBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v8.0 双频正交版</span>
+            <span id="planLabelBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v8.2 DualMF 正交版</span>
             <span id="planSavedAt" class="text-[11px] text-slate-400"></span>
           </div>
-          <p class="text-xs text-slate-500">下方季度调仓与 ARVA 预算均按此配置计算；硬闸门：先入籍再辞职 · 两层支出（2w 地板 / 4w 均值）。</p>
+          <p class="text-xs text-slate-500">下方核心权益 v8.2 与季度调仓 / ARVA 预算均按此配置计算；硬闸门：先入籍再辞职 · 两层支出（2w 地板 / 4w 均值）。</p>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" id="planKpis"></div>
         <p id="planSpendText" class="text-xs text-slate-600 leading-relaxed bg-slate-50 rounded-xl border border-slate-200 px-3.5 py-2.5">—</p>
       </div>
+
+      <!-- Core Equity v8.2 DualMF_SMA_Lin Cockpit & 100% Unified Overview -->
+      <div id="coreFactorRoot" class="space-y-6"></div>
 
       <!-- Quarterly Rebalance + ARVA Calculator -->
       <div class="card-surface p-5 sm:p-6 space-y-5">
@@ -449,11 +452,11 @@
         </div>
       </div>
 
-      <!-- Collapsible IPS v7.2 Clause -->
+      <!-- Collapsible IPS v8.2 Clause -->
       <details class="card-surface p-5 sm:p-6 border-emerald-200">
         <summary class="cursor-pointer flex items-center justify-between gap-2 select-none">
           <div class="flex items-center gap-2">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v8.0</span>
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800">v8.2</span>
             <span class="text-sm font-bold text-slate-900">IPS 核心投资政策说明书（点击展开或一键复制）</span>
           </div>
           <button type="button" id="copyIpsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold hover:bg-emerald-700 transition flex items-center gap-1.5">
@@ -461,19 +464,22 @@
             <span>复制 IPS 条款</span>
           </button>
         </summary>
-        <pre id="ipsV70Text" class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v8.0 核心条款】（双频正交配置 · 2w地板/4w均值 · 入籍硬闸门 · CRS 如实申报）
-1. 核心底仓 70%（±5% 偏离带触发 / 季度检查，尽量少卖赢家）：
-   - 全球大盘：VWRA（存量不卖）+ WEBN（0.07% 新增）+ SRS 内 XWR/XUS
-   - 小盘价值：AVGS 控制在总池 15%（占股 ~30%，务必限价单；不重仓至 28%）
-   - 防守底仓：LSE: CBU0 15% + 海外实物黄金 IGLN 10%（考虑与 GDE 黄金重叠）+ 新币安全垫 5–10%（锁足 2–3 年生活费）
-2. 进攻卫星 30%（积累期 12% QLD + 18% GDE；35 岁 FIRE 后降至 20% = 8Q/12G）：
-   - 检查频率：每月最后一个交易日收盘后 1 次 + 单腿变化 &lt;10% 死区不动（年均约 6 笔）
+        <pre id="ipsV70Text" class="mt-3 p-4 rounded-xl bg-slate-900 text-slate-100 text-xs leading-relaxed overflow-x-auto whitespace-pre-wrap font-mono">【IPS v8.2 核心条款】（双引擎正交配置 · 核心 DualMF_SMA_Lin + 卫星 v3.0 · 2w地板/4w均值 · 入籍硬闸门）
+1. 核心权益 40%（28% VWRA + 12% AVGS，月末正交三因子 MF3_SMA_Lin_M + ±5% 死区）：
+   - 各自独立打三票：[Price &gt; SMA200] + [12M 超额收益(减 IB01) &gt; 0] + [HYG/IEI &gt; SMA150]，按 0/33.3%/66.7%/100% 持有
+   - 防御资金按 DynBond 自动停泊：CBU0 6M&gt;0 → LSE:CBU0，否则 → LSE:IB01（爱尔兰 Acc，零美国预扣税）
+   - 新增全市场核心资金优先 WEBN.DE（0.07%），已有 VWRA.L 不折腾换仓；AVGS.L 务必限价单（21:30–23:30 SGT）
+   - （可选开关 v8.3 Floor30：锁定 30% 核心底仓不动，仅对 70% 做三因子切换以降低换手）
+2. 静态防御底仓 30%（季度 ±5pp 检查）：
+   - LSE: CBU0 15%（美元中债 7–10Y Acc）+ LSE: IGLN 10%（海外实物黄金）+ 新币安全垫 5–10%（T-bill/SSB，锁足生活储备）
+3. 进攻卫星 30%（积累期 12% QLD + 18% GDE；35 岁 FIRE 后降至 20% = 8Q/12G）：
+   - 检查频率：每月最后一个交易日收盘后与核心同日检查 1 次 + 单腿变化 &lt;10% 死区不动
    - QLD（Q_3F）：[QQQ EMA50&gt;EMA200 + 12M收益&gt;0 + HYG/IEI&gt;SMA150]/3 × min(1, 25%/RVol20)
-   - GDE（G_3Leg）：[SPY&gt;SMA200 + GLD&gt;SMA200 + TIP&gt;SMA200]/3（防黄金掩盖美股，结合实际利率）
-   - 动态避险 DynBond：CBU0 6M&gt;0 停泊 LSE:CBU0，否则停泊 LSE:IB01（爱尔兰 Acc，零美国股息预扣税，替代 SGOV）
-3. CPF LIFE 年金化：RSTU S$8,000/年；35 岁不买 HDB 即 OA→SA 至 FRS；55 岁补足 ERS；65 岁选递增延后至 70 岁。
-4. ARVA 提款与护栏：必要地板 2.0 万 × CPI，均值目标 4.0 万，软上限 6.0 万，±8% 平滑带；VWRA 回撤 ≥15% 严禁卖核心股。
-5. 身份与合规：入籍获批前不递辞呈；CRS 2.0 如实申报所有税务居民地；境内港股通 2027-12-31 前退出，留存 ¥35–55 万 RMB 支出储备。</pre>
+   - GDE（G_3Leg）：[SPY&gt;SMA200 + GLD&gt;SMA200 + TIP&gt;SMA200]/3
+   - 动态避险 DynBond：CBU0 6M&gt;0 停泊 LSE:CBU0，否则停泊 LSE:IB01（与核心自动合并计算）
+4. CPF LIFE 年金化：RSTU S$8,000/年；35 岁不买 HDB 即 OA→SA 至 FRS；55 岁补足 ERS；65 岁选递增延后至 70 岁。
+5. ARVA 提款与护栏：必要地板 2.0 万 × CPI，均值目标 4.0 万，软上限 6.0 万，±8% 平滑带；VWRA 回撤 ≥15% 严禁卖核心股。
+6. 身份与合规：入籍获批前不递辞呈；CRS 2.0 如实申报所有税务居民地；境内港股通 2027-12-31 前退出，留存 ¥35–55 万 RMB 支出储备。</pre>
       </details>
 
       <!-- Interactive Roadmap Checklist -->
@@ -844,7 +850,7 @@
 
   <footer class="border-t border-slate-200 bg-white mt-8">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
-      <span>个人 FIRE 管理平台 v8.0 · 双频正交配置 · 本地存储 · 可选 GitHub 私有 Gist AES-256 加密同步</span>
+      <span>个人 FIRE 管理平台 v8.2 · 双引擎正交配置 · 本地存储 · 可选 GitHub 私有 Gist AES-256 加密同步</span>
       <span>仅供个人财务与资产配置参考</span>
     </div>
   </footer>
@@ -866,6 +872,7 @@
   <script src="js/satellite_engine.js"></script>
   <script src="js/satellite.js"></script>
   <script src="js/satellite_factor.js"></script>
+  <script src="js/core_factor.js"></script>
   <script src="js/sync.js"></script>
 </body>
 </html>

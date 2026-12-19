@@ -28,7 +28,7 @@ function expectedLiquidAtMonth(ym, rateYr = TRAJ_MEDIAN_RATE) {
 const LOG_STORAGE_KEY = 'sg_fire_v70_monthly_logs_v1';
 const LEGACY_LOG_KEY = 'sg_fire_v51_monthly_logs_v1';
 const DEFAULT_LOGS = [
-  { month: '2026-12', nonSrs: 961000, srs: 63000, cpf: 26000, saved: 0, cnDays: 0, action: '初始基线盘点', note: 'v8.0 真实基线：非 SRS 96.1 万 + SRS 6.3 万 + CPF 2.6 万（合计 105.0 万 SGD）' }
+  { month: '2026-12', nonSrs: 961000, srs: 63000, cpf: 26000, saved: 0, cnDays: 0, action: '初始基线盘点', note: 'v8.2 真实基线：非 SRS 96.1 万 + SRS 6.3 万 + CPF 2.6 万（合计 105.0 万 SGD）' }
 ];
 
 let monthlyLogs = [];
@@ -186,6 +186,8 @@ function renderMonthlyDashboard() {
   if (typeof applyPrivacyMask === 'function' && typeof privacyMasked !== 'undefined') {
     applyPrivacyMask(privacyMasked);
   }
+  if (typeof window.refreshCoreFactorUI === 'function') window.refreshCoreFactorUI();
+  if (typeof window.refreshSatelliteV3UI === 'function') window.refreshSatelliteV3UI();
 }
 
 function renderTrajectoryChart() {
@@ -717,7 +719,7 @@ function scrollToRoadmap() {
 // ==================== MY PLAN (current executed parameters; synced) ====================
 const MY_PLAN_KEY = 'sg_fire_my_plan_v1';
 const DEFAULT_MY_PLAN = Object.freeze({
-  label: 'v8.0 双频正交版', eq35: 0.50, eq50: 0.65, b35: 0.15, gold: 0.10, scv: 0.30, ter0: 0.0007,
+  label: 'v8.2 DualMF 正交版', eq35: 0.50, eq50: 0.65, b35: 0.15, gold: 0.10, scv: 0.30, ter0: 0.0007,
   cap: 60000, floor: 20000, rule: 'arva', arvaR: 0.01, savedAt: ''
 });
 let myPlan = Object.assign({}, DEFAULT_MY_PLAN);
@@ -775,7 +777,8 @@ function renderPlanCard() {
       <div class="mt-1 text-xs font-bold text-slate-900 leading-relaxed num">${v}</div>
     </div>`).join('');
   document.getElementById('planLabelBadge').textContent = P.label;
-  document.getElementById('headerPlanBadge').textContent = P.label.startsWith('v8.0') ? 'v8.0' : (P.label.startsWith('v7.2') ? 'v7.2' : '自定义');
+  const mVer = P.label.match(/^v\d+\.\d+/);
+  document.getElementById('headerPlanBadge').textContent = mVer ? mVer[0] : '自定义';
   document.getElementById('planSavedAt').textContent = P.savedAt ? `更新于 ${P.savedAt.slice(0, 10)}` : '默认方案';
   const st = document.getElementById('planSpendText');
   if (st) st.textContent = `必要支出地板 S$${wan(P.floor)}（便宜地方躺平也要花的钱，含医疗险与父母支持）不随市场削减；ARVA 预算减去地板是弹性部分，用于旅行等可选开支，最高到 S$${wan(P.cap)}。地板每年按 CPI 加 3–5% 医疗通胀复核。`;
@@ -965,11 +968,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   document.getElementById('refreshEtfBtn').addEventListener('click', () => loadLocalSnapshotJson(false));
 
-  // Copy IPS v7.2
+  // Copy IPS v8.2
   document.getElementById('copyIpsBtn').addEventListener('click', () => {
     const text = document.getElementById('ipsV70Text').textContent;
     if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(() => showToast('已复制 IPS v7.2 核心条款')).catch(() => fallbackCopy(text));
+      navigator.clipboard.writeText(text).then(() => showToast('已复制 IPS v8.2 核心条款')).catch(() => fallbackCopy(text));
     } else {
       fallbackCopy(text);
     }
@@ -980,7 +983,7 @@ document.addEventListener('DOMContentLoaded', () => {
     ta.value = text;
     document.body.appendChild(ta);
     ta.select();
-    try { document.execCommand('copy'); showToast('已复制 IPS v7.2 核心条款'); } catch (e) { showToast('请手动选中复制'); }
+    try { document.execCommand('copy'); showToast('已复制 IPS v8.2 核心条款'); } catch (e) { showToast('请手动选中复制'); }
     document.body.removeChild(ta);
   }
 

@@ -145,6 +145,26 @@
     if ($('satFactorRoot')) render();
   };
 
+  function applyLiveApiData(data, srcLabel = 'Vercel 实时') {
+    if (!data || typeof data !== 'object') return;
+    if (data.fx_spot > 0) liveFx = Number(data.fx_spot);
+    if (data.quotes) {
+      Object.keys(data.quotes).forEach(k => {
+        const p = Number(data.quotes[k]?.price);
+        if (p > 0) liveQuotes[k] = p;
+      });
+    }
+    if (data.factors && data.factors.qqq) {
+      liveFactors = data.factors;
+      liveAsOf = data.factors.as_of || data.latest_eod_date || liveAsOf;
+      liveSource = srcLabel;
+    }
+    if ($('satFactorRoot')) render();
+  }
+
+  window.onSatelliteV3LiveData = data => applyLiveApiData(data, 'Vercel 实时');
+  window.refreshSatelliteV3UI = () => { if ($('satFactorRoot')) render(); };
+
   async function refreshLive() {
     if (refreshing) return;
     refreshing = true;
@@ -154,19 +174,9 @@
       if (!res.ok) throw new Error('HTTP ' + res.status);
       const data = await res.json();
       if (!data || !data.ok) throw new Error(data?.error || 'invalid');
-      if (data.fx_spot > 0) liveFx = Number(data.fx_spot);
-      if (data.quotes) {
-        Object.keys(data.quotes).forEach(k => {
-          const p = Number(data.quotes[k]?.price);
-          if (p > 0) liveQuotes[k] = p;
-        });
-      }
-      if (data.factors && data.factors.qqq) {
-        liveFactors = data.factors;
-        liveAsOf = data.factors.as_of || data.latest_eod_date || liveAsOf;
-        liveSource = 'Vercel 实时';
-      }
-      toast('已刷新最新正交因子信号');
+      applyLiveApiData(data, 'Vercel 实时');
+      if (typeof window.onCoreFactorLiveData === 'function') window.onCoreFactorLiveData(data);
+      toast('已刷新核心 v8.2 与卫星 v3.0 最新信号');
     } catch (e) {
       // Fallback: reload snapshot.json
       try {
@@ -327,6 +337,22 @@
     };
   }
 
+  window.getSatelliteV3LiveSummary = function () {
+    const p = computePlan();
+    const roRow = p.roTicker === 'CBU0.L' ? p.rows[2] : p.rows[3];
+    return {
+      satPct: st.satPct,
+      qldSplit: st.qldSplit,
+      mode: st.mode,
+      qldTotalWeight: p.rows[0].totalWeight,
+      gdeTotalWeight: p.rows[1].totalWeight,
+      roTotalWeight: roRow.totalWeight,
+      roTicker: p.roTicker,
+      totalSgd: p.totalSgd,
+      liveFx
+    };
+  };
+
   function render() {
     const root = $('satFactorRoot');
     if (!root) return;
@@ -402,9 +428,12 @@
             <div class="text-[10px] text-slate-500">样本内 / 样本外 Sharpe</div>
             <div class="font-extrabold text-slate-900 num mt-0.5">IS 1.02 · OOS 0.93</div>
           </div>
-          <div class="bg-white/90 rounded-xl border border-slate-200/80 px-3 py-2">
-            <div class="text-[10px] text-slate-500">总组合 (70%核心+30%卫星)</div>
-            <div class="font-extrabold text-slate-900 num mt-0.5">SGD 11.0% · MDD -23.5%</div>
+          <div class="bg-white/90 rounded-xl border border-slate-200/80 px-3 py-2 flex flex-col justify-between">
+            <div>
+              <div class="text-[10px] text-slate-500">总组合 (v8.2 核心+卫星)</div>
+              <div class="font-extrabold text-slate-900 num mt-0.5">SGD 10.3% · SR 0.82 · DD -12.8%</div>
+            </div>
+            <button type="button" id="satV3GoCoreBtn" class="text-[10px] text-emerald-700 font-bold hover:underline text-left mt-0.5">查看核心 VWRA+AVGS 三因子 →</button>
           </div>
         </div>
       </div>
@@ -631,14 +660,18 @@
   }
 
   function bindEvents() {
-    const rb = $('sv3RefreshBtn');
+    const rb = $('satV3RefreshBtn');
     if (rb) rb.onclick = refreshLive;
+
+    const goCore = $('satV3GoCoreBtn');
+    if (goCore) goCore.onclick = () => { if (typeof switchTab === 'function') switchTab('plan'); };
 
     document.querySelectorAll('[data-sat-mode]').forEach(btn => {
       btn.onclick = () => {
         st.mode = btn.dataset.satMode;
         saveV3();
         render();
+        if (typeof window.refreshCoreFactorUI === 'function') window.refreshCoreFactorUI();
       };
     });
 
@@ -649,20 +682,26 @@
         st.qldSplit = qs;
         saveV3();
         render();
+        if (typeof window.refreshCoreFactorUI === 'function') window.refreshCoreFactorUI();
         toast(`已切换至卫星占比 ${sp}%（${Math.round(sp * qs)}Q / ${Math.round(sp * (1 - qs))}G）`);
       };
     });
 
     const autoBtn = $('sv3AutoTotalBtn');
-    if (autoBtn) autoBtn.onclick = () => { st.totalOverride = 0; saveV3(); render(); };
+    if (autoBtn) autoBtn.onclick = () => { st.totalOverride = 0; saveV3(); render(); if (typeof window.refreshCoreFactorUI === 'function') window.refreshCoreFactorUI(); };
 
-    const bindNum = (id, fn) => {
+    const bindNum = (id, fn, syncCore = false) => {
       const el = $(id);
       if (!el) return;
-      el.addEventListener('change', () => { fn(Number(el.value)); saveV3(); render(); });
+      el.addEventListener('change', () => {
+        fn(Number(el.value));
+        saveV3();
+        render();
+        if (syncCore && typeof window.refreshCoreFactorUI === 'function') window.refreshCoreFactorUI();
+      });
     };
-    bindNum('sv3TotalSgd', v => { st.totalOverride = Math.max(0, v || 0); });
-    bindNum('sv3SatPct', v => { st.satPct = Math.max(0, Math.min(50, Math.round(v || 0))); });
+    bindNum('sv3TotalSgd', v => { st.totalOverride = Math.max(0, v || 0); }, true);
+    bindNum('sv3SatPct', v => { st.satPct = Math.max(0, Math.min(50, Math.round(v || 0))); }, true);
     bindNum('sv3ShQLD', v => { st.sh.QLD = Math.max(0, Math.floor(v || 0)); });
     bindNum('sv3ShGDE', v => { st.sh.GDE = Math.max(0, Math.floor(v || 0)); });
     bindNum('sv3ShCBU0', v => { st.sh['CBU0.L'] = Math.max(0, Math.floor(v || 0)); });

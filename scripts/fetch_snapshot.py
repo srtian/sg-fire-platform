@@ -396,17 +396,24 @@ def _calc_simple_rvol20(closes):
 
 
 def compute_orthogonal_factors(series_map):
-    """Compute Q_3F (QLD), G_3Leg (GDE), and DynBond (CBU0/IB01) signals from settled adj closes."""
+    """Compute Q_3F (QLD), G_3Leg (GDE), DynBond (CBU0/IB01), and Core MF3_SMA_Lin_M (VWRA/AVGS) signals."""
     f = {}
     missing = []
-    for sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L"):
+    for sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L", "IB01.L", "VWRA.L", "AVGS.L"):
         if sym not in series_map or len(series_map[sym]) < 130:
             missing.append(sym)
 
-    # 1. Q_3F: EMA50>EMA200 + 12M>0 + HYG/IEI>SMA150, scaled by min(1, 25%/RVol20)
-    qqq = series_map.get("QQQ") or []
+    # Shared credit ratio signal: HYG/IEI > SMA150
     hyg_map = dict(series_map.get("HYG") or [])
     iei_map = dict(series_map.get("IEI") or [])
+    common_cr = sorted(set(hyg_map.keys()) & set(iei_map.keys()))
+    ratios_cr = [hyg_map[d] / iei_map[d] for d in common_cr if iei_map[d] > 0]
+    cr_sma150 = _calc_sma(ratios_cr, 150) if len(ratios_cr) >= 150 else None
+    cr_gap = (ratios_cr[-1] / cr_sma150 - 1.0) if cr_sma150 else 0.0
+    cred_on = bool(cr_gap > 0) if cr_sma150 else True
+
+    # 1. Q_3F: EMA50>EMA200 + 12M>0 + HYG/IEI>SMA150, scaled by min(1, 25%/RVol20)
+    qqq = series_map.get("QQQ") or []
     if len(qqq) >= 253:
         qc = [x[1] for x in qqq]
         ema50 = _calc_ema(qc, 50)
@@ -418,14 +425,8 @@ def compute_orthogonal_factors(series_map):
         rvol20 = _calc_simple_rvol20(qc) or 0.25
         vol_scale = min(1.0, 0.25 / rvol20) if rvol20 > 0 else 1.0
 
-        common_cr = sorted(set(hyg_map.keys()) & set(iei_map.keys()))
-        ratios = [hyg_map[d] / iei_map[d] for d in common_cr if iei_map[d] > 0]
-        cr_sma150 = _calc_sma(ratios, 150) if len(ratios) >= 150 else None
-        cr_gap = (ratios[-1] / cr_sma150 - 1.0) if cr_sma150 else 0.0
-
         ema_on = ema_gap > 0
         m12_on = r12m > 0
-        cred_on = cr_gap > 0
         q_vote = (int(ema_on) + int(m12_on) + int(cred_on)) / 3.0
         q_target_3f = round(q_vote * vol_scale, 4)
         q_target_simple = round(0.5 * int(ema_on) + 0.5 * int(m12_on), 4)
@@ -486,22 +487,85 @@ def compute_orthogonal_factors(series_map):
             "bond_on": r6 > 0,
         }
 
+    # 4. Core v8.2 MF3_SMA_Lin_M: [Price>SMA200 + 12M excess(vs IB01.L)>0 + HYG/IEI>SMA150] / 3
+    ib_bars = sorted([(d, a) for d, a in (series_map.get("IB01.L") or []) if a >= 90.0], key=lambda x: x[0])
+    core = {}
+    core_dates = []
+    if ib_bars:
+        for key, sym in (("vwra", "VWRA.L"), ("avgs", "AVGS.L")):
+            arr = sorted(series_map.get(sym) or [], key=lambda x: x[0])
+            if len(arr) < 200:
+                continue
+            cs = [x[1] for x in arr]
+            sma200 = _calc_sma(cs, 200)
+            vs_sma200 = cs[-1] / sma200 - 1.0 if sma200 else 0.0
+            sma200_on = bool(vs_sma200 > 0)
+
+            # Align IB01.L onto asset dates (forward-fill latest IB01.L <= date; fallback to first IB01.L)
+            ibs = []
+            ratios_ex = []
+            j = 0
+            cur_ib = ib_bars[0][1]
+            for d, a in arr:
+                while j < len(ib_bars) and ib_bars[j][0] <= d:
+                    cur_ib = ib_bars[j][1]
+                    j += 1
+                ibs.append(cur_ib)
+                ratios_ex.append(a / cur_ib if cur_ib > 0 else a)
+
+            look = 252 if len(ratios_ex) >= 253 else 0
+            base_idx = -253 if look == 252 else 0
+            r12m = cs[-1] / cs[base_idx] - 1.0
+            ib01_r12m = ibs[-1] / ibs[base_idx] - 1.0
+            r12m_ex_rf = ratios_ex[-1] / ratios_ex[base_idx] - 1.0
+            m12_on = bool(r12m_ex_rf > 0)
+
+            votes = int(sma200_on) + int(m12_on) + int(cred_on)
+            core[key] = {
+                "as_of": arr[-1][0],
+                "price": round(cs[-1], 2),
+                "sma200": round(sma200, 2),
+                "vs_sma200": round(vs_sma200, 5),
+                "sma200_on": sma200_on,
+                "r12m": round(r12m, 5),
+                "ib01_r12m": round(ib01_r12m, 5),
+                "r12m_ex_rf": round(r12m_ex_rf, 5),
+                "m12_on": m12_on,
+                "credit_on": cred_on,
+                "votes": votes,
+                "target_mf3": round(votes / 3.0, 4),
+            }
+            core_dates.append(arr[-1][0])
+
+    if "vwra" in core and "avgs" in core:
+        ro = f.get("risk_off") or {}
+        f["core"] = {
+            "as_of": max(core_dates),
+            "credit_on": cred_on,
+            "hyg_iei_vs_sma150": round(cr_gap, 5),
+            "risk_off_ticker": ro.get("ticker", "IB01.L"),
+            "cbu0_r6m": ro.get("cbu0_r6m"),
+            "vwra": core["vwra"],
+            "avgs": core["avgs"],
+        }
+
     if f:
         f["missing"] = missing
     return f
 
 
 def build_satellite_snapshot(prev_sat, fx_closes):
-    """Latest settled quotes for satellite & factor tickers, NY Fed EFFR, FX, and v3.0 orthogonal factors."""
+    """Latest settled quotes for satellite & factor tickers, NY Fed EFFR, FX, and v3.0/v8.2 orthogonal factors."""
     sat = dict(prev_sat or {})
     quotes = dict(sat.get("quotes") or {})
     latest_dt = sat.get("as_of") or ""
 
-    fetch_syms = ("QQQ", "QLD", "GDE", "SGOV", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L", "IB01.L")
+    fetch_syms = ("QQQ", "QLD", "GDE", "SGOV", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L", "IB01.L", "VWRA.L", "AVGS.L")
+    long_syms = ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L", "IB01.L", "VWRA.L", "AVGS.L")
     series_map = {}
     for sym in fetch_syms:
         try:
-            range_str = "2y" if sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L") else "1mo"
+            range_str = "2y" if sym in long_syms else "1mo"
             res = fetch_chart(sym, range_str, "1d", events="div,split")["chart"]["result"][0]
             bars = extract_settled_bars(res, is_fx=False)
             if len(bars) >= 2:
@@ -514,8 +578,11 @@ def build_satellite_snapshot(prev_sat, fx_closes):
                     "vol": cur["v"],
                     "as_of": cur["date"],
                 }
-                if sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L"):
-                    series_map[sym] = [(b["date"], b["a"]) for b in bars]
+                if sym in long_syms:
+                    if sym == "IB01.L":
+                        series_map[sym] = [(b["date"], b["a"]) for b in bars if b["a"] >= 90.0]
+                    else:
+                        series_map[sym] = [(b["date"], b["a"]) for b in bars]
                 if sym in ("QQQ", "QLD", "GDE") and cur["date"] > latest_dt:
                     latest_dt = cur["date"]
         except Exception as exc:

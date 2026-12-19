@@ -1,13 +1,13 @@
-# SG PR 35 岁个人 FIRE 管理平台 v8.0（零成本自动更新部署包）
+# SG PR 35 岁个人 FIRE 管理平台 v8.2（零成本自动更新部署包）
 
 纯静态前端 + GitHub Actions 每日定时拉取 Yahoo Finance 日线与外汇快照（`snapshot.json`），零服务器费用、免 API Key、无浏览器 CORS 限制，支持一键部署至 **Vercel** 或 **GitHub Pages**。
 
-## 页面结构（v8.0 双频正交版）
+## 页面结构（v8.2 双引擎正交版）
 
 | 页面 | 用途 |
 | --- | --- |
 | 本月 | 下一步 3 项待办、宏观信号摘要、G5 进度 KPI（含 4.0w/150w 档位，默认对齐 96.1w 非 SRS + 6.3w SRS + 2.6w CPF）、5 年轨迹对比图、月度净值记账 |
-| 计划调仓 | 我的计划摘要（v8.0：地板 2.0 万、均值 4.0 万、软上限 6.0 万、AVGS 占股 30%/总池 15%）、季度调仓（±5pp 偏离带）× ARVA 预算、IPS v8.0 与路线图 |
+| 计划调仓 | 我的计划摘要（v8.2：地板 2.0 万、均值 4.0 万、软上限 6.0 万）、**核心权益 v8.2 `DualMF_SMA_Lin` 月末驾驶舱（含可选 v8.3 30%底仓切换、IBKR 股数计算器与 100% 全组合实时合并总览）**、季度调仓（±5pp）× ARVA 预算、IPS v8.2 与路线图 |
 | 市场 | 实时行情快照、4 项市场状态、8 条宏观决策规则（支持内联更新 CAPE / PPI）、核心 ETF 监控表与点击走势图 |
 | 进攻卫星 | **v3.0 正交多因子月末驾驶舱**（QLD `Q_3F` + GDE `G_3Leg` + 动态避险 `DynBond` `CBU0/IB01`），附红绿灯、目标比例预设、IBKR 股数计算器及旧版 v2.0 历史审计归档 |
 
@@ -24,9 +24,12 @@ js/data.js             ETF 列表、路线图、宏观基准数据
 js/core.js             年金系数、CPF LIFE 现值、滑行路径权重
 js/app.js              4 页 UI、季度调仓、ETF 监控、我的计划与导航
 js/decide.js           宏观规则仪表盘、慢×快状态识别、持仓记忆
-js/satellite_engine.js 进攻卫星 v2.0 逐日净值、同源 Sharpe、风控与订单引擎
-js/satellite.js        进攻卫星 UI（今日决策 & 下单 / 回测与审计）
+js/core_factor.js      核心权益 v8.2 DualMF_SMA_Lin（含 v8.3 30%底仓开关）与 100% 合并总览
+js/satellite_factor.js 进攻卫星 v3.0 正交多因子月末驾驶舱
+js/satellite_engine.js 进攻卫星 v2.0 历史归档逐日引擎
+js/satellite.js        进攻卫星 v2.0 历史归档 UI
 js/sync.js             隐私遮罩、GitHub Gist 端到端加密同步、扫码配对
+api/satellite-live.js  Vercel 无依赖 Serverless 实时接口（同时返回 core + satellite 因子）
 manifest.webmanifest   添加到主屏幕
 ```
 
