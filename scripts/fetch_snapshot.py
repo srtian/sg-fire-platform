@@ -367,15 +367,142 @@ def calc_vol20(closes):
     return None if vol > 100 else round(vol, 1)
 
 
+def _calc_ema(vals, span):
+    if not vals:
+        return None
+    k = 2.0 / (span + 1.0)
+    e = vals[0]
+    for v in vals[1:]:
+        e = v * k + e * (1.0 - k)
+    return e
+
+
+def _calc_sma(vals, period):
+    if len(vals) < period:
+        return None
+    return sum(vals[-period:]) / float(period)
+
+
+def _calc_simple_rvol20(closes):
+    if len(closes) < 22:
+        return None
+    rets = [(closes[i] / closes[i - 1] - 1.0) for i in range(1, len(closes)) if closes[i - 1] > 0 and closes[i] > 0]
+    r20 = rets[-20:]
+    if len(r20) < 20:
+        return None
+    mean = sum(r20) / 20.0
+    var = sum((x - mean) ** 2 for x in r20) / 19.0
+    return math.sqrt(var) * math.sqrt(252.0)
+
+
+def compute_orthogonal_factors(series_map):
+    """Compute Q_3F (QLD), G_3Leg (GDE), and DynBond (CBU0/IB01) signals from settled adj closes."""
+    f = {}
+    missing = []
+    for sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L"):
+        if sym not in series_map or len(series_map[sym]) < 130:
+            missing.append(sym)
+
+    # 1. Q_3F: EMA50>EMA200 + 12M>0 + HYG/IEI>SMA150, scaled by min(1, 25%/RVol20)
+    qqq = series_map.get("QQQ") or []
+    hyg_map = dict(series_map.get("HYG") or [])
+    iei_map = dict(series_map.get("IEI") or [])
+    if len(qqq) >= 253:
+        qc = [x[1] for x in qqq]
+        ema50 = _calc_ema(qc, 50)
+        ema200 = _calc_ema(qc, 200)
+        ema_gap = (ema50 / ema200 - 1.0) if (ema50 and ema200) else 0.0
+        r12m = qc[-1] / qc[-253] - 1.0
+        r3m = qc[-1] / qc[-64] - 1.0 if len(qc) >= 64 else 0.0
+        r6m = qc[-1] / qc[-127] - 1.0 if len(qc) >= 127 else 0.0
+        rvol20 = _calc_simple_rvol20(qc) or 0.25
+        vol_scale = min(1.0, 0.25 / rvol20) if rvol20 > 0 else 1.0
+
+        common_cr = sorted(set(hyg_map.keys()) & set(iei_map.keys()))
+        ratios = [hyg_map[d] / iei_map[d] for d in common_cr if iei_map[d] > 0]
+        cr_sma150 = _calc_sma(ratios, 150) if len(ratios) >= 150 else None
+        cr_gap = (ratios[-1] / cr_sma150 - 1.0) if cr_sma150 else 0.0
+
+        ema_on = ema_gap > 0
+        m12_on = r12m > 0
+        cred_on = cr_gap > 0
+        q_vote = (int(ema_on) + int(m12_on) + int(cred_on)) / 3.0
+        q_target_3f = round(q_vote * vol_scale, 4)
+        q_target_simple = round(0.5 * int(ema_on) + 0.5 * int(m12_on), 4)
+
+        f["qqq"] = {
+            "as_of": qqq[-1][0],
+            "ema50_vs_200": round(ema_gap, 5),
+            "ema_on": ema_on,
+            "r3m": round(r3m, 5),
+            "r6m": round(r6m, 5),
+            "r12m": round(r12m, 5),
+            "m12_on": m12_on,
+            "hyg_iei_vs_sma150": round(cr_gap, 5),
+            "credit_on": cred_on,
+            "rvol20": round(rvol20, 4),
+            "vol_scale": round(vol_scale, 4),
+            "qld_target_q3f": q_target_3f,
+            "qld_target_simple": q_target_simple,
+        }
+
+    # 2. G_3Leg: SPY>SMA200 + GLD>SMA200 + TIP>SMA200
+    g_legs = {}
+    g_cnt = 0
+    g_ok = 0
+    for key, sym in (("spy", "SPY"), ("gld", "GLD"), ("tip", "TIP")):
+        arr = series_map.get(sym) or []
+        if len(arr) >= 200:
+            cs = [x[1] for x in arr]
+            sma200 = _calc_sma(cs, 200)
+            gap = cs[-1] / sma200 - 1.0 if sma200 else 0.0
+            r12 = cs[-1] / cs[-253] - 1.0 if len(cs) >= 253 else None
+            on = gap > 0
+            g_legs[key] = {
+                "as_of": arr[-1][0],
+                "vs_sma200": round(gap, 5),
+                "r12m": round(r12, 5) if r12 is not None else None,
+                "on": on,
+            }
+            g_cnt += 1
+            if on:
+                g_ok += 1
+    if g_cnt == 3:
+        f["gde"] = {
+            "legs": g_legs,
+            "lights_on": g_ok,
+            "gde_target_g3l": round(g_ok / 3.0, 4),
+        }
+
+    # 3. DynBond: CBU0 6M (126 trading days) return > 0 -> CBU0.L else IB01.L
+    cbu = series_map.get("CBU0.L") or []
+    if len(cbu) >= 127:
+        cc = [x[1] for x in cbu]
+        r6 = cc[-1] / cc[-127] - 1.0
+        f["risk_off"] = {
+            "as_of": cbu[-1][0],
+            "cbu0_r6m": round(r6, 5),
+            "ticker": "CBU0.L" if r6 > 0 else "IB01.L",
+            "bond_on": r6 > 0,
+        }
+
+    if f:
+        f["missing"] = missing
+    return f
+
+
 def build_satellite_snapshot(prev_sat, fx_closes):
-    """Latest settled quotes for QQQ/QLD/GDE/SGOV, official NY Fed EFFR, and 5d-smoothed USD/SGD."""
+    """Latest settled quotes for satellite & factor tickers, NY Fed EFFR, FX, and v3.0 orthogonal factors."""
     sat = dict(prev_sat or {})
     quotes = dict(sat.get("quotes") or {})
     latest_dt = sat.get("as_of") or ""
 
-    for sym in ("QQQ", "QLD", "GDE", "SGOV"):
+    fetch_syms = ("QQQ", "QLD", "GDE", "SGOV", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L", "IB01.L")
+    series_map = {}
+    for sym in fetch_syms:
         try:
-            res = fetch_chart(sym, "1mo", "1d", events="div,split")["chart"]["result"][0]
+            range_str = "2y" if sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L") else "1mo"
+            res = fetch_chart(sym, range_str, "1d", events="div,split")["chart"]["result"][0]
             bars = extract_settled_bars(res, is_fx=False)
             if len(bars) >= 2:
                 cur, prv = bars[-1], bars[-2]
@@ -387,10 +514,22 @@ def build_satellite_snapshot(prev_sat, fx_closes):
                     "vol": cur["v"],
                     "as_of": cur["date"],
                 }
-                if cur["date"] > latest_dt:
+                if sym in ("QQQ", "SPY", "GLD", "TIP", "HYG", "IEI", "CBU0.L"):
+                    series_map[sym] = [(b["date"], b["a"]) for b in bars]
+                if sym in ("QQQ", "QLD", "GDE") and cur["date"] > latest_dt:
                     latest_dt = cur["date"]
         except Exception as exc:
             print(f"WARN satellite.{sym}: {exc}")
+
+    # Compute orthogonal v3.0 factor signals (preserve previous if partial fetch fails)
+    new_factors = compute_orthogonal_factors(series_map)
+    if new_factors:
+        prev_f = dict(sat.get("factors") or {})
+        merged_f = dict(prev_f)
+        for k, v in new_factors.items():
+            merged_f[k] = v
+        merged_f["as_of"] = latest_dt
+        sat["factors"] = merged_f
 
     # NY Fed official EFFR (fallback to US Treasury 3 MO if unavailable)
     try:

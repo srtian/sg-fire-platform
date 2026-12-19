@@ -97,7 +97,7 @@ const ROADMAP_STAGES = [
       { id: 'r6', text: '2027.01–06：余 ~29 万新币分 4–6 期同步买股+IGLN（单笔 ≥US$6,667 手动换汇）' },
       { id: 'r7', text: '2027-12-31 免税截止前清完港股通集中持仓；A 股卖出所得留境内作 ¥35–55 万 RMB 支出储备（个人购汇额度不得用于境外证券投资）' },
       { id: 'r8', text: '申领 IRAS COR 并取两地税务书面意见；在职投保个人 ISP + 含大陆特需海外医疗险，保费计入必要支出地板' },
-          { id: 'r18', text: '2027 年起新增资金买 WEBN（不卖 VWRA 换仓）；AVGS 占股先到 30–35%，之后每年最多 +5pp 至 40%' }
+          { id: 'r18', text: '2027 年起新增核心股买 WEBN（0.07%，不卖 VWRA 换仓）；AVGS 控制在总池 15%（占股 ~30%，限价单）；进攻卫星月末运行 Q_3F+G_3Leg+DynBond（IB01/CBU0）' }
     ]
   },
   {
@@ -106,8 +106,8 @@ const ROADMAP_STAGES = [
     items: [
       { id: 'r9', text: '2028-04 PR 满 2 年递交新加坡入籍申请（属 Art 123(1) 登记公民，无 129(5) 风险）' },
       { id: 'r10', text: '入籍宣誓前注销 A 股/港股通账户、办亲属关系公证及 Q2 签、更新大行外籍护照 KYC' },
-      { id: 'r11', text: '33–34 岁靠薪资与年终奖自然筑巢至 55% 股 + 19% 新币安全垫（免卖股）' },
-      { id: 'r12', text: '35 岁 G4 闸门确认不买 HDB 即执行 OA→SA 至 FRS；过 G5 线后按「我的计划」启用 ARVA（v7.2：地板 2.5 万、软上限 7 万）' },
+      { id: 'r11', text: '33–34 岁靠薪资与年终奖自然筑巢至 55% 股 + 15–19% 新币安全垫（免卖股）' },
+      { id: 'r12', text: '35 岁 G4 闸门确认不买 HDB 即执行 OA→SA 至 FRS；过 G5 线后按「我的计划」启用 ARVA（v8.0：地板 2.0 万、均值 4.0 万、软上限 6.0 万），进攻卫星降至 20%（8Q/12G）' },
       { id: 'r17', text: '入籍获批前不递辞呈：若临近 FIRE 仍未获批，按沙盘「未入籍」矩阵选择多工作 1–2 年，或保留每年在新加坡 ≥183 天' }
     ]
   },
@@ -125,10 +125,10 @@ const ROADMAP_STAGES = [
 
 const BUCKET_META = [
   { name: '全球大盘核心', sub: 'VWRA / WEBN + XWR', color: '#0f172a' },
-  { name: '全球小盘价值', sub: 'LSE: AVGS (30% 股)', color: '#059669' },
-  { name: '美元中债 7–10Y', sub: 'LSE: CBU0 (Acc)', color: '#4f46e5' },
-  { name: '新币安全垫', sub: 'Tier-1 现金/T-bill + SSB', color: '#0284c7' },
-  { name: '海外实物黄金', sub: '100% LSE: IGLN', color: '#d97706' }
+  { name: '全球小盘价值', sub: 'LSE: AVGS (占股 30% · 限价单)', color: '#059669' },
+  { name: '美元中债 7–10Y', sub: 'LSE: CBU0 (Acc · 兼顾卫星停泊)', color: '#4f46e5' },
+  { name: '新币安全垫', sub: 'Tier-1 现金/T-bill + SSB (2–3年支出)', color: '#0284c7' },
+  { name: '海外实物黄金', sub: 'LSE: IGLN (控制与 GDE 重叠)', color: '#d97706' }
 ];
 
 // ==================== MACRO DECISION DASHBOARD ====================

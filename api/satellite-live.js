@@ -21,19 +21,119 @@ async function fetchJson(url, timeoutMs = 8000) {
   return res.json();
 }
 
-async function fetchYahoo(sym) {
+async function fetchYahoo(sym, rangeStr = '1mo') {
   const hosts = ['query1.finance.yahoo.com', 'query2.finance.yahoo.com'];
   let lastErr = null;
   for (let i = 0; i < hosts.length; i++) {
-    const url = `https://${hosts[i]}/v8/finance/chart/${encodeURIComponent(sym)}?range=1mo&interval=1d&events=div,split`;
+    const url = `https://${hosts[i]}/v8/finance/chart/${encodeURIComponent(sym)}?range=${encodeURIComponent(rangeStr)}&interval=1d&events=div,split`;
     try {
-      const data = await fetchJson(url, 8000);
+      const data = await fetchJson(url, 9000);
       return data.chart.result[0];
     } catch (err) {
       lastErr = err;
     }
   }
   throw lastErr || new Error(`Failed ${sym}`);
+}
+
+function calcEma(vals, span) {
+  if (!vals.length) return null;
+  const k = 2 / (span + 1);
+  let e = vals[0];
+  for (let i = 1; i < vals.length; i++) e = vals[i] * k + e * (1 - k);
+  return e;
+}
+function calcSma(vals, p) {
+  if (vals.length < p) return null;
+  let s = 0;
+  for (let i = vals.length - p; i < vals.length; i++) s += vals[i];
+  return s / p;
+}
+function calcRvol20(closes) {
+  if (closes.length < 22) return null;
+  const rets = [];
+  for (let i = closes.length - 20; i < closes.length; i++) {
+    if (closes[i - 1] > 0 && closes[i] > 0) rets.push(closes[i] / closes[i - 1] - 1);
+  }
+  if (rets.length < 20) return null;
+  const mu = rets.reduce((a, b) => a + b, 0) / 20;
+  const vr = rets.reduce((a, b) => a + (b - mu) * (b - mu), 0) / 19;
+  return Math.sqrt(vr) * Math.sqrt(252);
+}
+
+function computeFactors(parsed) {
+  const f = {};
+  const qOrd = (parsed.QQQ && parsed.QQQ.ordered) || [];
+  if (qOrd.length >= 253) {
+    const qc = qOrd.map(r => r.a);
+    const ema50 = calcEma(qc, 50), ema200 = calcEma(qc, 200);
+    const emaGap = (ema50 && ema200) ? ema50 / ema200 - 1 : 0;
+    const r12m = qc[qc.length - 1] / qc[qc.length - 253] - 1;
+    const r6m = qc[qc.length - 1] / qc[qc.length - 127] - 1;
+    const r3m = qc[qc.length - 1] / qc[qc.length - 64] - 1;
+    const rvol20 = calcRvol20(qc) || 0.25;
+    const volScale = Math.min(1, 0.25 / rvol20);
+
+    const hBars = (parsed.HYG && parsed.HYG.bars) || {};
+    const iBars = (parsed.IEI && parsed.IEI.bars) || {};
+    const crDates = Object.keys(hBars).filter(d => iBars[d] && iBars[d].a > 0).sort();
+    const ratios = crDates.map(d => hBars[d].a / iBars[d].a);
+    const crSma = calcSma(ratios, 150);
+    const crGap = crSma ? ratios[ratios.length - 1] / crSma - 1 : 0;
+
+    const emaOn = emaGap > 0, m12On = r12m > 0, credOn = crGap > 0;
+    const vote = ((emaOn ? 1 : 0) + (m12On ? 1 : 0) + (credOn ? 1 : 0)) / 3;
+    f.qqq = {
+      as_of: qOrd[qOrd.length - 1].date,
+      ema50_vs_200: Number(emaGap.toFixed(5)),
+      ema_on: emaOn,
+      r3m: Number(r3m.toFixed(5)),
+      r6m: Number(r6m.toFixed(5)),
+      r12m: Number(r12m.toFixed(5)),
+      m12_on: m12On,
+      hyg_iei_vs_sma150: Number(crGap.toFixed(5)),
+      credit_on: credOn,
+      rvol20: Number(rvol20.toFixed(4)),
+      vol_scale: Number(volScale.toFixed(4)),
+      qld_target_q3f: Number((vote * volScale).toFixed(4)),
+      qld_target_simple: Number((0.5 * (emaOn ? 1 : 0) + 0.5 * (m12On ? 1 : 0)).toFixed(4))
+    };
+  }
+  const legs = {};
+  let gCnt = 0, gOn = 0;
+  [['spy', 'SPY'], ['gld', 'GLD'], ['tip', 'TIP']].forEach(([k, sym]) => {
+    const ord = (parsed[sym] && parsed[sym].ordered) || [];
+    if (ord.length >= 200) {
+      const cs = ord.map(r => r.a);
+      const sma200 = calcSma(cs, 200);
+      const gap = sma200 ? cs[cs.length - 1] / sma200 - 1 : 0;
+      const r12 = ord.length >= 253 ? cs[cs.length - 1] / cs[cs.length - 253] - 1 : null;
+      const on = gap > 0;
+      legs[k] = {
+        as_of: ord[ord.length - 1].date,
+        vs_sma200: Number(gap.toFixed(5)),
+        r12m: r12 != null ? Number(r12.toFixed(5)) : null,
+        on
+      };
+      gCnt++;
+      if (on) gOn++;
+    }
+  });
+  if (gCnt === 3) {
+    f.gde = { legs, lights_on: gOn, gde_target_g3l: Number((gOn / 3).toFixed(4)) };
+  }
+  const cbuOrd = (parsed['CBU0.L'] && parsed['CBU0.L'].ordered) || [];
+  if (cbuOrd.length >= 127) {
+    const cc = cbuOrd.map(r => r.a);
+    const r6 = cc[cc.length - 1] / cc[cc.length - 127] - 1;
+    f.risk_off = {
+      as_of: cbuOrd[cbuOrd.length - 1].date,
+      cbu0_r6m: Number(r6.toFixed(5)),
+      ticker: r6 > 0 ? 'CBU0.L' : 'IB01.L',
+      bond_on: r6 > 0
+    };
+  }
+  return f;
 }
 
 function parseBars(res, isFx = false) {
@@ -114,10 +214,11 @@ module.exports = async function handler(req, res) {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
   try {
-    const syms = ['QQQ', 'QLD', 'GDE', 'SPY', 'GLD', 'SGOV', 'SGD=X'];
+    const syms = ['QQQ', 'QLD', 'GDE', 'SPY', 'GLD', 'TIP', 'HYG', 'IEI', 'CBU0.L', 'IB01.L', 'SGOV', 'SGD=X'];
+    const longSyms = new Set(['QQQ', 'SPY', 'GLD', 'TIP', 'HYG', 'IEI', 'CBU0.L']);
     const [effrRes, ...chartRes] = await Promise.allSettled([
       fetchJson('https://markets.newyorkfed.org/api/rates/unsecured/effr/last/10.json', 7000),
-      ...syms.map(s => fetchYahoo(s))
+      ...syms.map(s => fetchYahoo(s, longSyms.has(s) ? '2y' : '1mo'))
     ]);
 
     const parsed = {};
@@ -149,7 +250,8 @@ module.exports = async function handler(req, res) {
 
     const commonDates = Object.keys(parsed.QQQ.bars)
       .filter(d => parsed.QLD.bars[d] && parsed.GDE.bars[d])
-      .sort();
+      .sort()
+      .slice(-30);
 
     // Forward-fill EFFR & FX onto aligned US dates
     const fxOrdered = parsed['SGD=X'] ? parsed['SGD=X'].ordered : [];
@@ -194,7 +296,7 @@ module.exports = async function handler(req, res) {
     }
 
     const quotes = {};
-    ['QQQ', 'QLD', 'GDE', 'SGOV'].forEach(sym => {
+    ['QQQ', 'QLD', 'GDE', 'SGOV', 'CBU0.L', 'IB01.L', 'SPY', 'GLD', 'TIP', 'HYG', 'IEI'].forEach(sym => {
       if (!parsed[sym] || parsed[sym].ordered.length < 2) return;
       const ord = parsed[sym].ordered;
       const cur = ord[ord.length - 1];
@@ -210,7 +312,10 @@ module.exports = async function handler(req, res) {
       };
     });
 
+    const factors = computeFactors(parsed);
     const latestEodDate = commonDates.length ? commonDates[commonDates.length - 1] : null;
+    factors.as_of = latestEodDate;
+
     res.status(200).json({
       ok: true,
       fetched_utc: new Date().toISOString(),
@@ -221,6 +326,7 @@ module.exports = async function handler(req, res) {
       fx_spot: fxSpot,
       fx_5d: fx5d,
       quotes,
+      factors,
       dividends: {
         GDE: parsed.GDE.divs || [],
         QLD: parsed.QLD.divs || []

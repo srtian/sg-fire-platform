@@ -180,8 +180,8 @@ function evaluateMacroRules() {
       id: 'cape', name: '美股估值与赔率', metric: e ? `ECY · CAPE ${v.toFixed(1)}` : '席勒 CAPE',
       value: e ? `${fmtSigned(e.ecy, 2)}%` : v.toFixed(1), status: st,
       threshold: `ECY < ${C.cape.ecyTrigger}% 或 CAPE > ${C.cape.trigger} 触发`,
-      action: st === 'trigger' ? '不择时减股；进攻仓（XND 等）≤ 5%；2027 建仓严格分 4–6 期不梭哈；34.5 岁弹性 FIRE 门槛从 171 万提到 190 万'
-        : st === 'watch' ? '维持配置；弹性 FIRE 门槛仍按 171 万，但不要提前辞职' : '赔率正常：照常执行；弹性 FIRE 门槛 171 万',
+      action: st === 'trigger' ? '不择时减核心股；无保护杠杆上限 ≤ 5%；若启用卫星 v3.0 正交多因子（自动降仓避险至 IB01/CBU0），可维持 20–30% 额度上限；2027 建仓分 4–6 期不梭哈'
+        : st === 'watch' ? '维持配置；弹性 FIRE 门槛按 150–171 万，但不提前辞职' : '赔率正常：照常执行；弹性 FIRE 门槛 150 万',
       sub: `${e ? `盈利收益率 ${e.ey.toFixed(2)}% − 实际利率 ${e.real.toFixed(2)}% · ` : ''}${gateLine}`,
       tilt: 0, src: cape.src + '（月度，手动）', asOf: cape.as_of, stale: stale(cape), editable: 'cape'
     });

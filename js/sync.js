@@ -304,7 +304,8 @@ function buildVaultPayload() {
       } catch (e) { return undefined; }
     })(),
     macroManual: typeof getMacroOverrides === 'function' ? getMacroOverrides() : undefined,
-    satellite: typeof getSatelliteState === 'function' ? getSatelliteState() : undefined
+    satellite: typeof getSatelliteState === 'function' ? getSatelliteState() : undefined,
+    satelliteV3: typeof getSatelliteV3State === 'function' ? getSatelliteV3State() : undefined
   };
 }
 
@@ -345,6 +346,9 @@ function applyVaultPayload(payload, { markDirty = false } = {}) {
     }
     if (payload && payload.satellite && typeof setSatelliteState === 'function') {
       setSatelliteState(payload.satellite, { markDirty: false });
+    }
+    if (payload && payload.satelliteV3 && typeof setSatelliteV3State === 'function') {
+      setSatelliteV3State(payload.satelliteV3, { markDirty: false });
     }
     if (typeof syncG5ButtonsUI === 'function') syncG5ButtonsUI();
     if (typeof renderMonthlyDashboard === 'function') renderMonthlyDashboard();
